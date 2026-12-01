@@ -9,6 +9,10 @@ changes are listed first, each with the change to make in your code.
 
 ## [Unreleased]
 
+### Security
+
+- A typed getter refusing the value of a declared secret key no longer writes it into the exception message. `getInt()`, `getFloat()`, `getBool()` and `getString()` (given an array) put `[value]` in its place for a key listed in `$secretKeys`, or under one, so a `ConfigSection` of an application that reads a secret with one of them no longer sends it to the logs or an error page when it is misconfigured. Other keys keep their message.
+
 ### Fixed
 
 - Configuration files merged by `fromYamlFiles()`, `fromOptionalYamlFiles()`, `fromFiles()` and `fromOptionalFiles()` now replace a list from a later file entirely, at any depth, instead of overwriting the earlier list index by index: `security.trusted_proxies: [10.1.2.3]` over `[10.0.0.0/8, 0.0.0.0/0]` used to give `[10.1.2.3, 0.0.0.0/0]`, which kept trusting every proxy, and `allowed_hosts` and `localization.supported_locales` kept the surplus entries of the earlier file the same way. A later `[]` now empties an earlier list, and an empty `allowed_hosts` accepts any host: write it only when that is intended. Mappings still merge key by key, and a `[]` or `{}` over one leaves it as it is. In a PHP file, an array with non-contiguous integer keys (a filtered list) merges key by key too: wrap it in `array_values()`.

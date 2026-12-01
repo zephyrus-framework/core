@@ -43,7 +43,8 @@ abstract class ConfigSection
      *
      *   protected array $secretKeys = ['smtp.password', 'api.token'];
      *
-     * An empty or null value is left as-is, so an unconfigured secret stays visibly unset.
+     * An empty or null value is left as-is, so an unconfigured secret stays visibly unset. A key under a
+     * declared key is secret too. A typed getter that refuses such a value writes [value] in its message.
      *
      * @var list<string>
      */
@@ -212,7 +213,7 @@ abstract class ConfigSection
             return $default;
         }
 
-        return ConfigBoolean::parse($this->sectionName(), $key, $value);
+        return ConfigBoolean::parse($this->sectionName(), $key, $value, $this->isSecret($key));
     }
 
     /**
@@ -266,10 +267,7 @@ abstract class ConfigSection
      */
     private static function redactKey(array &$values, string $key): void
     {
-        $segments = array_map(
-            static fn (string $segment): string => self::normalizeKey($segment),
-            explode('.', $key),
-        );
+        $segments = self::keySegments($key);
 
         $last = array_key_last($segments);
         $cursor = &$values;
@@ -301,18 +299,48 @@ abstract class ConfigSection
     }
 
     /**
-     * Build the refusal for a value this section cannot read.
-     *
-     * The refused value is echoed in the message, so read secrets with getString(),
-     * which never refuses a string.
+     * Build the refusal for a value this section cannot read; a secret key's value stays out of the message.
      */
     private function rejected(string $key, #[\SensitiveParameter] mixed $value, string $reason): ConfigurationException
     {
+        if ($this->isSecret($key)) {
+            return ConfigurationException::invalidSecretValue($this->sectionName(), $key, $reason);
+        }
+
         return ConfigurationException::invalidValue(
             $this->sectionName(),
             $key,
             $value,
             $reason,
+        );
+    }
+
+    /**
+     * Whether the key is a declared secret key or sits under one.
+     */
+    private function isSecret(string $key): bool
+    {
+        $segments = self::keySegments($key);
+
+        foreach ($this->secretKeys as $secretKey) {
+            $secretSegments = self::keySegments((string) $secretKey);
+
+            if (array_slice($segments, 0, count($secretSegments)) === $secretSegments) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function keySegments(string $key): array
+    {
+        return array_map(
+            static fn (string $segment): string => self::normalizeKey($segment),
+            explode('.', $key),
         );
     }
 

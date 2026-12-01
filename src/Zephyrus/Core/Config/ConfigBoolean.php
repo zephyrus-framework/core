@@ -29,10 +29,16 @@ final class ConfigBoolean
     }
 
     /**
+     * @param bool $secret hides the value in the refusal.
      * @throws ConfigurationException when the value is not a recognisable boolean; the refusal of a null says how an
      *         unset !env gets a default.
      */
-    public static function parse(string $section, string $key, mixed $value): bool
+    public static function parse(
+        string $section,
+        string $key,
+        #[\SensitiveParameter] mixed $value,
+        bool $secret = false,
+    ): bool
     {
         if (is_bool($value)) {
             return $value;
@@ -54,12 +60,11 @@ final class ConfigBoolean
             }
         }
 
-        throw ConfigurationException::invalidValue(
-            $section,
-            $key,
-            $value,
-            'is not a boolean; use true/false, 1/0, on/off or yes/no'
-                . ($value === null ? '; ' . self::unsetEnvHint('false') : ''),
-        );
+        $reason = 'is not a boolean; use true/false, 1/0, on/off or yes/no'
+            . ($value === null ? '; ' . self::unsetEnvHint('false') : '');
+
+        throw $secret
+            ? ConfigurationException::invalidSecretValue($section, $key, $reason)
+            : ConfigurationException::invalidValue($section, $key, $value, $reason);
     }
 }

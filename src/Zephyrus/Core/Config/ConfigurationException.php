@@ -192,6 +192,29 @@ final class ConfigurationException extends ZephyrusException
     }
 
     /**
+     * invalidValue() for a secret: the message carries [value] and the value is never received.
+     *
+     * @internal
+     */
+    public static function invalidSecretValue(string $section, string $field, string $reason): self
+    {
+        $message = sprintf(
+            self::INVALID_VALUE_FORMAT,
+            $section,
+            self::shownField($field),
+            self::VALUE_PLACEHOLDER,
+            $reason,
+        );
+        $exception = new self($message);
+        $exception->section = $section;
+        $exception->field = $field;
+        $exception->reason = $reason;
+        $exception->messageWithoutValue = $message;
+
+        return $exception;
+    }
+
+    /**
      * The section named by invalidValue(), invalidType(), missingRequired(), removedField(), unknownKey(),
      * unknownSection() or conflictingKeys(), or null for any other refusal: its configuration key (such as
      * 'database' or 'security.headers'), or the class name of the ConfigSection whose getter refused a value.

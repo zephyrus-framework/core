@@ -420,7 +420,7 @@
                 "Zephyrus\\Core\\ApplicationBuilder::withJsonLocaleLayers::355", // an empty fallback loader loads nothing
                 "Zephyrus\\Core\\Bootstrap\\ApplicationBootstrap::fromConfigFiles::27", // no files builds the same default app
                 "Zephyrus\\Core\\Bootstrap\\ApplicationBootstrap::normalizeEnvironmentName::201", // the fall-through returns '' too
-                "Zephyrus\\Core\\Config\\ConfigSection::redactKey::288", // the loop ends after the last segment, the extra reference binds an existing key
+                "Zephyrus\\Core\\Config\\ConfigSection::redactKey::286", // the loop ends after the last segment, the extra reference binds an existing key
                 "Zephyrus\\Core\\Config\\Configuration::fromFile::361", // same YAML read either way
                 "Zephyrus\\Core\\Config\\SessionConfig::assertCookieCanBeStored::226", // __Host- and __Secure- are exclusive
                 "Zephyrus\\Core\\DebugIntegration::declaredProperties::581", // a cache hit recomputes the same map

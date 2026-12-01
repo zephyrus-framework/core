@@ -101,7 +101,7 @@ final class ConfigSectionSecretRefusalTest extends TestCase
         self::assertSame($e->getMessage(), $e->messageWithoutValue());
     }
 
-    public function testANullSecretBooleanKeepsTheUnsetEnvHint(): void
+    public function testParseRefusesANullSecretBooleanWithTheUnsetEnvHint(): void
     {
         $e = self::refusal(fn () => ConfigBoolean::parse('ApiConfig', 'token', null, true));
 
@@ -184,5 +184,74 @@ final class ConfigSectionSecretRefusalTest extends TestCase
             "Configuration section 'ApiConfig' field 'api' has invalid value \"plain\": is not an integer.",
             $e->getMessage(),
         );
+    }
+
+    public function testAnotherSpellingOfADeclaredNestedKeyHidesTheValue(): void
+    {
+        $section = self::section(['db.api_key'], ['db' => ['api_key' => self::LEAK]]);
+
+        $e = self::refusal(fn () => $section->getInt('Db.api_key'));
+
+        self::assertSame(
+            "Configuration section 'ApiConfig' field 'Db.api_key' has invalid value [value]: is not an integer.",
+            $e->getMessage(),
+        );
+    }
+
+    public function testALeadingUnderscoreSegmentMatchesTheDeclaredCamelCaseKey(): void
+    {
+        $section = self::section(['x.Token'], ['x' => ['Token' => self::LEAK]]);
+
+        $e = self::refusal(fn () => $section->getInt('x._token'));
+
+        self::assertSame(
+            "Configuration section 'ApiConfig' field 'x._token' has invalid value [value]: is not an integer.",
+            $e->getMessage(),
+        );
+    }
+
+    public function testAFlatDottedKeyOfADeclaredSecretHidesTheValue(): void
+    {
+        $section = self::section(['api.token'], ['api.token' => self::LEAK]);
+
+        $e = self::refusal(fn () => $section->getInt('api.token'));
+
+        self::assertSame(
+            "Configuration section 'ApiConfig' field 'api.token' has invalid value [value]: is not an integer.",
+            $e->getMessage(),
+        );
+    }
+
+    public function testTheBooleanParserKeepsItsValueOutOfTheTrace(): void
+    {
+        $previous = ini_set('zend.exception_ignore_args', '0');
+
+        try {
+            $e = self::refusal(fn () => ConfigBoolean::parse('ApiConfig', 'token', self::LEAK));
+        } finally {
+            ini_set('zend.exception_ignore_args', (string) $previous);
+        }
+
+        $argument = null;
+        foreach ($e->getTrace() as $frame) {
+            if (($frame['class'] ?? '') === ConfigBoolean::class && $frame['function'] === 'parse') {
+                $argument = $frame['args'][2] ?? null;
+            }
+        }
+        self::assertInstanceOf(\SensitiveParameterValue::class, $argument);
+    }
+
+    public function testTheRawValuesOfASectionAreMarkedSensitiveOnTheFactoryAndTheConstructor(): void
+    {
+        $parameters = [
+            new \ReflectionMethod(ConfigSection::class, 'fromArray'),
+            new \ReflectionMethod(ConfigSection::class, '__construct'),
+        ];
+
+        foreach ($parameters as $method) {
+            $attributes = $method->getParameters()[0]->getAttributes(\SensitiveParameter::class);
+
+            self::assertCount(1, $attributes, $method->getName() . '() must hide $values from a trace');
+        }
     }
 }

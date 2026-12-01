@@ -420,7 +420,6 @@
                 "Zephyrus\\Core\\ApplicationBuilder::withJsonLocaleLayers::355", // an empty fallback loader loads nothing
                 "Zephyrus\\Core\\Bootstrap\\ApplicationBootstrap::fromConfigFiles::27", // no files builds the same default app
                 "Zephyrus\\Core\\Bootstrap\\ApplicationBootstrap::normalizeEnvironmentName::201", // the fall-through returns '' too
-                "Zephyrus\\Core\\Config\\ConfigSection::redactKey::286", // the loop ends after the last segment, the extra reference binds an existing key
                 "Zephyrus\\Core\\Config\\Configuration::fromFile::361", // same YAML read either way
                 "Zephyrus\\Core\\Config\\SessionConfig::assertCookieCanBeStored::226", // __Host- and __Secure- are exclusive
                 "Zephyrus\\Core\\DebugIntegration::declaredProperties::581", // a cache hit recomputes the same map
@@ -642,8 +641,8 @@
             "ignore": [
                 "Zephyrus\\Core\\Bootstrap\\ApplicationBootstrap::fromEnvironment::71", // each item is trimmed and filtered later
                 "Zephyrus\\Core\\Bootstrap\\ApplicationBootstrap::fromResolvedPaths::140", // the loader trims the path
-                "Zephyrus\\Core\\Config\\ConfigSection::getFloat::195", // filter_var already trims
-                "Zephyrus\\Core\\Config\\ConfigSection::getInt::162", // filter_var already trims
+                "Zephyrus\\Core\\Config\\ConfigSection::getFloat::196", // filter_var already trims
+                "Zephyrus\\Core\\Config\\ConfigSection::getInt::163", // filter_var already trims
                 "Zephyrus\\Core\\HttpKernel::reportReadLimitBelowConfiguration::149", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
                 "Zephyrus\\Http\\Error\\HttpExceptionResponder::parseAcceptHeader::249", // a later trim covers it
                 "Zephyrus\\Http\\Error\\HttpExceptionResponder::parseAcceptHeader::255", // a later trim covers it

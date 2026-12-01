@@ -176,4 +176,46 @@ final class ConfigurationSecretExportTest extends TestCase
 
         self::assertSame(['empty' => '', 'unset' => null, 'zero' => ConfigSection::REDACTED], $section->toArray());
     }
+
+    public function testAFlatDottedKeyOfADeclaredSecretIsRedacted(): void
+    {
+        $section = new class(['api.token' => 'live-token', 'host' => 'example.test']) extends ConfigSection {
+            protected array $secretKeys = ['api.token'];
+        };
+
+        self::assertSame(['api.token' => ConfigSection::REDACTED, 'host' => 'example.test'], $section->toArray());
+    }
+
+    public function testAFlatDottedKeyUnderADeclaredParentIsRedacted(): void
+    {
+        $section = new class(['api.token' => 'live-token', 'api_extra.key' => 'other']) extends ConfigSection {
+            protected array $secretKeys = ['api'];
+        };
+
+        self::assertSame(
+            ['api.token' => ConfigSection::REDACTED, 'apiExtra.key' => 'other'],
+            $section->toArray(),
+        );
+    }
+
+    public function testAFlatDottedKeyInsideANestedMappingIsRedacted(): void
+    {
+        $section = new class(['smtp' => ['auth.password' => 'live-pw', 'host' => 'example.test']]) extends ConfigSection {
+            protected array $secretKeys = ['smtp.auth.password'];
+        };
+
+        self::assertSame(
+            ['smtp' => ['auth.password' => ConfigSection::REDACTED, 'host' => 'example.test']],
+            $section->toArray(),
+        );
+    }
+
+    public function testAnEmptyFlatDottedSecretStaysVisiblyAbsent(): void
+    {
+        $section = new class(['api.token' => '']) extends ConfigSection {
+            protected array $secretKeys = ['api.token'];
+        };
+
+        self::assertSame(['api.token' => ''], $section->toArray());
+    }
 }

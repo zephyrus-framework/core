@@ -16,7 +16,7 @@ namespace Zephyrus\Core\Config;
  *       public readonly string $name;
  *       public readonly bool $maintenance;
  *
- *       public static function fromArray(array $values): static
+ *       public static function fromArray(#[\SensitiveParameter] array $values): static
  *       {
  *           $instance = new static($values);
  *           $instance->name = $instance->getString('name', 'MyApp');
@@ -56,7 +56,7 @@ abstract class ConfigSection
     /**
      * @param array<string, mixed> $values
      */
-    public function __construct(array $values = [])
+    public function __construct(#[\SensitiveParameter] array $values = [])
     {
         $this->values = self::normalizeKeys($values);
     }
@@ -66,11 +66,12 @@ abstract class ConfigSection
      *
      * Concrete, not abstract: subclasses that only use the typed getters do not declare it.
      * A subclass keeps the constructor signature, because `new static($values)` relies on it;
-     * a subclass hydrating typed properties overrides this method.
+     * a subclass hydrating typed properties overrides this method, and marks $values #[\SensitiveParameter]
+     * since an override does not inherit the attribute.
      *
      * @param array<string, mixed> $values
      */
-    public static function fromArray(array $values): static
+    public static function fromArray(#[\SensitiveParameter] array $values): static
     {
         return new static($values);
     }
@@ -251,43 +252,30 @@ abstract class ConfigSection
             return $this->values;
         }
 
-        $redacted = $this->values;
-
-        foreach ($this->secretKeys as $secretKey) {
-            self::redactKey($redacted, (string) $secretKey);
-        }
-
-        return $redacted;
+        return $this->redactedValues($this->values, []);
     }
 
     /**
-     * Replace one dot-notation key's value with REDACTED, in place.
-     *
      * @param array<string, mixed> $values
+     * @param list<string> $parentPath
+     * @return array<string, mixed>
      */
-    private static function redactKey(array &$values, string $key): void
+    private function redactedValues(array $values, array $parentPath): array
     {
-        $segments = self::keySegments($key);
+        foreach ($values as $key => $value) {
+            $path = [...$parentPath, ...self::keySegments((string) $key)];
 
-        $last = array_key_last($segments);
-        $cursor = &$values;
-
-        foreach ($segments as $index => $segment) {
-            if (!is_array($cursor) || !array_key_exists($segment, $cursor)) {
-                return;
-            }
-
-            if ($index === $last) {
+            if ($this->isSecretPath($path)) {
                 // An absent secret must stay visibly absent.
-                if ($cursor[$segment] !== null && $cursor[$segment] !== '') {
-                    $cursor[$segment] = self::REDACTED;
+                if ($value !== null && $value !== '') {
+                    $values[$key] = self::REDACTED;
                 }
-
-                return;
+            } elseif (is_array($value)) {
+                $values[$key] = $this->redactedValues($value, $path);
             }
-
-            $cursor = &$cursor[$segment];
         }
+
+        return $values;
     }
 
     /**
@@ -316,16 +304,23 @@ abstract class ConfigSection
     }
 
     /**
-     * Whether the key is a declared secret key or sits under one.
+     * Whether the key, under any path get() resolves it by, is a declared secret key or sits under one.
      */
     private function isSecret(string $key): bool
     {
-        $segments = self::keySegments($key);
+        return $this->isSecretPath(self::keySegments($key))
+            || $this->isSecretPath(explode('.', self::normalizeKey($key)));
+    }
 
+    /**
+     * @param list<string> $path
+     */
+    private function isSecretPath(array $path): bool
+    {
         foreach ($this->secretKeys as $secretKey) {
             $secretSegments = self::keySegments((string) $secretKey);
 
-            if (array_slice($segments, 0, count($secretSegments)) === $secretSegments) {
+            if (array_slice($path, 0, count($secretSegments)) === $secretSegments) {
                 return true;
             }
         }

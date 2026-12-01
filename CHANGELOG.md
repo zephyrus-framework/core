@@ -7,23 +7,31 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 a breaking change waits for the next major, deprecated first. Before 3.17.0, a minor version could break the API: those
 changes are listed first, each with the change to make in your code.
 
-## [Unreleased]
+## [3.18.1] - 2026-12-01
 
 ### Security
 
-- A typed getter refusing the value of a declared secret key no longer writes it into the exception message. `getInt()`, `getFloat()`, `getBool()` and `getString()` (given an array) put `[value]` in its place for a key listed in `$secretKeys`, or under one, so a `ConfigSection` of an application that reads a secret with one of them no longer sends it to the logs or an error page when it is misconfigured. Other keys keep their message.
+- A typed getter refusing the value of a declared secret key no longer writes it into the exception message. `getInt()`, `getFloat()`, `getBool()` and `getString()` (given an array) put `[value]` in its place for a key listed in `$secretKeys`, or under one, however the key is spelled (`Db.api_key` for a declared `db.api_key`), so a `ConfigSection` of an application that reads a secret with one of them no longer sends it to the logs or an error page when it is misconfigured. Other keys keep their message. `get()` and `getArray()` never refuse a value, and a refusal an application builds with `ConfigurationException::invalidValue()` writes the value it is given.
+- `ConfigSection::toArray()` now masks a secret key written flat in the file (`api.token: x` for a declared `api.token`, or a flat key under a declared parent), which it used to return in clear. `ConfigSection::fromArray()` and the constructor mark their `$values` `#[\SensitiveParameter]`, so the raw section no longer appears in an exception trace: mark `$values` the same way in a `fromArray()` override.
 
 ### Fixed
 
-- Configuration files merged by `fromYamlFiles()`, `fromOptionalYamlFiles()`, `fromFiles()` and `fromOptionalFiles()` now replace a list from a later file entirely, at any depth, instead of overwriting the earlier list index by index: `security.trusted_proxies: [10.1.2.3]` over `[10.0.0.0/8, 0.0.0.0/0]` used to give `[10.1.2.3, 0.0.0.0/0]`, which kept trusting every proxy, and `allowed_hosts` and `localization.supported_locales` kept the surplus entries of the earlier file the same way. A later `[]` now empties an earlier list, and an empty `allowed_hosts` accepts any host: write it only when that is intended. Mappings still merge key by key, and a `[]` or `{}` over one leaves it as it is. In a PHP file, an array with non-contiguous integer keys (a filtered list) merges key by key too: wrap it in `array_values()`.
+- Configuration files merged by `fromYamlFiles()`, `fromOptionalYamlFiles()`, `fromFiles()` and `fromOptionalFiles()` now replace a list from a later file entirely, at any depth, instead of overwriting the earlier list index by index: `security.trusted_proxies: [10.1.2.3]` over `[10.0.0.0/8, 0.0.0.0/0]` used to give `[10.1.2.3, 0.0.0.0/0]`, which kept trusting every proxy, and `allowed_hosts` and `localization.supported_locales` kept the surplus entries of the earlier file the same way. A later `[]` now empties an earlier list, and an empty `allowed_hosts` accepts any host: write it only when that is intended. Mappings still merge key by key, and a `[]` or `{}` over one leaves it as it is. In a PHP file, an array with non-contiguous integer keys (a filtered list) still replaces an earlier list (`[2 => '10.9.9.9']` over `['10.0.0.1', '10.0.0.2', '10.0.0.3']` gives `['10.9.9.9']`); only a filtered array over another filtered array (or over a mapping) merges key by key, so wrap a filtered list in `array_values()`.
 - An empty section (`security:` with no content, or `null` in a PHP file) in a later file no longer changes anything, where it used to erase the earlier section. To reset a setting, write it: `csrf: {enabled: true}`, `trusted_proxies: []`.
 - The shared column metadata cache key separates the DSN, the `columnCacheVersion` and the statement unambiguously, so a version that contains `|` no longer lets two statements share a column shape. Existing APCu entries go cold once after upgrading: the first query of each statement reads its column metadata again.
 - `localization.supported_locales` refuses an entry that is neither a string nor null, instead of turning it into a locale: an array entry used to produce the locale `array` with a PHP warning, and an integer or a boolean became a locale `1` or vanished. Null and blank entries are still dropped when other entries name a locale.
-- `localization.supported_locales` no longer widens the allowlist silently: an object value, an entry with a comma (`fr,en` read from one `!env` value), an entry that is not a locale tag (`-`, `_`, `fr;en`, `fr en`, `*`, more than 35 bytes), a declared `null` (`supported_locales: ~`, an empty value, or an unset `!env` without a default) and a non-empty declaration that names no locale (`[~]`, `['']`, an unset `!env` item) are refused at boot, where each used to accept every locale. To migrate, write one list item per locale (`!env NAME, fr` gives an unset variable a default); remove the key to accept every locale. An absent key and `[]` still accept every locale.
+- `localization.supported_locales` no longer widens the allowlist silently: a PHP object, an entry with a comma (`fr,en` read from one `!env` value), an entry that is not a locale tag (`-`, `_`, `fr;en`, `fr en`, `*`, more than 35 bytes), a declared `null` (`supported_locales: ~`, an empty value, or an unset `!env` without a default) and a non-empty declaration that names no locale (`[~]`, `['']`, an unset `!env` item) are refused at boot, where each used to accept every locale. To migrate, write one list item per locale (`!env NAME, fr` gives an unset variable a default); remove the key to accept every locale. An absent key and `[]` still accept every locale.
 - `ApplicationBuilder::withSupportedLocales()` refuses the same lists with an `InvalidArgumentException` naming `$locales[<index>]` (a `null` entry included), and trims and lower-cases its entries like the configuration.
 - `AcceptLanguageResolver::resolve()` drops the list entries that are not locale tags (`*` included) and, given a non-empty list left empty, accepts only the default locale, where it accepted every locale. The per-call `$supportedLocales` of `Application::transFromRequest()` and `resolveLocaleFromRequest()` is refused like `withSupportedLocales()`, naming `$supportedLocales[<index>]`; an empty list still defers to the application allowlist.
 - `localization.locale` (`defaultLocale`, `default_locale`) refuses a declared `null` (`locale: ~`, an unset `!env`) and a value that is not a locale tag, instead of storing it: `../x`, `*` or a value with a line break used to pass at startup and be served as the default locale. The refusal reads `Configuration section 'localization' field 'locale' has invalid value "../x": must be a locale tag, such as fr or pt-BR.` A tag is lower-cased as before (`fr_CA` gives `fr_ca`).
 - `ApplicationBuilder::withLocaleLoader()`, `withJsonLocales()`, `withJsonLocaleLayers()`, `withFallbackLoaders()` and `withLocalizationConfig()` (for a hand-built config) refuse a `$defaultLocale` that is not a locale tag (an empty string included, and the value is not trimmed) with an `InvalidArgumentException` naming the method called, such as `withJsonLocales(): $defaultLocale "../x" is refused: must be a locale tag, such as fr or pt-BR.`
+
+### Documentation
+
+Pages of zephyrus.ophelios.com that this version makes stale, each in English and in French (`content/fr/`):
+
+- `fundamentals/configuration.md`: the `fromArray()` example (`#[\SensitiveParameter]`), the `$secretKeys` sentence and the merge of several files.
+- `getting-started/installation.md`: the `^3.18` constraint, if it names a patch version, and the links to the 3.18.1 changelog and upgrade guide.
 
 ## [3.18.0] - 2026-11-20
 
@@ -528,7 +536,8 @@ Pages of zephyrus.ophelios.com that this version makes stale, each in English an
 
 Earlier releases have no notes.
 
-[Unreleased]: https://github.com/zephyrus-framework/core/compare/v3.18.0...HEAD
+[Unreleased]: https://github.com/zephyrus-framework/core/compare/v3.18.1...HEAD
+[3.18.1]: https://github.com/zephyrus-framework/core/compare/v3.18.0...v3.18.1
 [3.18.0]: https://github.com/zephyrus-framework/core/compare/v3.17.2...v3.18.0
 [3.17.2]: https://github.com/zephyrus-framework/core/compare/v3.17.1...v3.17.2
 [3.17.1]: https://github.com/zephyrus-framework/core/compare/v3.17.0...v3.17.1

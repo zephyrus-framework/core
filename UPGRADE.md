@@ -40,7 +40,7 @@ Nothing breaks unless your configuration relied on a later file's list merging i
 
 **Change.** Write each list in full in the file that wins. To reset a setting, write it (`csrf: {enabled: true}`, `trusted_proxies: []`). A filtered PHP array (non-contiguous integer keys) over a list replaces it; wrap one in `array_values()`.
 
-**Check.** `rg -n 'trusted_proxies|allowed_hosts|supported_locales' config/` lists the lists; read the effective value with `Configuration::toArray()` after loading.
+**Check.** `rg -n 'trusted_proxies|allowed_hosts|supported_locales' config/` lists the lists; `rg -n 'fromFiles|fromOptionalFiles|fromYamlFiles|fromOptionalYamlFiles' src/ app/` finds a configuration merged in code; read the effective value with `Configuration::toArray()` after loading.
 
 ### Locale settings are validated (3.18.1)
 
@@ -52,7 +52,7 @@ Nothing breaks unless your configuration relied on a later file's list merging i
 
 ### Secret keys in typed getter refusals (3.18.1)
 
-**Change (message).** A typed getter that refuses the value of a key listed in `$secretKeys`, or under one, writes `[value]` in the exception message in place of the value, however the key is spelled. `ConfigurationException::invalidValue()` still writes the value it is given. A `fromArray()` override should mark `$values` `#[\SensitiveParameter]`.
+**Change (message).** A typed getter that refuses the value of a key listed in `$secretKeys`, or under one, writes `[value]` in the exception message in place of the value, however the key is spelled. `ConfigurationException::invalidValue()` still writes the value it is given. A `fromArray()` override should mark `$values` `#[\SensitiveParameter]`. `toArray()` now returns `[redacted]` for a secret key written flat (`api.token: x` for a declared `api.token`), where it returned the value: code that read that value from the export gets `[redacted]`.
 
 **Check.** `rg -n 'secretKeys|function fromArray' src/` lists the sections that declare secrets and the overrides to mark.
 

@@ -31,7 +31,7 @@ changes are listed first, each with the change to make in your code.
 Pages of zephyrus.ophelios.com that this version makes stale, each in English and in French (`content/fr/`):
 
 - `fundamentals/configuration.md`: the `fromArray()` example (`#[\SensitiveParameter]`), the `$secretKeys` sentence and the merge of several files.
-- `getting-started/installation.md`: the `^3.18` constraint, if it names a patch version, and the links to the 3.18.1 changelog and upgrade guide.
+- `getting-started/installation.md`: the links to the 3.18.1 changelog and upgrade guide.
 
 ## [3.18.0] - 2026-11-20
 

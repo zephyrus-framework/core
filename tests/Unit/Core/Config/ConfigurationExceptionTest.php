@@ -101,9 +101,13 @@ final class ConfigurationExceptionTest extends TestCase
             ini_set('zend.exception_ignore_args', (string) $previous);
         }
 
-        $frame = $e->getTrace()[0];
-        self::assertSame('invalidValue', $frame['function']);
-        self::assertInstanceOf(\SensitiveParameterValue::class, $frame['args'][2] ?? null);
+        $frames = array_values(array_filter(
+            $e->getTrace(),
+            static fn (array $frame): bool => ($frame['class'] ?? '') === ConfigurationException::class,
+        ));
+        self::assertSame(['refusedValue', 'invalidValue'], array_column($frames, 'function'));
+        self::assertInstanceOf(\SensitiveParameterValue::class, $frames[0]['args'][2] ?? null);
+        self::assertInstanceOf(\SensitiveParameterValue::class, $frames[1]['args'][2] ?? null);
     }
 
     /**

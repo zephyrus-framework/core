@@ -186,7 +186,7 @@ final class ConfigurationException extends ZephyrusException
         return self::refusedValue($section, $field, self::VALUE_PLACEHOLDER, $reason);
     }
 
-    private static function refusedValue(string $section, string $field, string $shownValue, string $reason): self
+    private static function refusedValue(string $section, string $field, #[\SensitiveParameter] string $shownValue, string $reason): self
     {
         $shownField = self::shownField($field);
         $exception = new self(sprintf(self::INVALID_VALUE_FORMAT, $section, $shownField, $shownValue, $reason));

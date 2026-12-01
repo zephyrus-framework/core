@@ -318,10 +318,15 @@ abstract class ConfigSection
     private function isSecretPath(array $path): bool
     {
         foreach ($this->secretKeys as $secretKey) {
-            $secretSegments = self::keySegments((string) $secretKey);
+            $candidates = [
+                self::keySegments((string) $secretKey),
+                explode('.', self::normalizeKey((string) $secretKey)),
+            ];
 
-            if (array_slice($path, 0, count($secretSegments)) === $secretSegments) {
-                return true;
+            foreach ($candidates as $secretSegments) {
+                if (array_slice($path, 0, count($secretSegments)) === $secretSegments) {
+                    return true;
+                }
             }
         }
 

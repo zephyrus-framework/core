@@ -222,6 +222,18 @@ final class ConfigSectionSecretRefusalTest extends TestCase
         );
     }
 
+    public function testAFlatDottedKeyWithAnUpperSnakeSegmentHidesTheValueOfTheDeclaredSecret(): void
+    {
+        $section = self::section(['stripe.API_KEY'], ['stripe.API_KEY' => self::LEAK]);
+
+        $e = self::refusal(fn () => $section->getInt('stripe.APIKEY'));
+
+        self::assertSame(
+            "Configuration section 'ApiConfig' field 'stripe.APIKEY' has invalid value [value]: is not an integer.",
+            $e->getMessage(),
+        );
+    }
+
     public function testTheBooleanParserKeepsItsValueOutOfTheTrace(): void
     {
         $previous = ini_set('zend.exception_ignore_args', '0');

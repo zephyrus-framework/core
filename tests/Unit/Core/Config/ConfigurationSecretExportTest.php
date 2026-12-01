@@ -218,4 +218,13 @@ final class ConfigurationSecretExportTest extends TestCase
 
         self::assertSame(['api.token' => ''], $section->toArray());
     }
+
+    public function testAFlatDottedKeyWithAnUpperSnakeSegmentIsRedacted(): void
+    {
+        $section = new class(['stripe.API_KEY' => 'sk_live_X']) extends ConfigSection {
+            protected array $secretKeys = ['stripe.API_KEY'];
+        };
+
+        self::assertSame(['stripe.APIKEY' => ConfigSection::REDACTED], $section->toArray());
+    }
 }

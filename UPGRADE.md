@@ -1,7 +1,7 @@
-# Upgrading from 0.13 to 3.18.0
+# Upgrading from 0.13 to 3.18.1
 
 This guide takes an application that runs on Zephyrus 0.13.0, 0.14, 0.15, 0.16.0 or a `dev` commit between them to
-3.18.0. It lists every change that can make the application refuse to boot, throw or answer differently, grouped by
+3.18.1. It lists every change that can make the application refuse to boot, throw or answer differently, grouped by
 domain, each with the change to make and a way to check it. The [changelog](CHANGELOG.md) has the full list by version.
 
 Each entry names the version that brought it. Skip the entries your current version already has; an application on a
@@ -9,25 +9,52 @@ Each entry names the version that brought it. Skip the entries your current vers
 
 ## Contents
 
-1. [From 3.17.2 to 3.18.0](#from-3172-to-3180)
-2. [From 3.17.1 to 3.17.2](#from-3171-to-3172)
-3. [From 3.17.0 to 3.17.1](#from-3170-to-3171)
-4. [Upgrade procedure](#upgrade-procedure)
-5. [Requirements](#requirements)
-6. [Configuration and boot](#configuration-and-boot)
-7. [Sessions](#sessions)
-8. [CSRF](#csrf)
-9. [Routing](#routing)
-10. [HTTP](#http)
-11. [Security: headers, proxies, hosts and the debugger](#security-headers-proxies-hosts-and-the-debugger)
-12. [Views](#views)
-13. [Data](#data)
-14. [Validation](#validation)
-15. [Formatting and localization](#formatting-and-localization)
-16. [Files and uploads](#files-and-uploads)
-17. [Mail](#mail)
-18. [Container, exceptions and removed APIs](#container-exceptions-and-removed-apis)
-19. [What to search for](#what-to-search-for)
+1. [From 3.18.0 to 3.18.1](#from-3180-to-3181)
+2. [From 3.17.2 to 3.18.0](#from-3172-to-3180)
+3. [From 3.17.1 to 3.17.2](#from-3171-to-3172)
+4. [From 3.17.0 to 3.17.1](#from-3170-to-3171)
+5. [Upgrade procedure](#upgrade-procedure)
+6. [Requirements](#requirements)
+7. [Configuration and boot](#configuration-and-boot)
+8. [Sessions](#sessions)
+9. [CSRF](#csrf)
+10. [Routing](#routing)
+11. [HTTP](#http)
+12. [Security: headers, proxies, hosts and the debugger](#security-headers-proxies-hosts-and-the-debugger)
+13. [Views](#views)
+14. [Data](#data)
+15. [Validation](#validation)
+16. [Formatting and localization](#formatting-and-localization)
+17. [Files and uploads](#files-and-uploads)
+18. [Mail](#mail)
+19. [Container, exceptions and removed APIs](#container-exceptions-and-removed-apis)
+20. [What to search for](#what-to-search-for)
+
+## From 3.18.0 to 3.18.1
+
+Nothing breaks unless your configuration relied on a later file's list merging into an earlier one, on an empty section erasing an earlier one, or on a `localization` value that is not a locale list or tag. Reading a secret key with a typed getter now shows `[value]` in its refusal, and `toArray()` masks a secret key written flat: both need no action.
+
+### Lists replace, an empty section changes nothing (3.18.1)
+
+**Breaks (behaviour).** When several files are merged (`fromYamlFiles()`, `fromOptionalYamlFiles()`, `fromFiles()`, `fromOptionalFiles()`), a list in a later file replaces the earlier list entirely, at any depth, where it used to overwrite it index by index: `trusted_proxies: [10.1.2.3]` over `[10.0.0.0/8, 0.0.0.0/0]` now gives `[10.1.2.3]`. A later `[]` empties an earlier list, and an empty `allowed_hosts` accepts any host. An empty section (`security:` with no content, `null` in a PHP file) in a later file no longer erases the earlier section.
+
+**Change.** Write each list in full in the file that wins. To reset a setting, write it (`csrf: {enabled: true}`, `trusted_proxies: []`). A filtered PHP array (non-contiguous integer keys) over a list replaces it; wrap one in `array_values()`.
+
+**Check.** `rg -n 'trusted_proxies|allowed_hosts|supported_locales' config/` lists the lists; read the effective value with `Configuration::toArray()` after loading.
+
+### Locale settings are validated (3.18.1)
+
+**Breaks (ConfigurationException, InvalidArgumentException).** `localization.supported_locales` refuses, at boot, an entry that is not a string or null, a PHP object, an entry with a comma (`fr,en` from one `!env` value), an entry that is not a locale tag, a declared `null` (an unset `!env` without a default included) and a non-empty list that names no locale; each used to accept every locale. `localization.locale` refuses a declared `null` and a value that is not a locale tag (`../x`, `*`). `ApplicationBuilder::withSupportedLocales()` refuses the same lists, naming `$locales[<index>]`, and `withLocaleLoader()`, `withJsonLocales()`, `withJsonLocaleLayers()`, `withFallbackLoaders()` and `withLocalizationConfig()` refuse a `$defaultLocale` that is not a locale tag. `AcceptLanguageResolver::resolve()` drops entries that are not locale tags (`*` included) and, given a non-empty list left empty, accepts only the default locale. The per-call `$supportedLocales` of `Application::transFromRequest()` and `resolveLocaleFromRequest()` is refused like `withSupportedLocales()`.
+
+**Change.** Write one list item per locale (`!env NAME, fr` gives an unset variable a default). Remove the key to accept every locale; an absent key and `[]` still do.
+
+**Check.** `rg -n 'supported_locales|supportedLocales|withSupportedLocales|default_locale|defaultLocale' config/ src/` lists where locales are declared.
+
+### Secret keys in typed getter refusals (3.18.1)
+
+**Change (message).** A typed getter that refuses the value of a key listed in `$secretKeys`, or under one, writes `[value]` in the exception message in place of the value, however the key is spelled. `ConfigurationException::invalidValue()` still writes the value it is given. A `fromArray()` override should mark `$values` `#[\SensitiveParameter]`.
+
+**Check.** `rg -n 'secretKeys|function fromArray' src/` lists the sections that declare secrets and the overrides to mark.
 
 ## From 3.17.2 to 3.18.0
 

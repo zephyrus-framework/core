@@ -173,10 +173,23 @@ final class ConfigurationException extends ZephyrusException
         #[\SensitiveParameter] mixed $value,
         string $reason,
     ): self {
+        return self::refusedValue($section, $field, MessageValue::describe($value), $reason);
+    }
+
+    /**
+     * invalidValue() for a secret: the message carries [value] and the value is never received.
+     *
+     * @internal
+     */
+    public static function invalidSecretValue(string $section, string $field, string $reason): self
+    {
+        return self::refusedValue($section, $field, self::VALUE_PLACEHOLDER, $reason);
+    }
+
+    private static function refusedValue(string $section, string $field, string $shownValue, string $reason): self
+    {
         $shownField = self::shownField($field);
-        $exception = new self(
-            sprintf(self::INVALID_VALUE_FORMAT, $section, $shownField, MessageValue::describe($value), $reason),
-        );
+        $exception = new self(sprintf(self::INVALID_VALUE_FORMAT, $section, $shownField, $shownValue, $reason));
         $exception->section = $section;
         $exception->field = $field;
         $exception->reason = $reason;
@@ -187,29 +200,6 @@ final class ConfigurationException extends ZephyrusException
             self::VALUE_PLACEHOLDER,
             $reason,
         );
-
-        return $exception;
-    }
-
-    /**
-     * invalidValue() for a secret: the message carries [value] and the value is never received.
-     *
-     * @internal
-     */
-    public static function invalidSecretValue(string $section, string $field, string $reason): self
-    {
-        $message = sprintf(
-            self::INVALID_VALUE_FORMAT,
-            $section,
-            self::shownField($field),
-            self::VALUE_PLACEHOLDER,
-            $reason,
-        );
-        $exception = new self($message);
-        $exception->section = $section;
-        $exception->field = $field;
-        $exception->reason = $reason;
-        $exception->messageWithoutValue = $message;
 
         return $exception;
     }

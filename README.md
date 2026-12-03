@@ -141,8 +141,10 @@ The built-in server is for development only. The [first application](https://zep
 git clone https://github.com/zephyrus-framework/core zephyrus-core
 cd zephyrus-core
 composer install
-composer test      # PHPUnit
-composer analyse   # PHPStan level 8 on src/
+composer test          # PHPUnit
+composer analyse       # PHPStan level 8 on src/
+composer test:changed  # lint, PHPStan and only the tests the change touches (options after --, e.g. -- --dry-run)
+composer check         # PHPStan then the whole suite
 ```
 
 The PostgreSQL integration tests are skipped unless `ZEPHYRUS_TEST_PGSQL_DSN` holds a PDO DSN with its credentials; CI always runs them. To run them against a throwaway container:

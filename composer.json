@@ -45,6 +45,20 @@
   },
   "scripts": {
     "test": "phpunit",
-    "analyse": "phpstan analyse --memory-limit=1G"
+    "analyse": "phpstan analyse --memory-limit=1G",
+    "test:changed": [
+      "Composer\\Config::disableProcessTimeout",
+      "@php tests/Tools/test-changed.php"
+    ],
+    "check": [
+      "@analyse",
+      "@test"
+    ]
+  },
+  "scripts-descriptions": {
+    "test": "Run the whole PHPUnit suite.",
+    "analyse": "Run PHPStan on src/.",
+    "test:changed": "Lint, PHPStan and the PHPUnit files the change since dev calls for. Options go after --, e.g. composer test:changed -- --dry-run (--base, --tip, --replay=<n>).",
+    "check": "PHPStan then the whole suite."
   }
 }

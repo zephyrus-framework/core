@@ -1,7 +1,7 @@
-# Upgrading from 0.13 to 3.18.1
+# Upgrading from 0.13 to 3.19.0
 
 This guide takes an application that runs on Zephyrus 0.13.0, 0.14, 0.15, 0.16.0 or a `dev` commit between them to
-3.18.1. It lists every change that can make the application refuse to boot, throw or answer differently, grouped by
+3.19.0. It lists every change that can make the application refuse to boot, throw or answer differently, grouped by
 domain, each with the change to make and a way to check it. The [changelog](CHANGELOG.md) has the full list by version.
 
 Each entry names the version that brought it. Skip the entries your current version already has; an application on a
@@ -9,26 +9,41 @@ Each entry names the version that brought it. Skip the entries your current vers
 
 ## Contents
 
-1. [From 3.18.0 to 3.18.1](#from-3180-to-3181)
-2. [From 3.17.2 to 3.18.0](#from-3172-to-3180)
-3. [From 3.17.1 to 3.17.2](#from-3171-to-3172)
-4. [From 3.17.0 to 3.17.1](#from-3170-to-3171)
-5. [Upgrade procedure](#upgrade-procedure)
-6. [Requirements](#requirements)
-7. [Configuration and boot](#configuration-and-boot)
-8. [Sessions](#sessions)
-9. [CSRF](#csrf)
-10. [Routing](#routing)
-11. [HTTP](#http)
-12. [Security: headers, proxies, hosts and the debugger](#security-headers-proxies-hosts-and-the-debugger)
-13. [Views](#views)
-14. [Data](#data)
-15. [Validation](#validation)
-16. [Formatting and localization](#formatting-and-localization)
-17. [Files and uploads](#files-and-uploads)
-18. [Mail](#mail)
-19. [Container, exceptions and removed APIs](#container-exceptions-and-removed-apis)
-20. [What to search for](#what-to-search-for)
+1. [From 3.18.1 to 3.19.0](#from-3181-to-3190)
+2. [From 3.18.0 to 3.18.1](#from-3180-to-3181)
+3. [From 3.17.2 to 3.18.0](#from-3172-to-3180)
+4. [From 3.17.1 to 3.17.2](#from-3171-to-3172)
+5. [From 3.17.0 to 3.17.1](#from-3170-to-3171)
+6. [Upgrade procedure](#upgrade-procedure)
+7. [Requirements](#requirements)
+8. [Configuration and boot](#configuration-and-boot)
+9. [Sessions](#sessions)
+10. [CSRF](#csrf)
+11. [Routing](#routing)
+12. [HTTP](#http)
+13. [Security: headers, proxies, hosts and the debugger](#security-headers-proxies-hosts-and-the-debugger)
+14. [Views](#views)
+15. [Data](#data)
+16. [Validation](#validation)
+17. [Formatting and localization](#formatting-and-localization)
+18. [Files and uploads](#files-and-uploads)
+19. [Mail](#mail)
+20. [Container, exceptions and removed APIs](#container-exceptions-and-removed-apis)
+21. [What to search for](#what-to-search-for)
+
+## From 3.18.1 to 3.19.0
+
+Nothing breaks unless your code reaches PHPMailer through `getPhpMailer()` or extends it, reads the text of `MailerException::transportMessage()`, or your application requires `phpmailer/phpmailer` `^6` itself. The release moves the dependency to PHPMailer 7.4, which fixes eight published security advisories.
+
+### PHPMailer 7.4 (3.19.0)
+
+**Update.** `composer update zephyrus-framework/core --with-all-dependencies` (`-W`). Without it, Composer keeps PHPMailer 6.12.0 locked and stops with `zephyrus-framework/core 3.19.0 requires phpmailer/phpmailer ^7.4 ... the package is fixed to v6.12.0 (lock file version) by a partial update`. An application that requires `phpmailer/phpmailer` `^6` itself changes it to `^7.4`.
+
+**Breaks (behaviour).** For code that goes through `getPhpMailer()` or extends `PHPMailer`: `getReplyToAddresses()` returns a list of `[address, name]` pairs (`[['reply@example.com', 'Reply']]`) instead of an array keyed by address, like `getToAddresses()`; `setLanguage()`, `lang()` and `$language` are static, so a language set through an instance applies to the whole process and a subclass must declare them static; an invalid `MessageDate` is replaced by the current date; `parseAddresses()` and the `pcre8` pattern are deprecated; `html2text()` drops the whole `head` and anything after `</body>`. For every application, `MailerException::transportMessage()` carries more detail: the cause of a failed connection (host and port, an OpenSSL error) and the server's raw reply to a failed authentication, trailing line break included.
+
+**Change.** Read `getReplyToAddresses()` as a list of pairs. Call `PHPMailer::setLanguage()` statically and declare it static in a subclass. `Mailer` itself needs no change. Check any log filter or alert that matched the old text of `transportMessage()`.
+
+**Check.** `rg -n 'getReplyToAddresses|setLanguage|extends PHPMailer|parseAddresses|"phpmailer/phpmailer"' src/ app/ tests/ composer.json` lists the calls to read and a `^6` requirement; `composer show phpmailer/phpmailer` reports 7.4.0 or later.
 
 ## From 3.18.0 to 3.18.1
 

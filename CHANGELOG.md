@@ -7,6 +7,31 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 a breaking change waits for the next major, deprecated first. Before 3.17.0, a minor version could break the API: those
 changes are listed first, each with the change to make in your code.
 
+## [3.19.0] - 2026-12-04
+
+### Security
+
+- Core requires `phpmailer/phpmailer` `^7.4` (it was `^6.9`). PHPMailer 7.4.0 fixes eight published advisories, none of them backported to 6.x: an unescaped backslash in an attachment filename, address injection in SMTPUTF8 mode with a transport other than SMTP, header injection through `Priority`, MIME sub-part header injection through an attachment MIME type, a quadratic-time regular expression in `html2text()`, header injection through the DKIM selector, domain and identity, data read after STARTTLS as if it came through the tunnel, and a malformed punycoded address under a mismatched `CharSet`. The upstream notes are at https://github.com/PHPMailer/PHPMailer/releases/tag/v7.4.0. Every application on the default `smtp.encryption: tls` was exposed to the STARTTLS advisory: a network attacker could inject plaintext SMTP replies that PHPMailer 6 read as if they came through the tunnel. An application updates with `composer update zephyrus-framework/core --with-all-dependencies` (`-W`): without it, Composer keeps PHPMailer 6.12.0 locked and refuses the new core.
+
+### Changed
+
+`MailerException::transportMessage()` carries more of PHPMailer's detail (7.3.0), for every application: a failed connection names its cause, with the host and port, and an OpenSSL error for a TLS failure; a failed authentication carries the server's raw reply, trailing line break included. It never contains the password, and `getMessage()` still leaves the detail out.
+
+What PHPMailer 7 changes for an application that goes through `Mailer::getPhpMailer()` or extends `PHPMailer`:
+
+- `getReplyToAddresses()` returns a list of `[address, name]` pairs, like `getToAddresses()`, where it returned an array keyed by address: `[['reply@example.com', 'Reply']]` instead of `['reply@example.com' => ['reply@example.com', 'Reply']]`. Code that reads it with `array_keys()` or by address must read the pairs.
+- `setLanguage()`, `lang()` and the `$language` property are static: a language set through an instance applies to the whole process. A class extending `PHPMailer` must declare them static.
+- `MessageDate`, `XMailer`, `ContentType` and `CharSet` are validated or stripped of line breaks more strictly (7.1.0): an invalid `MessageDate` is replaced by the current date, where 6.x sent it as written.
+- `PHPMailer::parseAddresses()` and the `pcre8` validation pattern are deprecated (7.2.0); `parseAddresses()` is removed in PHPMailer 8.
+- `html2text()` drops the whole `head` and anything after `</body>`, and keeps the content of an invalid `script` or `style` tag inside the body (7.4.0). `Mailer` itself never calls it.
+
+### Documentation
+
+Pages of zephyrus.ophelios.com that this version makes stale, each in English and in French (`content/fr/`):
+
+- `getting-started/installation.md`: the version to install, the links to the 3.19.0 changelog and upgrade guide, and the update with `-W`.
+- `digging-deeper/mail.md`: the PHPMailer version behind `getPhpMailer()` and the shape of `getReplyToAddresses()`.
+
 ## [3.18.1] - 2026-12-01
 
 ### Security

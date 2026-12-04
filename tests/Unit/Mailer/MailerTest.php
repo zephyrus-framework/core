@@ -77,7 +77,7 @@ final class MailerTest extends TestCase
         $mailer->replyTo('reply@example.com', 'Reply');
 
         $replyTo = $mailer->getPhpMailer()->getReplyToAddresses();
-        self::assertArrayHasKey('reply@example.com', $replyTo);
+        self::assertSame([['reply@example.com', 'Reply']], $replyTo);
     }
 
     public function testSubjectSetsSubject(): void

@@ -371,7 +371,7 @@ final class MailerTest extends TestCase
                 return true;
             }
 
-            public function mail($from): bool
+            public function mail($from, $ret = '', $envid = ''): bool
             {
                 return true;
             }

@@ -7,7 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 a breaking change waits for the next major, deprecated first. Before 3.17.0, a minor version could break the API: those
 changes are listed first, each with the change to make in your code.
 
-## [Unreleased]
+## [3.19.1] - 2026-12-09
 
 ### Security
 
@@ -20,7 +20,11 @@ changes are listed first, each with the change to make in your code.
 
 ### Documentation
 
-None.
+Pages of zephyrus.ophelios.com that this version makes stale, each in English and in French (`content/fr/`):
+
+- `getting-started/installation.md`: the links to the 3.19.1 changelog and upgrade guide.
+- `fundamentals/configuration.md`: a nested key read under the spelling of the file, and a secret masked whatever the case and underscores of its key.
+- `fundamentals/routing.md`: the refusal of a middleware exclusion that differs from its class only by case, and its message.
 
 ## [3.19.0] - 2026-12-04
 
@@ -576,7 +580,9 @@ Pages of zephyrus.ophelios.com that this version makes stale, each in English an
 
 Earlier releases have no notes.
 
-[Unreleased]: https://github.com/zephyrus-framework/core/compare/v3.18.1...HEAD
+[Unreleased]: https://github.com/zephyrus-framework/core/compare/v3.19.1...HEAD
+[3.19.1]: https://github.com/zephyrus-framework/core/compare/v3.19.0...v3.19.1
+[3.19.0]: https://github.com/zephyrus-framework/core/compare/v3.18.1...v3.19.0
 [3.18.1]: https://github.com/zephyrus-framework/core/compare/v3.18.0...v3.18.1
 [3.18.0]: https://github.com/zephyrus-framework/core/compare/v3.17.2...v3.18.0
 [3.17.2]: https://github.com/zephyrus-framework/core/compare/v3.17.1...v3.17.2

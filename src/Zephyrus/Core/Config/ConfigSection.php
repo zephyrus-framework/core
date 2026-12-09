@@ -88,13 +88,12 @@ abstract class ConfigSection
             return $this->values[$normalized];
         }
 
-        if (str_contains($normalized, '.')) {
-            $segments = explode('.', $normalized);
+        foreach (self::keyPaths($key) as $segments) {
             $current = $this->values;
 
             foreach ($segments as $segment) {
                 if (!is_array($current) || !array_key_exists($segment, $current)) {
-                    return $default;
+                    continue 2;
                 }
                 $current = $current[$segment];
             }
@@ -308,22 +307,28 @@ abstract class ConfigSection
      */
     private function isSecret(string $key): bool
     {
-        return $this->isSecretPath(self::keySegments($key))
-            || $this->isSecretPath(explode('.', self::normalizeKey($key)));
+        foreach (self::keyPaths($key) as $path) {
+            if ($this->isSecretPath($path)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
+     * Whether the path is, or sits under, a declared secret key, whatever the case of its segments.
+     *
      * @param list<string> $path
      */
     private function isSecretPath(array $path): bool
     {
-        foreach ($this->secretKeys as $secretKey) {
-            $candidates = [
-                self::keySegments((string) $secretKey),
-                explode('.', self::normalizeKey((string) $secretKey)),
-            ];
+        $path = array_map(self::foldCase(...), $path);
 
-            foreach ($candidates as $secretSegments) {
+        foreach ($this->secretKeys as $secretKey) {
+            foreach (self::keyPaths((string) $secretKey) as $secretSegments) {
+                $secretSegments = array_map(self::foldCase(...), $secretSegments);
+
                 if (array_slice($path, 0, count($secretSegments)) === $secretSegments) {
                     return true;
                 }
@@ -331,6 +336,21 @@ abstract class ConfigSection
         }
 
         return false;
+    }
+
+    private static function foldCase(string $segment): string
+    {
+        return mb_convert_case($segment, MB_CASE_FOLD, 'UTF-8');
+    }
+
+    /**
+     * The paths get() resolves a key by: the whole key normalized then split, then each segment normalized.
+     *
+     * @return list<list<string>>
+     */
+    private static function keyPaths(string $key): array
+    {
+        return [explode('.', self::normalizeKey($key)), self::keySegments($key)];
     }
 
     /**

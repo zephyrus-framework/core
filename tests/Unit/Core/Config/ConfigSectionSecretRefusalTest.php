@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Zephyrus\Tests\Unit\Core\Config;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Zephyrus\Core\Config\ConfigBoolean;
 use Zephyrus\Core\Config\ConfigSection;
@@ -61,6 +62,129 @@ final class ConfigSectionSecretRefusalTest extends TestCase
         self::assertSame('ApiConfig', $e->section());
         self::assertSame('token', $e->field());
         self::assertSame('is not an integer', $e->reason());
+    }
+
+    public function testAnUpperSnakeSecretKeyReadByItsWrittenPathStaysHidden(): void
+    {
+        $section = self::section(['stripe.API_KEY'], ['stripe' => ['API_KEY' => self::LEAK]]);
+
+        $e = self::refusal(fn () => $section->getInt('stripe.API_KEY'));
+
+        self::assertSame(
+            "Configuration section 'ApiConfig' field 'stripe.API_KEY' has invalid value [value]: is not an integer.",
+            $e->getMessage(),
+        );
+        self::assertSame(ConfigSection::REDACTED, $section->toArray()['stripe']['aPIKEY']);
+    }
+
+    /**
+     * @return iterable<string, array{string, list<string>, string}>
+     */
+    public static function secretsWrittenInAnotherSpelling(): iterable
+    {
+        yield 'nested, declared in camel case' => ['stripe.apiKey', ['stripe', 'API_KEY'], "'stripe.API_KEY'"];
+        yield 'nested, declared in snake case' => ['stripe.api_key', ['stripe', 'API_KEY'], "'stripe.API_KEY'"];
+        yield 'top level' => ['apiKey', ['API_KEY'], "'API_KEY'"];
+        yield 'accented, declared in lower case' => ['x.clé_api', ['x', 'CLÉ_API'], '"x.CLÉ_API"'];
+        yield 'accented, declared in upper case' => ['x.CLÉ_API', ['x', 'clé_api'], '"x.clé_api"'];
+        yield 'sharp s, declared in lower case' => ['x.straße_key', ['x', 'STRASSE_KEY'], "'x.STRASSE_KEY'"];
+        yield 'final sigma, declared in lower case' => ['x.οδος_key', ['x', 'ΟΔΟΣ_KEY'], '"x.ΟΔΟΣ_KEY"'];
+    }
+
+    /**
+     * @param list<string> $path
+     * @return array<string, mixed>
+     */
+    private static function leakAt(array $path, mixed $leak): array
+    {
+        $values = [array_pop($path) => $leak];
+
+        foreach (array_reverse($path) as $parent) {
+            $values = [$parent => $values];
+        }
+
+        return $values;
+    }
+
+    /**
+     * @param list<string> $path
+     */
+    private static function refusalAt(string $declared, array $path, mixed $leak, string $getter): ConfigurationException
+    {
+        $section = self::section([$declared], self::leakAt($path, $leak));
+
+        return self::refusal(fn () => $section->$getter(implode('.', $path)));
+    }
+
+    /**
+     * @param list<string> $path
+     */
+    #[DataProvider('secretsWrittenInAnotherSpelling')]
+    public function testAnIntegerRefusalHidesASecretWrittenInAnotherSpelling(string $declared, array $path, string $field): void
+    {
+        $e = self::refusalAt($declared, $path, self::LEAK, 'getInt');
+
+        self::assertSame(
+            "Configuration section 'ApiConfig' field " . $field
+                . ' has invalid value [value]: is not an integer.',
+            $e->getMessage(),
+        );
+    }
+
+    /**
+     * @param list<string> $path
+     */
+    #[DataProvider('secretsWrittenInAnotherSpelling')]
+    public function testAFloatRefusalHidesASecretWrittenInAnotherSpelling(string $declared, array $path, string $field): void
+    {
+        $e = self::refusalAt($declared, $path, self::LEAK, 'getFloat');
+
+        self::assertSame(
+            "Configuration section 'ApiConfig' field " . $field
+                . ' has invalid value [value]: is not a number.',
+            $e->getMessage(),
+        );
+    }
+
+    /**
+     * @param list<string> $path
+     */
+    #[DataProvider('secretsWrittenInAnotherSpelling')]
+    public function testABooleanRefusalHidesASecretWrittenInAnotherSpelling(string $declared, array $path, string $field): void
+    {
+        $e = self::refusalAt($declared, $path, self::LEAK, 'getBool');
+
+        self::assertSame(
+            "Configuration section 'ApiConfig' field " . $field . ' has invalid value [value]: '
+                . 'is not a boolean; use true/false, 1/0, on/off or yes/no.',
+            $e->getMessage(),
+        );
+    }
+
+    /**
+     * @param list<string> $path
+     */
+    #[DataProvider('secretsWrittenInAnotherSpelling')]
+    public function testAStringRefusalHidesASecretArrayWrittenInAnotherSpelling(string $declared, array $path, string $field): void
+    {
+        $e = self::refusalAt($declared, $path, [self::LEAK], 'getString');
+
+        self::assertSame(
+            "Configuration section 'ApiConfig' field " . $field . ' has invalid value [value]: '
+                . 'is not representable as a string.',
+            $e->getMessage(),
+        );
+    }
+
+    /**
+     * @param list<string> $path
+     */
+    #[DataProvider('secretsWrittenInAnotherSpelling')]
+    public function testToArrayMasksASecretWrittenInAnotherSpelling(string $declared, array $path): void
+    {
+        $exported = self::section([$declared], self::leakAt($path, self::LEAK))->toArray();
+
+        self::assertStringNotContainsString(self::LEAK, (string) json_encode($exported));
     }
 
     public function testAFloatRefusalOfASecretKeyHidesTheValue(): void

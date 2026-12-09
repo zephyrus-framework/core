@@ -44,6 +44,51 @@ final class ConfigSectionTest extends TestCase
         self::assertNull($section->get('smtp.missing'));
     }
 
+    /**
+     * @return array<string, mixed>
+     */
+    private static function upperSnakeValues(): array
+    {
+        return ['stripe' => ['API_KEY' => 'x', 'Foo_bar' => 'y', 'MAX_ITEMS' => '50']];
+    }
+
+    public function testGetReadsANestedKeyWrittenInUpperSnakeCase(): void
+    {
+        $section = new class(self::upperSnakeValues()) extends ConfigSection {
+        };
+
+        self::assertSame('x', $section->get('stripe.API_KEY'));
+        self::assertSame('y', $section->get('stripe.Foo_bar'));
+        self::assertSame('y', $section->get('stripe.foo_bar'));
+    }
+
+    public function testHasSeesANestedKeyWrittenInUpperSnakeCase(): void
+    {
+        $section = new class(self::upperSnakeValues()) extends ConfigSection {
+        };
+
+        self::assertTrue($section->has('stripe.API_KEY'));
+        self::assertTrue($section->has('stripe.Foo_bar'));
+        self::assertFalse($section->has('stripe.MISSING_KEY'));
+    }
+
+    public function testATypedGetterReadsANestedKeyWrittenInUpperSnakeCase(): void
+    {
+        $section = new class(self::upperSnakeValues()) extends ConfigSection {
+        };
+
+        self::assertSame('x', $section->getString('stripe.API_KEY', 'default'));
+        self::assertSame(50, $section->getInt('stripe.MAX_ITEMS'));
+    }
+
+    public function testAValueFoundUnderTheWholeKeyNormalizedWinsOverTheSegmentsNormalized(): void
+    {
+        $section = new class(['stripe' => ['APIKEY' => 'old', 'API_KEY' => 'new']]) extends ConfigSection {
+        };
+
+        self::assertSame('old', $section->get('stripe.API_KEY'));
+    }
+
     public function testGetStringReturnsTypedValue(): void
     {
         $section = new class(['name' => 'Test', 'count' => 42]) extends ConfigSection {

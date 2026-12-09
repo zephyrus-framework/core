@@ -79,7 +79,7 @@
                 "Zephyrus\\Http\\Request::normalizeFileUploads::1258", // an array key casts a numeric string itself
                 "Zephyrus\\Http\\Request::readBody::763", // php://input always yields a string
                 "Zephyrus\\Http\\Request::readBody::774", // php://input always yields a string
-                "Zephyrus\\Routing\\Route::assertNoQueryOrFragmentMark::164", // only matters if PCRE fails
+                "Zephyrus\\Routing\\Route::assertNoQueryOrFragmentMark::188", // only matters if PCRE fails
                 "Zephyrus\\Routing\\RouteCollection::constrainedParameterHistogram::278", // PHP normalises array keys
                 "Zephyrus\\Routing\\RouteCollection::parameterHistogram::259", // PHP normalises array keys
                 "Zephyrus\\Routing\\RouteUrlGenerator::extractPlaceholderNames::92", // route names are unique and non-numeric
@@ -652,7 +652,7 @@
                 "Zephyrus\\Localization\\AcceptLanguageResolver::parseHeader::92", // a later trim covers it
                 "Zephyrus\\Localization\\AcceptLanguageResolver::parseHeader::98", // a later trim covers it
                 "Zephyrus\\Routing\\HandlerResolver::routeParameterNames::213", // an empty segment never matches a placeholder
-                "Zephyrus\\Routing\\Route::assertValidParameterNames::205", // empty braces are refused by Route
+                "Zephyrus\\Routing\\Route::assertValidParameterNames::229", // empty braces are refused by Route
                 "Zephyrus\\Routing\\RouteAttributeReader::joinPath::449", // Route::define normalises the path ends
                 "Zephyrus\\Upload\\Uploader::sniffMimeType::253", // finfo already returns trimmed lowercase
                 "Zephyrus\\Validation\\Rules::acceptLanguage::1105", // blank string fails the regex anyway

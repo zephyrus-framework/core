@@ -326,7 +326,7 @@ final class RouterTest extends TestCase
     public function testResourceNamesItselfWhenAnExcludedClassIsNotAMiddleware(): void
     {
         self::assertSame(
-            'Resource "/u" cannot skip "session": it does not exist or does not implement '
+            'Resource "/u" cannot skip "session": it does not exist, is spelled differently from its declaration, or does not implement '
             . 'Zephyrus\Http\MiddlewareInterface. Pass the class of a global middleware, for example SessionMiddleware::class',
             $this->refusalMessage(fn (): Router => (new Router())
                 ->resource('/u', 'UserController', excludedMiddlewares: ['session'])),
@@ -336,7 +336,7 @@ final class RouterTest extends TestCase
     public function testWithoutMiddlewareRefusalEscapesControlCharactersOfTheLastRoutePath(): void
     {
         self::assertSame(
-            'Route "GET /a\r\n\u001b" cannot skip "session": it does not exist or does not implement '
+            'Route "GET /a\r\n\u001b" cannot skip "session": it does not exist, is spelled differently from its declaration, or does not implement '
             . 'Zephyrus\Http\MiddlewareInterface. Pass the class of a global middleware, for example SessionMiddleware::class',
             $this->refusalMessage(fn (): Router => (new Router())
                 ->get("/a\r\n\e", 'PublicController@x')
@@ -347,7 +347,7 @@ final class RouterTest extends TestCase
     public function testGroupRefusalEscapesControlCharactersOfThePrefix(): void
     {
         self::assertSame(
-            'Group "/a\r\n\u001b" cannot skip "session": it does not exist or does not implement '
+            'Group "/a\r\n\u001b" cannot skip "session": it does not exist, is spelled differently from its declaration, or does not implement '
             . 'Zephyrus\Http\MiddlewareInterface. Pass the class of a global middleware, for example SessionMiddleware::class',
             $this->refusalMessage(fn (): Router => (new Router())->group(
                 "/a\r\n\e",
@@ -360,7 +360,7 @@ final class RouterTest extends TestCase
     public function testResourceRefusalEscapesControlCharactersOfThePath(): void
     {
         self::assertSame(
-            'Resource "/u\r\n\u001b" cannot skip "session": it does not exist or does not implement '
+            'Resource "/u\r\n\u001b" cannot skip "session": it does not exist, is spelled differently from its declaration, or does not implement '
             . 'Zephyrus\Http\MiddlewareInterface. Pass the class of a global middleware, for example SessionMiddleware::class',
             $this->refusalMessage(fn (): Router => (new Router())
                 ->resource("/u\r\n\e", 'UserController', excludedMiddlewares: ['session'])),
@@ -402,7 +402,7 @@ final class RouterTest extends TestCase
     public function testResourceInsideAGroupNamesTheResourceNotTheGroup(): void
     {
         self::assertSame(
-            'Resource "/u" cannot skip "session": it does not exist or does not implement '
+            'Resource "/u" cannot skip "session": it does not exist, is spelled differently from its declaration, or does not implement '
             . 'Zephyrus\Http\MiddlewareInterface. Pass the class of a global middleware, for example SessionMiddleware::class',
             $this->refusalMessage(fn (): Router => (new Router())->group(
                 '/api',
@@ -459,7 +459,7 @@ final class RouterTest extends TestCase
     public function testSkipRefusalEscapesControlCharactersOfTheUnknownClass(): void
     {
         self::assertSame(
-            'Route "GET /a" cannot skip "Vendor\r\n\u001bMiddleware": it does not exist or does not implement '
+            'Route "GET /a" cannot skip "Vendor\r\n\u001bMiddleware": it does not exist, is spelled differently from its declaration, or does not implement '
             . 'Zephyrus\Http\MiddlewareInterface. Pass the class of a global middleware, for example SessionMiddleware::class',
             $this->refusalMessage(fn (): Router => (new Router())
                 ->get('/a', 'PublicController@a')

@@ -18,6 +18,7 @@ use Zephyrus\Security\ForceHttpsMiddleware;
 use Zephyrus\Security\MaxBodySizeMiddleware;
 use Zephyrus\Security\SecureHeadersMiddleware;
 use Zephyrus\Session\SessionMiddleware;
+use Zephyrus\Tests\Fixtures\Middlewares\NeverLoadedMiddleware;
 
 final class RouteTest extends TestCase
 {
@@ -59,10 +60,9 @@ final class RouteTest extends TestCase
         self::assertSame([SessionMiddleware::class, AuthGuardMiddleware::class], $route->excludedMiddlewares);
     }
 
-    public function testDefineStoresTheDeclaredClassNameWhateverTheSpelling(): void
+    public function testDefineStoresAnExcludedMiddlewareWithoutItsLeadingBackslash(): void
     {
         $route = Route::define('GET', '/', 'HomeController@index', excludedMiddlewares: [
-            'zephyrus\\session\\sessionmiddleware',
             '\\Zephyrus\\Session\\SessionMiddleware',
             SessionMiddleware::class,
         ]);
@@ -70,16 +70,90 @@ final class RouteTest extends TestCase
         self::assertSame([SessionMiddleware::class], $route->excludedMiddlewares);
     }
 
-    public function testDefineRecognisesASecurityMiddlewareWhateverTheSpelling(): void
+    public function testDefineRefusesALoadedMiddlewareNamedInTheWrongCase(): void
     {
+        self::assertTrue(class_exists(SessionMiddleware::class));
+
+        try {
+            Route::define('GET', '/', 'HomeController@index', excludedMiddlewares: [
+                'zephyrus\\session\\sessionmiddleware',
+            ]);
+            self::fail('A middleware named in the wrong case must be refused.');
+        } catch (RouteMiddlewareException $exception) {
+            self::assertSame(self::wrongCaseRefusal('zephyrus\\session\\sessionmiddleware'), $exception->getMessage());
+        }
+    }
+
+    public function testDefineRefusesASecurityMiddlewareNamedInTheWrongCase(): void
+    {
+        self::assertTrue(class_exists(SecureHeadersMiddleware::class));
+
         try {
             Route::define('GET', '/', 'HomeController@index', excludedMiddlewares: [
                 '\\zephyrus\\security\\secureheadersmiddleware',
             ]);
+            self::fail('A middleware named in the wrong case must be refused.');
+        } catch (RouteMiddlewareException $exception) {
+            self::assertSame(
+                self::wrongCaseRefusal('\\zephyrus\\security\\secureheadersmiddleware'),
+                $exception->getMessage(),
+            );
+        }
+    }
+
+    public function testDefineRefusesAMiddlewareThatWasNeverLoadedNamedInTheWrongCase(): void
+    {
+        self::assertFalse(class_exists(NeverLoadedMiddleware::class, false));
+        $wrongCase = 'zephyrus\\tests\\fixtures\\middlewares\\neverloadedmiddleware';
+
+        try {
+            Route::define('GET', '/', 'HomeController@index', excludedMiddlewares: [$wrongCase]);
+            self::fail('A middleware named in the wrong case must be refused.');
+        } catch (RouteMiddlewareException $exception) {
+            self::assertSame(self::wrongCaseRefusal($wrongCase), $exception->getMessage());
+        }
+
+        self::assertTrue(Route::isSkippable(NeverLoadedMiddleware::class));
+    }
+
+    public function testDefineStoresAnAliasedMiddlewareUnderItsDeclaredName(): void
+    {
+        $alias = 'Zephyrus\\Tests\\Fixtures\\Middlewares\\AliasedSession';
+        class_alias(SessionMiddleware::class, $alias);
+
+        $route = Route::define('GET', '/', 'HomeController@index', excludedMiddlewares: [$alias]);
+
+        self::assertSame([SessionMiddleware::class], $route->excludedMiddlewares);
+        self::assertTrue(Route::isSkippable($alias));
+    }
+
+    public function testDefineRefusesAnAliasOfASecurityMiddleware(): void
+    {
+        $alias = 'Zephyrus\\Tests\\Fixtures\\Middlewares\\AliasedSecureHeaders';
+        class_alias(SecureHeadersMiddleware::class, $alias);
+
+        try {
+            Route::define('GET', '/', 'HomeController@index', excludedMiddlewares: [$alias]);
             self::fail('Excluding SecureHeadersMiddleware must be refused.');
         } catch (RouteMiddlewareException $exception) {
-            self::assertStringContainsString('is a framework security middleware', $exception->getMessage());
+            self::assertSame(
+                'Route "GET /" cannot skip "' . SecureHeadersMiddleware::class . '": it is a framework security middleware',
+                $exception->getMessage(),
+            );
         }
+
+        self::assertFalse(Route::isSkippable($alias));
+    }
+
+    private static function wrongCaseRefusal(string $name): string
+    {
+        return sprintf(
+            'Route "GET /" cannot skip "%s": it does not exist, is spelled differently from its declaration, '
+            . 'or does not implement %s. '
+            . 'Pass the class of a global middleware, for example SessionMiddleware::class',
+            $name,
+            MiddlewareInterface::class,
+        );
     }
 
     public function testNotAMiddlewareRefusalSaysWhatToPass(): void
@@ -200,10 +274,13 @@ final class RouteTest extends TestCase
         self::assertSame('users.index', $named->name);
     }
 
-    public function testIsSkippableRecognisesASecurityMiddlewareWhateverTheSpelling(): void
+    public function testIsSkippableRejectsAnyNonCanonicalSpelling(): void
     {
+        self::assertTrue(class_exists(SecureHeadersMiddleware::class));
+        self::assertTrue(class_exists(SessionMiddleware::class));
+
         self::assertFalse(Route::isSkippable('\\zephyrus\\security\\secureheadersmiddleware'));
-        self::assertFalse(Route::isSkippable('zephyrus\\security\\csrfmiddleware'));
+        self::assertFalse(Route::isSkippable('zephyrus\\session\\sessionmiddleware'));
         self::assertTrue(Route::isSkippable('\\' . SessionMiddleware::class));
         self::assertFalse(Route::isSkippable('Missing\\Middleware'));
     }

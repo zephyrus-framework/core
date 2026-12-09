@@ -111,20 +111,20 @@ final readonly class Route
         $skippable = [];
 
         foreach ($middlewares as $middleware) {
-            if (!is_a($middleware, MiddlewareInterface::class, true)) {
+            $declared = self::declaredMiddleware($middleware);
+
+            if ($declared === null) {
                 throw RouteMiddlewareException::excludedNotAMiddleware($subject, $middleware);
             }
 
-            $middleware = (new \ReflectionClass($middleware))->getName();
-
-            $security = self::protectingSecurityMiddleware($middleware);
+            $security = self::protectingSecurityMiddleware($declared);
 
             if ($security !== null) {
-                throw RouteMiddlewareException::excludedSecurityMiddleware($subject, $middleware, $security);
+                throw RouteMiddlewareException::excludedSecurityMiddleware($subject, $declared, $security);
             }
 
-            if (!in_array($middleware, $skippable, true)) {
-                $skippable[] = $middleware;
+            if (!in_array($declared, $skippable, true)) {
+                $skippable[] = $declared;
             }
         }
 
@@ -139,8 +139,32 @@ final readonly class Route
      */
     public static function isSkippable(string $middleware): bool
     {
-        return is_a($middleware, MiddlewareInterface::class, true)
-            && self::protectingSecurityMiddleware($middleware) === null;
+        $declared = self::declaredMiddleware($middleware);
+
+        return $declared !== null && self::protectingSecurityMiddleware($declared) === null;
+    }
+
+    /**
+     * The declared name of a middleware class, or null when the class does not exist, is not a middleware or
+     * is named in a case that differs from its declaration.
+     *
+     * @return class-string<MiddlewareInterface>|null
+     */
+    private static function declaredMiddleware(string $name): ?string
+    {
+        if (!is_a($name, MiddlewareInterface::class, true)) {
+            return null;
+        }
+
+        $declared = (new \ReflectionClass($name))->getName();
+
+        $trimmed = ltrim($name, '\\');
+
+        if ($trimmed !== $declared && strcasecmp($trimmed, $declared) === 0) {
+            return null;
+        }
+
+        return $declared;
     }
 
     private static function protectingSecurityMiddleware(string $middleware): ?string

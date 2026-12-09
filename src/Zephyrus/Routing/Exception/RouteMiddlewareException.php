@@ -118,7 +118,8 @@ final class RouteMiddlewareException extends ZephyrusRuntimeException
     public static function excludedNotAMiddleware(string $subject, string $class): self
     {
         return new self(sprintf(
-            '%s cannot skip "%s": it does not exist or does not implement %s. '
+            '%s cannot skip "%s": it does not exist, is spelled differently from its declaration, '
+            . 'or does not implement %s. '
             . 'Pass the class of a global middleware, for example SessionMiddleware::class',
             MessageValue::escapeControls($subject),
             MessageValue::escapeControls($class),

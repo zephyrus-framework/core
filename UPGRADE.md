@@ -9,27 +9,48 @@ Each entry names the version that brought it. Skip the entries your current vers
 
 ## Contents
 
-1. [From 3.18.1 to 3.19.0](#from-3181-to-3190)
-2. [From 3.18.0 to 3.18.1](#from-3180-to-3181)
-3. [From 3.17.2 to 3.18.0](#from-3172-to-3180)
-4. [From 3.17.1 to 3.17.2](#from-3171-to-3172)
-5. [From 3.17.0 to 3.17.1](#from-3170-to-3171)
-6. [Upgrade procedure](#upgrade-procedure)
-7. [Requirements](#requirements)
-8. [Configuration and boot](#configuration-and-boot)
-9. [Sessions](#sessions)
-10. [CSRF](#csrf)
-11. [Routing](#routing)
-12. [HTTP](#http)
-13. [Security: headers, proxies, hosts and the debugger](#security-headers-proxies-hosts-and-the-debugger)
-14. [Views](#views)
-15. [Data](#data)
-16. [Validation](#validation)
-17. [Formatting and localization](#formatting-and-localization)
-18. [Files and uploads](#files-and-uploads)
-19. [Mail](#mail)
-20. [Container, exceptions and removed APIs](#container-exceptions-and-removed-apis)
-21. [What to search for](#what-to-search-for)
+1. [From 3.19.0 to 3.19.1](#from-3190-to-3191)
+2. [From 3.18.1 to 3.19.0](#from-3181-to-3190)
+3. [From 3.18.0 to 3.18.1](#from-3180-to-3181)
+4. [From 3.17.2 to 3.18.0](#from-3172-to-3180)
+5. [From 3.17.1 to 3.17.2](#from-3171-to-3172)
+6. [From 3.17.0 to 3.17.1](#from-3170-to-3171)
+7. [Upgrade procedure](#upgrade-procedure)
+8. [Requirements](#requirements)
+9. [Configuration and boot](#configuration-and-boot)
+10. [Sessions](#sessions)
+11. [CSRF](#csrf)
+12. [Routing](#routing)
+13. [HTTP](#http)
+14. [Security: headers, proxies, hosts and the debugger](#security-headers-proxies-hosts-and-the-debugger)
+15. [Views](#views)
+16. [Data](#data)
+17. [Validation](#validation)
+18. [Formatting and localization](#formatting-and-localization)
+19. [Files and uploads](#files-and-uploads)
+20. [Mail](#mail)
+21. [Container, exceptions and removed APIs](#container-exceptions-and-removed-apis)
+22. [What to search for](#what-to-search-for)
+
+## From 3.19.0 to 3.19.1
+
+Nothing breaks unless your code reads a nested configuration key written in upper snake case, or excludes a middleware under a name spelled in a different case from its class.
+
+### Nested configuration keys in upper snake case (3.19.1)
+
+**Breaks (behaviour).** `ConfigSection::get()`, `has()` and the typed getters returned the default for a nested key segment written like `MAX_ITEMS` or `Foo_bar`, and now return the value from the file. `getInt('limits.MAX_ITEMS', 10)` with `MAX_ITEMS: 50` in the file gave 10 and now gives 50. A key that already resolved keeps its value.
+
+**Change.** Nothing, unless the default was the value you meant: then remove the key from the file or read it under another name.
+
+**Check.** ``rg -n -- "->(get(Int|String|Bool|Float|Array)?|has)\(['\"]([A-Z][^'\"]*\.[^'\"]*_|[^'\"]*\.(_|[A-Z][^'\".]*_))" app/ src/`` lists the reads to review.
+
+### Middleware exclusions spelled in another case (3.19.1)
+
+**Breaks (boot).** An exclusion (`#[WithoutMiddleware]`, `excludedMiddlewares`, a group exclusion) written in a different case from its class, such as `'zephyrus\\session\\sessionmiddleware'`, is refused at boot with "it does not exist, is spelled differently from its declaration, or does not implement ...". It used to pass when the class was already loaded.
+
+**Change.** Write the class with `::class`, for example `SessionMiddleware::class`.
+
+**Check.** ``rg -n "WithoutMiddleware\(['\"]|excludedMiddlewares: \[['\"]|withoutMiddleware\(['\"]" app/ src/`` lists the exclusions written as a string.
 
 ## From 3.18.1 to 3.19.0
 

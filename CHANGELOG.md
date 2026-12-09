@@ -7,6 +7,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 a breaking change waits for the next major, deprecated first. Before 3.17.0, a minor version could break the API: those
 changes are listed first, each with the change to make in your code.
 
+## [Unreleased]
+
+### Security
+
+- A declared secret key is now masked whatever the case and underscores of its key in the file: `$secretKeys = ['stripe.apiKey']` (or `'stripe.api_key'`) hides a value written `API_KEY`, in the refusals of `getInt()`, `getFloat()`, `getBool()` and `getString()` (given an array) and in `toArray()`. The comparison ignores case and underscores in each segment, so it may mask more keys than before, never fewer. Until now the value of such a key could appear in a refusal message or in `toArray()`.
+
+### Fixed
+
+- A middleware excluded by a name that differs from its class only by case (`'zephyrus\\session\\sessionmiddleware'`) is now refused at boot every time. It used to be accepted when the class was already loaded and refused otherwise, so the same name could pass or fail depending on what ran before. An alias registered with `class_alias()` and a leading backslash on the exact name are still accepted, and the name is stored under the declared class. The refusal now reads "it does not exist, is spelled differently from its declaration, or does not implement ...".
+- `ConfigSection::get()`, `has()` and the typed getters now read a nested key segment written in upper snake case or with a capital and an underscore (`stripe.API_KEY`, `stripe.Foo_bar`), which fell back silently to the default. A key that already resolved keeps its value.
+
+### Documentation
+
+None.
+
 ## [3.19.0] - 2026-12-04
 
 ### Security

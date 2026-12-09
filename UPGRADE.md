@@ -1,7 +1,7 @@
-# Upgrading from 0.13 to 3.19.0
+# Upgrading from 0.13 to 3.19.1
 
 This guide takes an application that runs on Zephyrus 0.13.0, 0.14, 0.15, 0.16.0 or a `dev` commit between them to
-3.19.0. It lists every change that can make the application refuse to boot, throw or answer differently, grouped by
+3.19.1. It lists every change that can make the application refuse to boot, throw or answer differently, grouped by
 domain, each with the change to make and a way to check it. The [changelog](CHANGELOG.md) has the full list by version.
 
 Each entry names the version that brought it. Skip the entries your current version already has; an application on a

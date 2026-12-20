@@ -7,6 +7,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 a breaking change waits for the next major, deprecated first. Before 3.17.0, a minor version could break the API: those
 changes are listed first, each with the change to make in your code.
 
+## [Unreleased]
+
+### Changed
+
+- PHP 8.5 or later is required (`"php": "^8.5"`), and PHP 8.4 is no longer supported. Composer does not install 3.20 under PHP 8.4: an application still on PHP 8.4 stays on 3.19.x.
+
+### Documentation
+
+Pages of zephyrus.ophelios.com that this version makes stale, each in English and in French (`content/fr/`):
+
+- `getting-started/installation.md`: the PHP 8.4 floor and "tested on PHP 8.4, 8.5 and 8.6", the `"php": "^8.4"` line of the example `composer.json`, the `php8.4-fpm.sock` nginx example, and the links to the changelog and upgrade guide.
+- `getting-started/introduction.md`: "PHP 8.4 framework" and the PHP 8.4 requirement.
+- Landing page and shared templates: `templates/landing.latte` (the "PHP 8.4+" spec strip), `templates/partials/start.latte` (the "PHP 8.4+" requirement) and `templates/partials/head.latte` (`runtimePlatform` in the structured data). `resources/social.html` (the "PHP 8.4+" badge of the social card image) also needs the new floor. These are not localized pages, so they apply to both languages.
+
 ## [3.19.1] - 2026-12-09
 
 ### Security

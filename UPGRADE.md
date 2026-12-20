@@ -1,7 +1,7 @@
-# Upgrading from 0.13 to 3.19.1
+# Upgrading from 0.13 to 3.20.0
 
 This guide takes an application that runs on Zephyrus 0.13.0, 0.14, 0.15, 0.16.0 or a `dev` commit between them to
-3.19.1. It lists every change that can make the application refuse to boot, throw or answer differently, grouped by
+3.20.0. It lists every change that can make the application refuse to boot, throw or answer differently, grouped by
 domain, each with the change to make and a way to check it. The [changelog](CHANGELOG.md) has the full list by version.
 
 Each entry names the version that brought it. Skip the entries your current version already has; an application on a
@@ -9,28 +9,41 @@ Each entry names the version that brought it. Skip the entries your current vers
 
 ## Contents
 
-1. [From 3.19.0 to 3.19.1](#from-3190-to-3191)
-2. [From 3.18.1 to 3.19.0](#from-3181-to-3190)
-3. [From 3.18.0 to 3.18.1](#from-3180-to-3181)
-4. [From 3.17.2 to 3.18.0](#from-3172-to-3180)
-5. [From 3.17.1 to 3.17.2](#from-3171-to-3172)
-6. [From 3.17.0 to 3.17.1](#from-3170-to-3171)
-7. [Upgrade procedure](#upgrade-procedure)
-8. [Requirements](#requirements)
-9. [Configuration and boot](#configuration-and-boot)
-10. [Sessions](#sessions)
-11. [CSRF](#csrf)
-12. [Routing](#routing)
-13. [HTTP](#http)
-14. [Security: headers, proxies, hosts and the debugger](#security-headers-proxies-hosts-and-the-debugger)
-15. [Views](#views)
-16. [Data](#data)
-17. [Validation](#validation)
-18. [Formatting and localization](#formatting-and-localization)
-19. [Files and uploads](#files-and-uploads)
-20. [Mail](#mail)
-21. [Container, exceptions and removed APIs](#container-exceptions-and-removed-apis)
-22. [What to search for](#what-to-search-for)
+1. [From 3.19.1 to 3.20.0](#from-3191-to-3200)
+2. [From 3.19.0 to 3.19.1](#from-3190-to-3191)
+3. [From 3.18.1 to 3.19.0](#from-3181-to-3190)
+4. [From 3.18.0 to 3.18.1](#from-3180-to-3181)
+5. [From 3.17.2 to 3.18.0](#from-3172-to-3180)
+6. [From 3.17.1 to 3.17.2](#from-3171-to-3172)
+7. [From 3.17.0 to 3.17.1](#from-3170-to-3171)
+8. [Upgrade procedure](#upgrade-procedure)
+9. [Requirements](#requirements)
+10. [Configuration and boot](#configuration-and-boot)
+11. [Sessions](#sessions)
+12. [CSRF](#csrf)
+13. [Routing](#routing)
+14. [HTTP](#http)
+15. [Security: headers, proxies, hosts and the debugger](#security-headers-proxies-hosts-and-the-debugger)
+16. [Views](#views)
+17. [Data](#data)
+18. [Validation](#validation)
+19. [Formatting and localization](#formatting-and-localization)
+20. [Files and uploads](#files-and-uploads)
+21. [Mail](#mail)
+22. [Container, exceptions and removed APIs](#container-exceptions-and-removed-apis)
+23. [What to search for](#what-to-search-for)
+
+## From 3.19.1 to 3.20.0
+
+Nothing breaks unless the application, or the image or command line that runs it, is still on PHP 8.4.
+
+### PHP 8.5 or later (3.20.0)
+
+**Breaks (install).** Core requires PHP `^8.5`. Under PHP 8.4, an application that requires `^3.17` (or any `^3.x`) silently stays on 3.19.x; a `^3.20` constraint or a `composer require` is refused with `zephyrus-framework/core 3.20.0 requires php ^8.5 -> your php version (8.4.29) does not satisfy that requirement.`
+
+**Change.** Move the image and the command line to PHP 8.5 or later (the official image is `ghcr.io/zephyrus-framework/php:8.6`), set `"php": "^8.5"` in the application's `composer.json`, then run `composer update zephyrus-framework/core`.
+
+**Check.** `php -v` in each image, the web server's and the command line's, shows 8.5 or later, and `composer show zephyrus-framework/core` shows 3.20.0.
 
 ## From 3.19.0 to 3.19.1
 

@@ -17,7 +17,7 @@
 
 </div>
 
-A cohesive PHP 8.4+ framework core for server-rendered applications and JSON APIs. Attribute-based routing, immutable HTTP objects, typed configuration, and a full security middleware stack that refuses to boot when a declared protection is not mounted. It is a library, not a skeleton generator: your application is your own classes, a `config.yml` and a front controller.
+A cohesive PHP 8.5+ framework core for server-rendered applications and JSON APIs. Attribute-based routing, immutable HTTP objects, typed configuration, and a full security middleware stack that refuses to boot when a declared protection is not mounted. It is a library, not a skeleton generator: your application is your own classes, a `config.yml` and a front controller.
 
 <p align="center"><strong>
   <a href="https://zephyrus.ophelios.com/getting-started/introduction/">Documentation</a> &nbsp;·&nbsp; <a href="https://zephyrus.ophelios.com/fr/getting-started/introduction/">Documentation en français</a> &nbsp;·&nbsp; <a href="https://github.com/zephyrus-framework/core/blob/dev/CHANGELOG.md">Changelog</a>
@@ -44,7 +44,7 @@ From 3.17.0 the API is stable and follows semantic versioning: minor and patch r
 
 | Requirement | Version |
 |---|---|
-| PHP | `^8.4` |
+| PHP | `^8.5` |
 | Extensions | `mbstring`, `pdo`, `fileinfo`, `intl`, `sodium` |
 | Database | `pdo_pgsql`, for a `database:` section (PostgreSQL) |
 | Optional | `apcu`, to cache locale catalogs with `CachedLocaleLoader` |

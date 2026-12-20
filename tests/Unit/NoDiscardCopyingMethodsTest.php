@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Zephyrus\Tests\Unit;
 
-use PHPUnit\Framework\Attributes\RequiresPhp;
 use PHPUnit\Framework\TestCase;
 use Zephyrus\Http\Response;
 
@@ -56,7 +55,6 @@ final class NoDiscardCopyingMethodsTest extends TestCase
         return $classes;
     }
 
-    #[RequiresPhp('>= 8.5')]
     public function testDroppingTheResultOfWithHeaderRaisesAWarning(): void
     {
         $messages = [];

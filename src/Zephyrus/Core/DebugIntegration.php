@@ -86,16 +86,24 @@ final class DebugIntegration
         'x-api-key',
         'x-auth-token',
         'tracy-debug',
+        'referer',
+        'x-original-url',
+        'x-original-uri',
+        'x-rewrite-url',
+        'x-forwarded-uri',
     ];
 
     /**
-     * Class properties masked by Tracy's Class::$property form. Tracy's "POST (preview)" still shows the request body.
+     * Class properties masked by Tracy's Class::$property form.
      * Exception and Error traces are masked whole in property dumps, arguments included; the Bluescreen stack section
      * still shows arguments, masked by parameter name.
      * Dump the object itself: dump((array) $object) exposes private properties under mangled keys no exporter can mask.
      */
     public const array SENSITIVE_PROPERTIES = [
         'Zephyrus\Http\RequestBody::$raw',
+        'Zephyrus\Http\Uri::$url',
+        'Zephyrus\Http\Uri::$queryString',
+        'Zephyrus\Http\Uri::$fragment',
         'Zephyrus\Data\DatabaseException::$driverMessage',
         'Zephyrus\Mailer\MailerException::$transportMessage',
         'Zephyrus\Mailer\Mailer::$mail',

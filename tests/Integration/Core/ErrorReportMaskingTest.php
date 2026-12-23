@@ -34,28 +34,38 @@ final class ErrorReportMaskingTest extends TestCase
         rmdir($this->directory);
     }
 
-    public function testTheMarkdownErrorReportHidesTheSecretsOfTheRequest(): void
+    public function testTheErrorReportsHideTheSecretsOfTheRequest(): void
     {
         $secrets = [
             'authorization' => bin2hex(random_bytes(16)),
             'session cookie' => bin2hex(random_bytes(16)),
             'API key' => bin2hex(random_bytes(16)),
             'query token' => bin2hex(random_bytes(16)),
+            'nested query password' => bin2hex(random_bytes(16)),
+            'referrer token' => bin2hex(random_bytes(16)),
         ];
         $ordinary = bin2hex(random_bytes(16));
+        $ordinaryParameter = bin2hex(random_bytes(16));
+        $target = '/?token=' . $secrets['query token'] . '&user%5Bpassword%5D=' . $secrets['nested query password']
+            . '&page=' . $ordinaryParameter;
 
-        $response = $this->get('/?token=' . $secrets['query token'], [
+        $response = $this->get($target, [
             'Authorization: Bearer ' . $secrets['authorization'],
             'Cookie: PHPSESSID=' . $secrets['session cookie'],
             'X-API-Key: ' . $secrets['API key'],
+            'Referer: https://app.example.test/reset?token=' . $secrets['referrer token'],
             'X-Info: ' . $ordinary,
         ]);
 
-        $reports = glob($this->directory . '/exception--*.md') ?: [];
-        self::assertCount(1, $reports, $response);
-        $report = (string) file_get_contents($reports[0]);
-        self::assertStringContainsString($ordinary, $report);
-        self::assertSame([], array_keys(array_filter($secrets, static fn (string $secret): bool => str_contains($report, $secret))));
+        foreach (['md', 'html'] as $format) {
+            $reports = glob($this->directory . '/exception--*.' . $format) ?: [];
+            self::assertCount(1, $reports, $response);
+            $report = (string) file_get_contents($reports[0]);
+            self::assertStringContainsString($ordinary, $report, $format);
+            self::assertStringContainsString($ordinaryParameter, $report, $format);
+            $leaked = array_filter($secrets, static fn (string $secret): bool => str_contains($report, $secret));
+            self::assertSame([], array_keys($leaked), $format);
+        }
     }
 
     /**

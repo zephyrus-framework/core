@@ -14,6 +14,7 @@ use Tracy\Dumper;
 use Tracy\ILogger;
 use Tracy\Logger;
 use Zephyrus\Core\DebugIntegration;
+use Zephyrus\Http\Request;
 
 final class StaticFirstArrayIterator extends ArrayIterator
 {
@@ -85,6 +86,27 @@ final class DebugIntegrationSecretMaskingTest extends TestCase
         self::assertContains('custom_screen_key', $screenKeys);
         self::assertSame($dumpKeys, Debugger::$keysToHide);
         self::assertSame($screenKeys, $blueScreen->keysToHide);
+    }
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testARequestDumpHidesTheSecretsOfItsUrlsAndKeepsTheHostAndPath(): void
+    {
+        DebugIntegration::installSecretMasking();
+        $request = new Request('GET', 'https://app.example.test/reports?token=in-query#in-fragment', headers: [
+            'Referer' => 'https://example.com/?token=in-referer',
+            'X-Original-URL' => '/a?token=in-original-url',
+            'X-Original-URI' => '/a?token=in-original-uri',
+            'X-Rewrite-URL' => '/a?token=in-rewrite-url',
+            'X-Forwarded-Uri' => '/a?token=in-forwarded-uri',
+        ]);
+
+        $dump = (string) Debugger::dump($request, true);
+
+        preg_match_all('/in-(?:query|fragment|referer|original-url|original-uri|rewrite-url|forwarded-uri)/', $dump, $leaked);
+        self::assertSame([], array_values(array_unique($leaked[0])));
+        self::assertStringContainsString('app.example.test', $dump);
+        self::assertStringContainsString('/reports', $dump);
     }
 
     #[RunInSeparateProcess]

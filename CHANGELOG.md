@@ -7,6 +7,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 a breaking change waits for the next major, deprecated first. Before 3.17.0, a minor version could break the API: those
 changes are listed first, each with the change to make in your code.
 
+## [3.19.3] - 2026-12-23
+
+### Security
+
+- With debug enabled, a secret in the query string or the fragment of the request's URL (`?token=…`), or in the `Referer` header, could appear in clear in an error report and in a `dump()`, whatever the Tracy version. Both now mask it: a dumped `Request` shows its parameters in `query`, masked by name, and the headers that carry the requested URL behind a proxy (`X-Original-URL`, `X-Original-URI`, `X-Rewrite-URL`, `X-Forwarded-Uri`) are masked too. A secret in the path of a URL, in a URL your code holds as a plain string, or under a parameter name the masking does not know (`?code=…`) still appears: add that name to `Debugger::$keysToHide` and `Debugger::getBlueScreen()->keysToHide`, and treat every report and log as sensitive. The reports already written may hold secrets that are still valid: delete them and renew what they hold (see [the upgrade guide](UPGRADE.md#from-3192-to-3193)).
+
+### Documentation
+
+Pages of zephyrus.ophelios.com that this version makes stale, each in English and in French (`content/fr/`):
+
+- `fundamentals/errors.md`: the reports and dumps mask the secrets of a URL.
+
 ## [3.19.2] - 2026-12-23
 
 ### Security

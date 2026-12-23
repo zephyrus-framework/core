@@ -1,7 +1,7 @@
-# Upgrading from 0.13 to 3.19.1
+# Upgrading from 0.13 to 3.19.2
 
 This guide takes an application that runs on Zephyrus 0.13.0, 0.14, 0.15, 0.16.0 or a `dev` commit between them to
-3.19.1. It lists every change that can make the application refuse to boot, throw or answer differently, grouped by
+3.19.2. It lists every change that can make the application refuse to boot, throw or answer differently, grouped by
 domain, each with the change to make and a way to check it. The [changelog](CHANGELOG.md) has the full list by version.
 
 Each entry names the version that brought it. Skip the entries your current version already has; an application on a
@@ -9,28 +9,62 @@ Each entry names the version that brought it. Skip the entries your current vers
 
 ## Contents
 
-1. [From 3.19.0 to 3.19.1](#from-3190-to-3191)
-2. [From 3.18.1 to 3.19.0](#from-3181-to-3190)
-3. [From 3.18.0 to 3.18.1](#from-3180-to-3181)
-4. [From 3.17.2 to 3.18.0](#from-3172-to-3180)
-5. [From 3.17.1 to 3.17.2](#from-3171-to-3172)
-6. [From 3.17.0 to 3.17.1](#from-3170-to-3171)
-7. [Upgrade procedure](#upgrade-procedure)
-8. [Requirements](#requirements)
-9. [Configuration and boot](#configuration-and-boot)
-10. [Sessions](#sessions)
-11. [CSRF](#csrf)
-12. [Routing](#routing)
-13. [HTTP](#http)
-14. [Security: headers, proxies, hosts and the debugger](#security-headers-proxies-hosts-and-the-debugger)
-15. [Views](#views)
-16. [Data](#data)
-17. [Validation](#validation)
-18. [Formatting and localization](#formatting-and-localization)
-19. [Files and uploads](#files-and-uploads)
-20. [Mail](#mail)
-21. [Container, exceptions and removed APIs](#container-exceptions-and-removed-apis)
-22. [What to search for](#what-to-search-for)
+1. [From 3.19.1 to 3.19.2](#from-3191-to-3192)
+2. [From 3.19.0 to 3.19.1](#from-3190-to-3191)
+3. [From 3.18.1 to 3.19.0](#from-3181-to-3190)
+4. [From 3.18.0 to 3.18.1](#from-3180-to-3181)
+5. [From 3.17.2 to 3.18.0](#from-3172-to-3180)
+6. [From 3.17.1 to 3.17.2](#from-3171-to-3172)
+7. [From 3.17.0 to 3.17.1](#from-3170-to-3171)
+8. [Upgrade procedure](#upgrade-procedure)
+9. [Requirements](#requirements)
+10. [Configuration and boot](#configuration-and-boot)
+11. [Sessions](#sessions)
+12. [CSRF](#csrf)
+13. [Routing](#routing)
+14. [HTTP](#http)
+15. [Security: headers, proxies, hosts and the debugger](#security-headers-proxies-hosts-and-the-debugger)
+16. [Views](#views)
+17. [Data](#data)
+18. [Validation](#validation)
+19. [Formatting and localization](#formatting-and-localization)
+20. [Files and uploads](#files-and-uploads)
+21. [Mail](#mail)
+22. [Container, exceptions and removed APIs](#container-exceptions-and-removed-apis)
+23. [What to search for](#what-to-search-for)
+
+## From 3.19.1 to 3.19.2
+
+Nothing breaks unless a template relies on what Latte 3.1.8 to 3.1.11 changed, or the application holds `tracy/tracy` or `latte/latte` below the new floors.
+
+### Latte 3.1.11 and Tracy 2.12.3 (3.19.2)
+
+**Update.** `composer update zephyrus-framework/core --with-all-dependencies` (`-W`). Without it, an application that locks Latte 3.1.7 and Tracy 2.12.2 gets `Nothing to modify in lock file` and stays on 3.19.1, with the flaws; if it already asks for `"zephyrus-framework/core": "^3.19.2"`, Composer refuses instead: `zephyrus-framework/core 3.19.2 requires latte/latte ^3.1.11 -> found latte/latte[v3.1.11] but the package is fixed to v3.1.7 (lock file version) by a partial update`. An application that constrains `tracy/tracy` or `latte/latte` itself below the new floor raises its constraint.
+
+**Breaks (behaviour).** What Latte changes in what a template prints or refuses (upstream notes: [3.1.9](https://github.com/nette/latte/releases/tag/v3.1.9), [3.1.10](https://github.com/nette/latte/releases/tag/v3.1.10), [3.1.11](https://github.com/nette/latte/releases/tag/v3.1.11)):
+
+- Trusted HTML passed to `srcdoc` as a plain string is displayed as text.
+- A `null` URL attribute is omitted: `<a href={$url}>` renders no `href` instead of `href=""`.
+- URL attributes set by `n:attr` are checked like `href={$url}`.
+- `{include}` of an HTML block or a text template into `onclick` or another JavaScript attribute prints a JavaScript string, not code. Including text or HTML into a `style` attribute throws, and so does `{include}` with `|noescape` inside an HTML comment. In any other attribute, `{include}` with `|noescape` escapes quotes.
+- `n:tag` and a dynamic tag name cannot turn an element into `<textarea>` or `<title>`, nor one of them into another element.
+- Braces in `<textarea>` and `<title>` are printed as they are, the newline after an indented end tag is kept, `|number` and `|bytes` with a locale round a half away from zero, and included text in an XML template is converted by XML rules.
+- In the sandbox: superglobals are forbidden, the pipe operator `|>` goes through the policy, `createSafePolicy()` no longer allows `|query` and `|escapeJs`, and `|sort` and `|group` read the property named by `by` or `byKey` through the policy. A template the policy does not allow throws `SecurityViolationException`.
+- For a custom tag: `TagParser::parseCallArguments()`, added in 3.1.9, is replaced by `parseArguments()` followed by `NodeHelpers::checkArgumentOrder($args)`.
+
+**Change.** Wrap trusted `srcdoc` HTML in `Latte\Runtime\Html` or use `|noescape`. Keep a trusted URL that `n:attr` must not check in `href={$url|nocheck}`. Write JavaScript directly into the attribute instead of including it. In a sandbox, allow explicitly the filters and properties its templates need. Delete the error reports (`.md` and `.html`) and the Tracy logs written before the upgrade, whatever the Tracy version, and renew the secrets they hold: request headers in the `.md` ones, passwords of a JSON body and query strings in the `.html` ones, query strings in `exception.log`.
+
+**Check.** `composer show tracy/tracy` reports 2.12.3 or later and `composer show latte/latte` 3.1.11 or later. From the application root, these list what to read, the last one the reports and logs to delete (run it in the log directory too when it is elsewhere):
+
+```bash
+rg -n -g '*.latte' 'srcdoc'
+rg -n -g '*.latte' '(href|src|action|formaction|poster)="?\{\$'
+rg -n -g '*.latte' 'n:(attr|tag)='
+rg -n -g '*.latte' '(on[a-z]+|style)=["\x27][^"\x27]*\{include|\{include[^}]*noescape'
+rg -n -g '*.latte' '<(textarea|title)\b|\|(number|bytes)\b'
+rg -n 'setSandboxMode|\{sandbox|parseCallArguments' --glob '!vendor'
+rg --files --no-ignore -g '*--????-??-??--*' -g '{exception,error,critical,warning}.log' .
+```
 
 ## From 3.19.0 to 3.19.1
 

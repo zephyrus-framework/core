@@ -53,9 +53,9 @@ Nothing breaks unless a template relies on what Latte 3.1.8 to 3.1.11 changed, o
 - In the sandbox: superglobals are forbidden, the pipe operator `|>` goes through the policy, `createSafePolicy()` no longer allows `|query` and `|escapeJs`, and `|sort` and `|group` read the property named by `by` or `byKey` through the policy. A template the policy does not allow throws `SecurityViolationException`.
 - For a custom tag: `TagParser::parseCallArguments()`, added in 3.1.9, is replaced by `parseArguments()` followed by `NodeHelpers::checkArgumentOrder($args)`.
 
-**Change.** Wrap trusted `srcdoc` HTML in `Latte\Runtime\Html` or use `|noescape`. Keep a trusted URL that `n:attr` must not check in `href={$url|nocheck}`. Write JavaScript directly into the attribute instead of including it. In a sandbox, allow explicitly the filters and properties its templates need. Delete the error reports (`.md` and `.html`) and the Tracy logs written before the upgrade, whatever the Tracy version, and renew the secrets they hold: request headers in the `.md` ones, passwords of a JSON body and query strings in the `.html` ones, query strings in `exception.log`.
+**Change.** Wrap trusted `srcdoc` HTML in `Latte\Runtime\Html` or use `|noescape`. Keep a trusted URL that `n:attr` must not check in `href={$url|nocheck}`. Write JavaScript directly into the attribute instead of including it. In a sandbox, allow explicitly the filters and properties its templates need. Delete the error reports (`.md` and `.html`) and the Tracy logs written before the upgrade, whatever the Tracy version, and renew the secrets they hold: request headers and query strings in the `.md` ones, passwords of a JSON body and query strings in the `.html` ones, query strings in every Tracy `.log`. A secret in a URL can still appear in a report or a log after the upgrade: keep secrets out of URLs.
 
-**Check.** `composer show tracy/tracy` reports 2.12.3 or later and `composer show latte/latte` 3.1.11 or later. From the application root, these list what to read, the last one the reports and logs to delete (run it in the log directory too when it is elsewhere):
+**Check.** `composer show tracy/tracy` reports 2.12.3 or later and `composer show latte/latte` 3.1.11 or later. From the application root, these list what to read, the last two the reports and logs to delete (run them in the log directory too when it is elsewhere):
 
 ```bash
 rg -n -g '*.latte' 'srcdoc'
@@ -64,7 +64,8 @@ rg -n -g '*.latte' 'n:(attr|tag)='
 rg -n -g '*.latte' '(on[a-z]+|style)=["\x27][^"\x27]*\{include|\{include[^}]*noescape'
 rg -n -g '*.latte' '<(textarea|title)\b|\|(number|bytes)\b'
 rg -n 'setSandboxMode|\{sandbox|parseCallArguments' --glob '!vendor'
-rg --files --no-ignore -g '*--????-??-??--*' -g '{exception,error,critical,warning}.log' .
+rg --files --no-ignore -g '*--????-??-??--*' .
+rg -l --no-ignore -g '*.log' '^\[\d{4}-\d\d-\d\d \d\d-\d\d-\d\d\] .* @  ' .
 ```
 
 ## From 3.19.1 to 3.20.0

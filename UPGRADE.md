@@ -64,7 +64,7 @@ rg -n -g '*.latte' '(on[a-z]+|style)=["\x27][^"\x27]*\{include|\{include[^}]*noe
 rg -n -g '*.latte' '<(textarea|title)\b|\|(number|bytes)\b'
 rg -n 'setSandboxMode|\{sandbox|parseCallArguments' --glob '!vendor'
 rg --files --no-ignore -g '*--????-??-??--*' .
-rg -l --no-ignore -g '*.log' '^\[\d{4}-\d\d-\d\d \d\d-\d\d-\d\d\] .* @  ' .
+rg -la --no-ignore -g '*.log' '^\[\d{4}-\d\d-\d\d \d\d-\d\d-\d\d\] ' .
 ```
 
 ## From 3.19.0 to 3.19.1

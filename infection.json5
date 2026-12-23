@@ -36,7 +36,7 @@
         },
         "CastBool": {
             "ignore": [
-                "Zephyrus\\Core\\DebugIntegration::installSecretMasking::448", // || already yields a bool
+                "Zephyrus\\Core\\DebugIntegration::installSecretMasking::456", // || already yields a bool
             ],
         },
         "CastArray": {
@@ -124,7 +124,7 @@
         "DecrementInteger": {
             "ignore": [
                 "Zephyrus\\Core\\Cache\\ConfigurationCache::prepare::90", // fileperms() and filegroup() fail only when the source is gone, and parseYaml() then throws before the fallback is used
-                "Zephyrus\\Core\\DebugIntegration::assertAllowedClientEntry::365", // only the slash of the address is read
+                "Zephyrus\\Core\\DebugIntegration::assertAllowedClientEntry::373", // only the slash of the address is read
                 "Zephyrus\\Core\\HttpKernel::reportReadLimitBelowConfiguration::152", // differs only on a read limit of 0, which fromGlobals() never truncates at
                 "Zephyrus\\Data\\Database::floatLiteral::1154", // next width prints the same digits
                 "Zephyrus\\Data\\Database::transaction::943", // levels are never negative
@@ -422,7 +422,7 @@
                 "Zephyrus\\Core\\Bootstrap\\ApplicationBootstrap::normalizeEnvironmentName::201", // the fall-through returns '' too
                 "Zephyrus\\Core\\Config\\Configuration::fromFile::361", // same YAML read either way
                 "Zephyrus\\Core\\Config\\SessionConfig::assertCookieCanBeStored::226", // __Host- and __Secure- are exclusive
-                "Zephyrus\\Core\\DebugIntegration::declaredProperties::581", // a cache hit recomputes the same map
+                "Zephyrus\\Core\\DebugIntegration::declaredProperties::589", // a cache hit recomputes the same map
                 "Zephyrus\\Core\\HttpKernel::fireExceptionEvent::334", // the Error is caught and swallowed
                 "Zephyrus\\Data\\Database::fetchColumnShapeFromApcu::1422", // a miss yields false, which the is_array() test below turns into null too
                 "Zephyrus\\Data\\Database::floatLiteral::1138", // sprintf already prints NaN
@@ -531,8 +531,8 @@
         "UnwrapArrayUnique": {
             "ignore": [
                 "Zephyrus\\Core\\ApplicationBuilder::withAcknowledgedSecurityKeys::528", // the keys are only iterated
-                "Zephyrus\\Core\\DebugIntegration::installSecretMasking::402", // duplicates only cost memory: readers merge or test membership
-                "Zephyrus\\Core\\DebugIntegration::installSecretMasking::425", // the merge below dedupes the list again
+                "Zephyrus\\Core\\DebugIntegration::installSecretMasking::410", // duplicates only cost memory: readers merge or test membership
+                "Zephyrus\\Core\\DebugIntegration::installSecretMasking::433", // the merge below dedupes the list again
                 "Zephyrus\\Core\\KernelBuilder::assertRouteMiddlewaresAreRegistered::417", // Router already dedupes them
                 "Zephyrus\\Localization\\Translator::resolveLocaleChain::78", // a repeated locale hits the per-locale catalog cache and cannot change the result
                 "Zephyrus\\Routing\\RouteUrlGenerator::extractPlaceholderNames::92", // route names are unique and non-numeric
@@ -552,8 +552,8 @@
                 "Zephyrus\\Core\\Config\\Configuration::fromArray::95", // in_array ignores the keys
                 "Zephyrus\\Core\\Config\\Configuration::fromArray::96", // in_array ignores the keys
                 "Zephyrus\\Core\\Config\\EnvironmentContract::requireOneOf::80", // nothing reads the allowed list keys
-                "Zephyrus\\Core\\DebugIntegration::installSecretMasking::402", // the spread that reads the list renumbers it
-                "Zephyrus\\Core\\DebugIntegration::installSecretMasking::425", // array_merge renumbers the list below
+                "Zephyrus\\Core\\DebugIntegration::installSecretMasking::410", // the spread that reads the list renumbers it
+                "Zephyrus\\Core\\DebugIntegration::installSecretMasking::433", // array_merge renumbers the list below
                 "Zephyrus\\Core\\Config\\LocalizationConfig::resolveLocalePath::386", // end() returns the same last element
                 "Zephyrus\\Data\\DatabaseActor::set::180", // quoteList() reads the values only
                 "Zephyrus\\Event\\EventDispatcher::matchingRegistryKeys::259", // keys are never read
@@ -591,7 +591,7 @@
         },
         "UnwrapLtrim": {
             "ignore": [
-                "Zephyrus\\Core\\DebugIntegration::matchesSensitivePattern::654", // the pattern is unanchored, a leading dollar cannot change a match
+                "Zephyrus\\Core\\DebugIntegration::matchesSensitivePattern::662", // the pattern is unanchored, a leading dollar cannot change a match
                 "Zephyrus\\FileSystem\\SafePath::within::40", // realpath normalises separators
                 "Zephyrus\\Localization\\Translator::interpolate::167", // empty leading segment is skipped anyway
                 "Zephyrus\\Routing\\RouteCollection::normalizePath::735", // empty segments never match a placeholder
@@ -621,7 +621,7 @@
         "UnwrapStrToLower": {
             "ignore": [
                 "Zephyrus\\Core\\Config\\Configuration::fromFile::359", // extension is lowercased by the loader
-                "Zephyrus\\Core\\DebugIntegration::matchesSensitivePattern::654", // the pattern carries the i flag
+                "Zephyrus\\Core\\DebugIntegration::matchesSensitivePattern::662", // the pattern carries the i flag
                 "Zephyrus\\Http\\BodySize::iniFlag::117", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
                 "Zephyrus\\Http\\Request::httpScheme::751", // value is already lowercased upstream
                 "Zephyrus\\Http\\Request::isDefaultPortForScheme::1217", // value is already lowercased upstream

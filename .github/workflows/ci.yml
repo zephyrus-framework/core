@@ -2,10 +2,10 @@ name: CI
 
 on:
   push:
-    branches: [dev, main]
+    branches: [dev, main, '3.19.x']
   pull_request:
     types: [opened, synchronize, reopened, edited]
-    branches: [dev, main]
+    branches: [dev, main, '3.19.x']
 
 permissions:
   contents: read

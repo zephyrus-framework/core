@@ -1,7 +1,7 @@
-# Upgrading from 0.13 to 3.19.2
+# Upgrading from 0.13 to 3.19.3
 
 This guide takes an application that runs on Zephyrus 0.13.0, 0.14, 0.15, 0.16.0 or a `dev` commit between them to
-3.19.2. It lists every change that can make the application refuse to boot, throw or answer differently, grouped by
+3.19.3. It lists every change that can make the application refuse to boot, throw or answer differently, grouped by
 domain, each with the change to make and a way to check it. The [changelog](CHANGELOG.md) has the full list by version.
 
 Each entry names the version that brought it. Skip the entries your current version already has; an application on a
@@ -9,29 +9,55 @@ Each entry names the version that brought it. Skip the entries your current vers
 
 ## Contents
 
-1. [From 3.19.1 to 3.19.2](#from-3191-to-3192)
-2. [From 3.19.0 to 3.19.1](#from-3190-to-3191)
-3. [From 3.18.1 to 3.19.0](#from-3181-to-3190)
-4. [From 3.18.0 to 3.18.1](#from-3180-to-3181)
-5. [From 3.17.2 to 3.18.0](#from-3172-to-3180)
-6. [From 3.17.1 to 3.17.2](#from-3171-to-3172)
-7. [From 3.17.0 to 3.17.1](#from-3170-to-3171)
-8. [Upgrade procedure](#upgrade-procedure)
-9. [Requirements](#requirements)
-10. [Configuration and boot](#configuration-and-boot)
-11. [Sessions](#sessions)
-12. [CSRF](#csrf)
-13. [Routing](#routing)
-14. [HTTP](#http)
-15. [Security: headers, proxies, hosts and the debugger](#security-headers-proxies-hosts-and-the-debugger)
-16. [Views](#views)
-17. [Data](#data)
-18. [Validation](#validation)
-19. [Formatting and localization](#formatting-and-localization)
-20. [Files and uploads](#files-and-uploads)
-21. [Mail](#mail)
-22. [Container, exceptions and removed APIs](#container-exceptions-and-removed-apis)
-23. [What to search for](#what-to-search-for)
+1. [From 3.19.2 to 3.19.3](#from-3192-to-3193)
+2. [From 3.19.1 to 3.19.2](#from-3191-to-3192)
+3. [From 3.19.0 to 3.19.1](#from-3190-to-3191)
+4. [From 3.18.1 to 3.19.0](#from-3181-to-3190)
+5. [From 3.18.0 to 3.18.1](#from-3180-to-3181)
+6. [From 3.17.2 to 3.18.0](#from-3172-to-3180)
+7. [From 3.17.1 to 3.17.2](#from-3171-to-3172)
+8. [From 3.17.0 to 3.17.1](#from-3170-to-3171)
+9. [Upgrade procedure](#upgrade-procedure)
+10. [Requirements](#requirements)
+11. [Configuration and boot](#configuration-and-boot)
+12. [Sessions](#sessions)
+13. [CSRF](#csrf)
+14. [Routing](#routing)
+15. [HTTP](#http)
+16. [Security: headers, proxies, hosts and the debugger](#security-headers-proxies-hosts-and-the-debugger)
+17. [Views](#views)
+18. [Data](#data)
+19. [Validation](#validation)
+20. [Formatting and localization](#formatting-and-localization)
+21. [Files and uploads](#files-and-uploads)
+22. [Mail](#mail)
+23. [Container, exceptions and removed APIs](#container-exceptions-and-removed-apis)
+24. [What to search for](#what-to-search-for)
+
+## From 3.19.2 to 3.19.3
+
+Nothing breaks.
+
+### The secrets of a URL in error reports (3.19.3)
+
+**Update.** `composer update zephyrus-framework/core`. An application on an earlier version than 3.19.2 adds `-W`: see [the next section](#from-3191-to-3192).
+
+**Changes.** In a `dump()` and in Tracy's reports, a `Zephyrus\Http\Uri` shows its scheme, host, port and path, and masks the full URL, the query string and the fragment. The parameters stay readable in the `query` array of the `Request`, masked by name. The `Referer`, `X-Original-URL`, `X-Original-URI`, `X-Rewrite-URL` and `X-Forwarded-Uri` headers are masked whole. `full()`, `queryString()` and the headers return the same values as before.
+
+**Change.** Delete the error reports (`.md` and `.html`) written before the upgrade, and renew the secrets their URLs hold. To hide a parameter with an ordinary name, such as `code`, add it to both lists after `build()`:
+
+```php
+Debugger::$keysToHide[] = 'code';
+Debugger::getBlueScreen()->keysToHide[] = 'code';
+```
+
+A secret in the path of a URL (`/reset/<secret>`), or in a URL your code holds as a plain string (an argument, the `Location` of a redirect), is not masked.
+
+**Check.** From the application root, this lists the reports to delete (run it in the log directory too when it is elsewhere):
+
+```bash
+rg --files --no-ignore -g '*--????-??-??--*' .
+```
 
 ## From 3.19.1 to 3.19.2
 

@@ -34,6 +34,7 @@ return [
                 'tests/Unit/Core/*Test.php',
                 'tests/Integration/ApplicationBootstrapLocalizationTest.php',
                 'tests/Integration/BootstrapExampleTest.php',
+                'tests/Integration/Core/**',
                 'tests/Integration/FormatterGroupingWiringTest.php',
                 'tests/Integration/HttpKernel*Test.php',
                 'tests/Integration/Http/RequestPostMaxSizeTest.php',

@@ -7,6 +7,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 a breaking change waits for the next major, deprecated first. Before 3.17.0, a minor version could break the API: those
 changes are listed first, each with the change to make in your code.
 
+## [3.20.2] - 2026-12-23
+
+### Security
+
+- With debug enabled, a secret in the query string or the fragment of the request's URL (`?token=…`), or in the `Referer` header, could appear in clear in an error report and in a `dump()`, whatever the Tracy version. Both now mask it: a dumped `Request` shows its parameters in `query`, masked by name, and the headers that carry the requested URL behind a proxy (`X-Original-URL`, `X-Original-URI`, `X-Rewrite-URL`, `X-Forwarded-Uri`) are masked too. A secret in the path of a URL, in a URL your code holds as a plain string, or under a parameter name the masking does not know (`?code=…`) still appears: add that name to `Debugger::$keysToHide` and `Debugger::getBlueScreen()->keysToHide`, and treat every report and log as sensitive. The reports already written may hold secrets that are still valid: delete them and renew what they hold (see [the upgrade guide](UPGRADE.md#from-3201-to-3202)).
+
+### Documentation
+
+Pages of zephyrus.ophelios.com that this version makes stale, each in English and in French (`content/fr/`):
+
+- `getting-started/installation.md`: the links to the 3.20.2 changelog and upgrade guide.
+- `fundamentals/errors.md`: the reports and dumps mask the secrets of a URL.
+
 ## [3.20.1] - 2026-12-23
 
 ### Security
@@ -34,6 +47,12 @@ Pages of zephyrus.ophelios.com that this version makes stale, each in English an
 - `getting-started/installation.md`: the PHP 8.4 floor and "tested on PHP 8.4, 8.5 and 8.6", the `"php": "^8.4"` line of the example `composer.json`, the `php8.4-fpm.sock` nginx example, and the links to the changelog and upgrade guide.
 - `getting-started/introduction.md`: "PHP 8.4 framework" and the PHP 8.4 requirement.
 - Landing page and shared templates: `templates/landing.latte` (the "PHP 8.4+" spec strip), `templates/partials/start.latte` (the "PHP 8.4+" requirement) and `templates/partials/head.latte` (`runtimePlatform` in the structured data). `resources/social.html` (the "PHP 8.4+" badge of the social card image) also needs the new floor. These are not localized pages, so they apply to both languages.
+
+## [3.19.3] - 2026-12-23
+
+### Security
+
+- For applications still on PHP 8.4: the same masking of the secrets of a URL as 3.20.2.
 
 ## [3.19.2] - 2026-12-23
 

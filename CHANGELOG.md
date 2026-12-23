@@ -7,6 +7,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 a breaking change waits for the next major, deprecated first. Before 3.17.0, a minor version could break the API: those
 changes are listed first, each with the change to make in your code.
 
+## [3.19.2] - 2026-12-23
+
+### Security
+
+- Core requires `tracy/tracy` `^2.12.3` (it was `^2.10`). With Tracy 2.12.0 to 2.12.2, the Markdown report written beside each HTML one (`exception--….md`), which Tracy also sends to automated clients in place of the page, listed the request headers without applying `keysToHide` or the scrubber ([GHSA-r7v7-8r9m-ggc9](https://github.com/nette/tracy/security/advisories/GHSA-r7v7-8r9m-ggc9)), so the secret masking core installs did not reach it: `Authorization`, the session cookie, `X-API-Key` and `X-Auth-Token` appeared in clear. Every version before 2.12.3, 2.10 and 2.11 included, also printed the raw JSON body of the request in the HTML report, passwords included, and the query string in that report and in `exception.log`; 2.12.3 applies the masking to the body, and keeps the query string out of `exception.log`. A secret placed in a URL can still appear in a report, so treat every report as sensitive. Core writes reports only with debug enabled; an application that calls `Debugger::enable()` or `Debugger::log()` itself gets the same masking from `DebugIntegration::installSecretMasking($sessionName)`, called after `build()`. Update with `composer update zephyrus-framework/core -W`: without `-W`, Composer keeps the Tracy and Latte it has locked and stays on 3.19.1. The reports and logs already written may hold secrets that are still valid: delete them and renew what they hold (the upgrade guide lists them).
+- Core requires `latte/latte` `^3.1.11` (it was `^3.1`). Latte 3.1.10 fixes two sandbox bypasses ([GHSA-9hh3-mgwh-gpj4](https://github.com/nette/latte/security/advisories/GHSA-9hh3-mgwh-gpj4), critical, on PHP 8.5 or later, and [GHSA-7395-733q-q47j](https://github.com/nette/latte/security/advisories/GHSA-7395-733q-q47j), high) and 3.1.11 closes more. Only an application that renders templates of untrusted authors in the sandbox (`setSandboxMode()` or `{sandbox}`) is affected; core never enables it. The upgrade also changes some of what a template prints: see [the upgrade guide](UPGRADE.md#from-3191-to-3192).
+
+### Documentation
+
+Pages of zephyrus.ophelios.com that this version makes stale, each in English and in French (`content/fr/`):
+
+- `getting-started/installation.md`: the update of a 3.19 application with `-W`.
+- `fundamentals/errors.md`: the Markdown report hides the request secrets too.
+
 ## [3.19.1] - 2026-12-09
 
 ### Security
@@ -580,7 +594,8 @@ Pages of zephyrus.ophelios.com that this version makes stale, each in English an
 
 Earlier releases have no notes.
 
-[Unreleased]: https://github.com/zephyrus-framework/core/compare/v3.19.1...HEAD
+[Unreleased]: https://github.com/zephyrus-framework/core/compare/v3.19.2...HEAD
+[3.19.2]: https://github.com/zephyrus-framework/core/compare/v3.19.1...v3.19.2
 [3.19.1]: https://github.com/zephyrus-framework/core/compare/v3.19.0...v3.19.1
 [3.19.0]: https://github.com/zephyrus-framework/core/compare/v3.18.1...v3.19.0
 [3.18.1]: https://github.com/zephyrus-framework/core/compare/v3.18.0...v3.18.1

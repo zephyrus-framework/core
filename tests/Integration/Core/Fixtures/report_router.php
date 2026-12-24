@@ -10,6 +10,7 @@ require dirname(__DIR__, 4) . '/vendor/autoload.php';
 
 DebugIntegration::initialize(debug: true, logDirectory: (string) getenv('REPORT_DIRECTORY'), sessionName: 'PHPSESSID');
 
+// The report shows the request's URL only while the Request is an argument on the stack.
 function failWith(Request $request): never
 {
     throw new RuntimeException('Report under test');

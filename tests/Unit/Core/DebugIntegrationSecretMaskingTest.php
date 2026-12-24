@@ -93,17 +93,23 @@ final class DebugIntegrationSecretMaskingTest extends TestCase
     public function testARequestDumpHidesTheSecretsOfItsUrlsAndKeepsTheHostAndPath(): void
     {
         DebugIntegration::installSecretMasking();
-        $request = new Request('GET', 'https://app.example.test/reports?token=in-query#in-fragment', headers: [
-            'Referer' => 'https://example.com/?token=in-referer',
-            'X-Original-URL' => '/a?token=in-original-url',
-            'X-Original-URI' => '/a?token=in-original-uri',
-            'X-Rewrite-URL' => '/a?token=in-rewrite-url',
-            'X-Forwarded-Uri' => '/a?token=in-forwarded-uri',
+        $url = 'https://app.example.test/reports?token=leak-query&access_token=leak-access&refresh_token=leak-refresh'
+            . '&id_token=leak-id&reset_token=leak-reset#leak-fragment';
+        $request = new Request('GET', $url, headers: [
+            'Referer' => 'https://example.com/?token=leak-referer',
+            'X-Original-URL' => '/a?token=leak-original-url',
+            'X-Original-URI' => '/a?token=leak-original-uri',
+            'X-Rewrite-URL' => '/a?token=leak-rewrite-url',
+            'X-Forwarded-Uri' => '/a?token=leak-forwarded-uri',
+            'X-Forwarded-URL' => '/a?token=leak-forwarded-url',
+            'HX-Current-URL' => '/a?token=leak-current-url',
+            'X-Envoy-Original-Path' => '/a?token=leak-envoy-path',
+            'X-WAWS-Unencoded-URL' => '/a?token=leak-unencoded-url',
         ]);
 
         $dump = (string) Debugger::dump($request, true);
 
-        preg_match_all('/in-(?:query|fragment|referer|original-url|original-uri|rewrite-url|forwarded-uri)/', $dump, $leaked);
+        preg_match_all('/leak-[a-z-]+/', $dump, $leaked);
         self::assertSame([], array_values(array_unique($leaked[0])));
         self::assertStringContainsString('app.example.test', $dump);
         self::assertStringContainsString('/reports', $dump);

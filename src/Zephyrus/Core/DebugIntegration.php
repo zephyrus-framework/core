@@ -73,6 +73,10 @@ final class DebugIntegration
         'encryption_key',
         'secret',
         'token',
+        'access_token',
+        'refresh_token',
+        'id_token',
+        'reset_token',
         'apiKey',
         'api_key',
         'privateKey',
@@ -91,6 +95,10 @@ final class DebugIntegration
         'x-original-uri',
         'x-rewrite-url',
         'x-forwarded-uri',
+        'x-forwarded-url',
+        'hx-current-url',
+        'x-envoy-original-path',
+        'x-waws-unencoded-url',
     ];
 
     /**

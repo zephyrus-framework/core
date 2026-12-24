@@ -42,16 +42,18 @@ Nothing breaks.
 
 **Update.** `composer update zephyrus-framework/core`. An application on an earlier version than 3.19.2 adds `-W`: see [the next section](#from-3191-to-3192).
 
-**Changes.** In a `dump()` and in Tracy's reports, a `Zephyrus\Http\Uri` shows its scheme, host, port and path, and masks the full URL, the query string and the fragment. The parameters stay readable in the `query` array of the `Request`, masked by name. The `Referer`, `X-Original-URL`, `X-Original-URI`, `X-Rewrite-URL` and `X-Forwarded-Uri` headers are masked whole. `full()`, `queryString()` and the headers return the same values as before.
+**Changes.** In a `dump()` and in Tracy's reports, a `Zephyrus\Http\Uri` shows its scheme, host, port and path, and masks the full URL, the query string and the fragment. The parameters stay readable in the `query` array of the `Request`, masked by name. The `Referer` header and those that carry a requested URL (`X-Original-URL`, `X-Original-URI`, `X-Rewrite-URL`, `X-Forwarded-Uri`, `X-Forwarded-Url`, `HX-Current-URL`, `X-Envoy-Original-Path`, `X-Waws-Unencoded-Url`) are masked whole, and `DebugIntegration::isSensitiveKey()` returns true for their names. The reports mask every name that looks like a secret; `dump()` and the debug bar mask only the exact names of `DebugIntegration::SENSITIVE_KEYS`, which now include `access_token`, `refresh_token`, `id_token` and `reset_token`. `full()`, `queryString()` and the headers return the same values as before.
 
-**Change.** Delete the error reports (`.md` and `.html`) written before the upgrade, and renew the secrets their URLs hold. To hide a parameter with an ordinary name, such as `code`, add it to both lists after `build()`:
+**Change.** Delete the error reports (`.md` and `.html`) written before the upgrade, and renew the secrets their URLs hold. To hide another name, such as `code`, add it to both lists after `build()`:
 
 ```php
 Debugger::$keysToHide[] = 'code';
 Debugger::getBlueScreen()->keysToHide[] = 'code';
 ```
 
-A secret in the path of a URL (`/reset/<secret>`), or in a URL your code holds as a plain string (an argument, the `Location` of a redirect), is not masked.
+This hides every key and property named `code`, the code of a dumped exception included.
+
+A secret in the path of a URL (`/reset/<secret>`), or in a URL held as a plain string (an argument, `$_SERVER` passed as one, the `Location` of a redirect), is not masked.
 
 **Check.** From the application root, this lists the reports to delete (run it in the log directory too when it is elsewhere):
 

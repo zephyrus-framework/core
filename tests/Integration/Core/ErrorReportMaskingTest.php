@@ -57,15 +57,20 @@ final class ErrorReportMaskingTest extends TestCase
             'X-Info: ' . $ordinary,
         ]);
 
+        $leaked = [];
         foreach (['md', 'html'] as $format) {
             $reports = glob($this->directory . '/exception--*.' . $format) ?: [];
             self::assertCount(1, $reports, $response);
             $report = (string) file_get_contents($reports[0]);
             self::assertStringContainsString($ordinary, $report, $format);
             self::assertStringContainsString($ordinaryParameter, $report, $format);
-            $leaked = array_filter($secrets, static fn (string $secret): bool => str_contains($report, $secret));
-            self::assertSame([], array_keys($leaked), $format);
+            foreach ($secrets as $name => $secret) {
+                if (str_contains($report, $secret)) {
+                    $leaked[] = $format . ': ' . $name;
+                }
+            }
         }
+        self::assertSame([], $leaked);
     }
 
     /**

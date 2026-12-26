@@ -8,11 +8,7 @@ use Exception;
 use Throwable;
 
 /**
- * Internal marker for an unhandled exception passed on to the caller of
- * HttpKernel::handle().
- *
- * Rethrowing the bare exception would reach pipe()'s backstop and run the
- * exception handler a second time, so it travels in this wrapper instead.
+ * Wraps an unhandled exception on its way to the caller of HttpKernel::handle(), so it is not handled twice.
  *
  * @internal Never escapes HttpKernel: handle() unwraps it and throws the original.
  */

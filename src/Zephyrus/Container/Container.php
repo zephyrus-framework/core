@@ -10,18 +10,7 @@ use ReflectionNamedType;
 use ReflectionType;
 use ReflectionUnionType;
 
-/**
- * Dependency injection container with auto-wiring of unbound concrete classes.
- *
- *   $c = new Container();
- *   $c->bind(LoggerInterface::class, fn(Container $c) => new FileLogger('/tmp/app.log'));
- *   $c->singleton(Database::class, fn(Container $c) => new Database($c->get(Config::class)));
- *   $c->instance(Config::class, Config::fromArray($_ENV));
- *
- *   // Mailer's typed constructor parameters are resolved from the container.
- *   // Variadics typed string, int, float, bool or array receive no argument; other variadics are refused.
- *   $mailer = $c->get(Mailer::class);
- */
+/** Dependency injection container with auto-wiring of unbound concrete classes. */
 final class Container implements ContainerInterface
 {
     /** @var array<string, callable(static): mixed> */
@@ -109,20 +98,14 @@ final class Container implements ContainerInterface
         }
     }
 
-    /** Built-in types a variadic parameter may have to receive no argument during auto-wiring. */
     private const array EMPTY_VARIADIC_TYPES = ['string', 'int', 'float', 'bool', 'array'];
 
-    /**
-     * Shape a string must have before it reaches the autoloader: a fully-qualified class name.
-     * Guards has(), get() and make().
-     */
+    /** Only a well-formed class name reaches the autoloader through has(), get() and make(). */
     private const string CLASS_NAME_PATTERN = '/^\\\\?[A-Za-z_\x80-\xff][A-Za-z0-9_\x80-\xff]*(\\\\[A-Za-z_\x80-\xff][A-Za-z0-9_\x80-\xff]*)*$/D';
 
     /**
-     * Return true when $id has a binding, a cached value or a loadable class.
-     *
-     * Explicit entries are checked first. Other ids reach the autoloader only
-     * when they match CLASS_NAME_PATTERN, so has() never autoloads an arbitrary string.
+     * Returns true for a binding, a cached value or a loadable class.
+     * It never autoloads an arbitrary string.
      */
     public function has(string $id): bool
     {
@@ -137,11 +120,7 @@ final class Container implements ContainerInterface
         return $this->isLoadableClass($id);
     }
 
-    /**
-     * Return true when $id is an already-loaded class or a well-formed name that autoloads.
-     *
-     * @phpstan-assert-if-true class-string $id
-     */
+    /** @phpstan-assert-if-true class-string $id */
     private function isLoadableClass(string $id): bool
     {
         return class_exists($id, autoload: false)
@@ -174,9 +153,6 @@ final class Container implements ContainerInterface
         return $this->autoWire($id);
     }
 
-    /**
-     * Return true when $type is string, int, float, bool or array, or a union or nullable made only of them.
-     */
     private function receivesNoArgument(ReflectionType $type): bool
     {
         if ($type instanceof ReflectionUnionType) {
@@ -194,16 +170,12 @@ final class Container implements ContainerInterface
             && in_array($type->getName(), self::EMPTY_VARIADIC_TYPES, true);
     }
 
-    /** Return true when $type is the null member of a union. */
     private function isNullType(ReflectionType $type): bool
     {
         return $type instanceof ReflectionNamedType && $type->getName() === 'null';
     }
 
     /**
-     * Construct $className, resolving each typed constructor parameter from this container.
-     * A variadic typed string, int, float, bool or array receives no argument; every other variadic is refused.
-     *
      * @throws NotFoundException  When $className is not a loadable class.
      * @throws ContainerException When a constructor parameter cannot be resolved.
      */
@@ -215,7 +187,6 @@ final class Container implements ContainerInterface
             );
         }
 
-        // class_exists() above already guarantees this won't throw.
         $reflector = new ReflectionClass($className);
 
         if ($reflector->isAbstract()) {

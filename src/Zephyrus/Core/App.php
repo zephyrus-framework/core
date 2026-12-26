@@ -12,20 +12,9 @@ use Zephyrus\Routing\RouteUrlGenerator;
 use Zephyrus\Session\SessionManager;
 
 /**
- * Process-wide registry of framework services, for the global helper functions
- * (env(), config(), session(), localize(), format(), asset(), route(), nonce()).
+ * Process-wide registry of framework services, for the global helper functions.
  *
- * Bootstrap:
- *
- *   App::setConfiguration($config);
- *   App::setDebug($debug);
- *   App::setSession($session);
- *   App::setFormatter(new Formatter('en_US'));
- *   App::setAsset(new Asset('/public'));
- *
- * The get*() methods return null when the service is not set. The state assumes
- * one request per process (php-fpm, mod_php): persistent workers (RoadRunner,
- * Swoole, FrankenPHP worker mode) are not supported.
+ * One request per process (php-fpm, mod_php): RoadRunner, Swoole and FrankenPHP worker mode are not supported.
  */
 final class App
 {
@@ -38,9 +27,6 @@ final class App
     private static ?Translator $translator = null;
     private static ?string $nonce = null;
 
-    /**
-     * Prevent instantiation.
-     */
     private function __construct()
     {
     }
@@ -143,9 +129,7 @@ final class App
         self::$nonce = null;
     }
 
-    /**
-     * Clears all registered services. Intended for test tearDown().
-     */
+    /** Clears all registered services; intended for test tearDown(). */
     public static function reset(): void
     {
         self::$configuration = null;

@@ -4,11 +4,7 @@ declare(strict_types=1);
 
 namespace Zephyrus\Container;
 
-/**
- * Dependency injection container contract, with PSR-11 semantics and no psr/container dependency.
- *
- * Entries are resolved by string identifier, usually a fully-qualified class name.
- */
+/** Dependency injection container contract, with PSR-11 semantics and no psr/container dependency. */
 interface ContainerInterface
 {
     /**

@@ -16,7 +16,6 @@ class ZephyrusException extends Exception
     {
         parent::__construct($message, $code, $previous);
 
-        // Keep the last frame of the leading run of exception-class frames.
         $throwSite = null;
         foreach ($this->getTrace() as $frame) {
             if (!isset($frame['class']) || !is_a($frame['class'], self::class, true)) {

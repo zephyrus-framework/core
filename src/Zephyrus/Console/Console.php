@@ -16,8 +16,7 @@ use Zephyrus\Exceptions\ZephyrusException;
 use Zephyrus\Routing\RouteCache;
 
 /**
- * The vendor/bin/zephyrus command line: cache:warm and cache:clear over one or more configuration files, each with
- * the routes cache of its router: section when it declares one.
+ * The vendor/bin/zephyrus command line: cache:warm and cache:clear over configuration files and their routes caches.
  *
  * @internal
  */
@@ -169,11 +168,7 @@ final readonly class Console
         }
     }
 
-    /**
-     * The routes cache of a configuration file, read from its YAML with no tag resolved, or null without router:.
-     *
-     * @throws ZephyrusException when the file does not parse or is not a mapping, or its router: section is refused.
-     */
+    /** @throws ZephyrusException when the file does not parse or is not a mapping, or its router: is refused. */
     private function routeCacheOf(string $source): ?RouteCache
     {
         $values = ConfigurationFile::parseYaml($source);
@@ -218,9 +213,6 @@ final readonly class Console
         return static fn (): string => ($remove() ? 'Removed ' : 'Nothing to remove at ') . $cache->path();
     }
 
-    /**
-     * The value of a --config argument, or null when the argument is not --config.
-     */
     private function optionValue(string $argument): ?string
     {
         if ($argument === self::CONFIG_OPTION) {

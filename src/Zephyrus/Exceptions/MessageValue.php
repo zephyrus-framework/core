@@ -14,25 +14,18 @@ final class MessageValue
     private const int JSON_FLAGS = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE
         | JSON_THROW_ON_ERROR;
 
-    /** Control and format characters (bidi included), and the line and paragraph separators. */
     private const string CONTROL_PATTERN = '/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u';
 
-    /** JSON's escapes for a quote and a backslash, mapped back to the characters. */
     private const array JSON_QUOTE_AND_BACKSLASH = ['\\"' => '"', '\\\\' => '\\'];
 
-    /** Every byte outside printable ASCII, for addcslashes(). */
     private const string NON_PRINTABLE_BYTES = "\0..\37\177..\377";
 
     /** A UTF-8 character is at most 4 bytes, so a character boundary lies within 3 bytes of any cut. */
     private const int MAX_BOUNDARY_WALK = 3;
 
     /**
-     * The value as a double-quoted JSON string, also a YAML double-quoted scalar unless it holds a format
-     * character above U+FFFF (escaped as a surrogate pair, which Symfony Yaml does not combine).
-     *
-     * Quotes, backslashes, control and format characters are escaped; other characters stay readable and
-     * invalid UTF-8 becomes U+FFFD. A value over $maxBytes is cut on a character boundary and followed by
-     * its length: `"abc..." (300 bytes)`, or `"...xyz" (300 bytes)` with $keepEnd.
+     * The value as a JSON string: control and format characters escaped, invalid UTF-8 as U+FFFD, secrets not masked.
+     * Over $maxBytes it is cut and followed by its length, keeping the start, or the end with $keepEnd.
      */
     public static function quote(string $value, int $maxBytes = 64, bool $keepEnd = false): string
     {
@@ -47,8 +40,7 @@ final class MessageValue
     }
 
     /**
-     * Like quote(), but a value over $maxBytes keeps its first intdiv($maxBytes, 2) bytes and the rest of
-     * $maxBytes at its end: `"abc...xyz" (300 bytes)`. Each part is cut on a character boundary.
+     * Like quote(), but a value over $maxBytes keeps half of $maxBytes from its start and the rest from its end.
      */
     public static function quoteEnds(string $value, int $maxBytes): string
     {
@@ -97,8 +89,8 @@ final class MessageValue
     }
 
     /**
-     * The text with its control and format characters escaped as quote() escapes them and invalid UTF-8 as
-     * U+FFFD, quotes and backslashes left as they are: for embedding a message that already quotes its values.
+     * Escapes control and format characters as quote() does, leaving quotes and backslashes.
+     * For embedding a message that already quotes its values.
      */
     public static function escapeControls(string $text): string
     {
@@ -119,7 +111,6 @@ final class MessageValue
         ) ?? addcslashes($text, self::NON_PRINTABLE_BYTES); // Fails closed if PCRE refuses the text.
     }
 
-    /** A \uXXXX escape, or a UTF-16 surrogate pair of them above U+FFFF, as JSON writes it. */
     private static function unicodeEscape(int $codePoint): string
     {
         if ($codePoint <= 0xFFFF) {

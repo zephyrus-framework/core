@@ -11,23 +11,14 @@ use Zephyrus\Validation\ErrorBag;
 use Zephyrus\Validation\FormValidator;
 use Zephyrus\Validation\ValidationException;
 
-/**
- * Optional base class for controllers, with response helpers and no-op lifecycle hooks.
- *
- * Handler methods may take a `Request $request` parameter and scalar parameters named
- * after route path parameters (e.g. `int $id`). Hooks are described in ControllerLifecycleInterface.
- * Any plain object whose handler methods return a Response also works.
- */
+/** Optional base class for controllers, with response helpers and lifecycle hooks. */
 abstract class Controller implements ControllerLifecycleInterface
 {
-    /**
-     * The current request, set by the default before().
-     */
+    /** Set by the default before(). */
     protected Request $request;
 
     /**
-     * Store the request and return null.
-     *
+     * Stores the request and returns null.
      * Overrides must call parent::before($request), or $this->request stays unset.
      */
     public function before(Request $request): ?Response

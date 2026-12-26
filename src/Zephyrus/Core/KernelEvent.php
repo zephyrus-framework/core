@@ -8,10 +8,9 @@ use Zephyrus\Event\Event;
 use Zephyrus\Http\Request;
 
 /**
- * Base class for kernel lifecycle events. Carries the request being handled.
+ * Base class of the kernel lifecycle events, carrying the request being handled.
  *
- * HttpKernel::handle() dispatches, in order: RequestEvent before routing,
- * ExceptionEvent each time a throwable becomes an error response, and
+ * Order: RequestEvent before routing, ExceptionEvent each time a throwable becomes an error response, then
  * ResponseEvent for every response handle() returns.
  */
 abstract class KernelEvent extends Event
@@ -21,9 +20,6 @@ abstract class KernelEvent extends Event
     ) {
     }
 
-    /**
-     * Return the current HTTP request.
-     */
     public function getRequest(): Request
     {
         return $this->request;

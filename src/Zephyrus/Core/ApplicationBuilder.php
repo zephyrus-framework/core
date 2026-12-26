@@ -32,9 +32,7 @@ use Zephyrus\Security\SecureHeadersMiddleware;
 
 final class ApplicationBuilder
 {
-    /**
-     * Error log line written when debug is forced off. It carries no configuration value: production logs must not hold secrets.
-     */
+    /** Logged when debug is forced off. It carries no configuration value: production logs must not hold secrets. */
     public const string PRODUCTION_DEBUG_REFUSED =
         'Zephyrus: application.debug is true while application.environment is production-like. '
         . 'Debug output has been FORCED OFF for this boot: the debugger renders live configuration, '
@@ -78,7 +76,6 @@ final class ApplicationBuilder
     /** @var list<string>|null */
     private ?array $debugAllowedClients = null;
 
-    /** In the command line, there is no remote client to hide an exception from. */
     private string $serverApi = PHP_SAPI;
 
     public function __construct(?KernelBuilder $kernelBuilder = null)
@@ -106,8 +103,7 @@ final class ApplicationBuilder
     }
 
     /**
-     * Loads a root configuration file, with the real path of its directory as the application root (basePath).
-     * The file entries taking several files use the directory of the first one that exists.
+     * Loads a root configuration file, with its directory's real path as the application root (basePath).
      *
      * @throws ConfigurationException when the file is missing, unreadable, invalid or holds an invalid value.
      */
@@ -191,9 +187,8 @@ final class ApplicationBuilder
     }
 
     /**
-     * Sets the router. Without one, build() builds it with Router::fromConfiguration() when the configuration
-     * declares router:, and every request is otherwise answered with 404. With router: declared, only a router
-     * that Router::fromConfiguration() built, or one derived from it, is accepted.
+     * Sets the router; without one, build() builds it from router:, or every request is answered with 404.
+     * With router: declared, only a router from Router::fromConfiguration(), or derived from it, is accepted.
      */
     #[\NoDiscard]
     public function withRouter(Router $router): self
@@ -205,8 +200,8 @@ final class ApplicationBuilder
     }
 
     /**
-     * Appends a global middleware, run in registration order. The security middlewares must be mounted here
-     * for build() to count them as enforced.
+     * Appends a global middleware, run in registration order.
+     * The security wiring check counts a security middleware as enforced only when it is global, not bound to a name.
      */
     #[\NoDiscard]
     public function withMiddleware(MiddlewareInterface $middleware): self
@@ -217,9 +212,7 @@ final class ApplicationBuilder
         return $clone;
     }
 
-    /**
-     * Binds a middleware name that routes can reference. Registering the same name again replaces the binding.
-     */
+    /** Binds a middleware name that routes can reference; registering the same name again replaces it. */
     public function registerMiddleware(string $name, MiddlewareInterface $middleware): self
     {
         $clone = clone $this;
@@ -229,8 +222,7 @@ final class ApplicationBuilder
     }
 
     /**
-     * Sets the dispatcher that receives the kernel's RequestEvent, ExceptionEvent and ResponseEvent.
-     * Without one, no events fire.
+     * Sets the dispatcher of the kernel's RequestEvent, ExceptionEvent and ResponseEvent; without one, none fire.
      */
     #[\NoDiscard]
     public function withEventDispatcher(EventDispatcher $dispatcher): self
@@ -256,8 +248,7 @@ final class ApplicationBuilder
     }
 
     /**
-     * Shares an application-built engine with every controller using RenderResponses, in any order with withControllerFactory().
-     * It replaces an engine the factory set.
+     * Shares an engine with every RenderResponses controller, replacing one the factory set, whatever the call order.
      */
     #[\NoDiscard]
     public function withRenderEngine(RenderEngine $engine): self
@@ -269,8 +260,8 @@ final class ApplicationBuilder
     }
 
     /**
-     * Resolves controllers through the container, so auto-wiring and explicit bindings both work.
-     * Shorthand for withControllerFactory(): whichever of the two is called last wins.
+     * Resolves controllers through the container (auto-wiring and explicit bindings).
+     * It and withControllerFactory() override each other: the last call wins.
      */
     #[\NoDiscard]
     public function withContainer(ContainerInterface $container): self
@@ -282,12 +273,7 @@ final class ApplicationBuilder
     }
 
     /**
-     * Register a custom exception handler for a specific exception class.
-     *
-     * When the kernel catches an exception, registered handlers are checked
-     * before the built-in mappings (404, 405, 422, 500). The most-specific
-     * matching class wins via instanceof. The handler receives the request
-     * without the attributes set by route middlewares, see HttpKernel.
+     * Registers a handler checked before the built-in mappings; the most specific matching class wins.
      * Returning null declines: the built-in mapping applies.
      *
      * @param class-string<\Throwable> $exceptionClass
@@ -320,9 +306,8 @@ final class ApplicationBuilder
     }
 
     /**
-     * Loads JSON catalogs from one directory. Files are read lazily: an unreadable or invalid file
-     * throws LocalizationException when its locale is loaded, not here. A missing directory or file
-     * gives an empty catalog (keys are returned as is).
+     * Loads JSON catalogs from one directory, lazily: a bad file throws LocalizationException when its locale loads.
+     * A missing directory or file gives an empty catalog (keys are returned as is).
      *
      * @throws InvalidArgumentException when $defaultLocale is not a locale tag (it is not trimmed).
      */
@@ -335,8 +320,7 @@ final class ApplicationBuilder
     }
 
     /**
-     * Configure JSON translation catalogs from multiple directories merged in
-     * last-wins order. Later paths override earlier paths for duplicate keys.
+     * Configures JSON catalogs from several directories; later paths override earlier ones for duplicate keys.
      *
      * @param string[] $basePaths
      * @throws InvalidArgumentException when $defaultLocale is not a locale tag (it is not trimmed).
@@ -364,8 +348,7 @@ final class ApplicationBuilder
     }
 
     /**
-     * Configure translation from multiple locale loaders merged in last-wins
-     * order. Later loaders override earlier loaders for the same key.
+     * Configures several locale loaders; later loaders override earlier ones for the same key.
      *
      * @param LocaleLoaderInterface[] $loaders
      * @throws InvalidArgumentException when $defaultLocale is not a locale tag (it is not trimmed).
@@ -379,10 +362,11 @@ final class ApplicationBuilder
     }
 
     /**
-     * Restricts locale resolution (transFromRequest) to this list. An empty list accepts every normalized Accept-Language candidate.
+     * Restricts transFromRequest() to these locales; an empty list accepts any well-formed locale.
      *
      * @param array<array-key, mixed> $locales
-     * @throws InvalidArgumentException when an entry is not a string, contains a comma or is not a locale tag, or a non-empty list names no locale.
+     * @throws InvalidArgumentException when an entry is not a string, contains a comma or is not a locale tag, or a
+     *                                  non-empty list names no locale.
      */
     #[\NoDiscard]
     public function withSupportedLocales(array $locales): self
@@ -398,8 +382,7 @@ final class ApplicationBuilder
     /**
      * Applies a LocalizationConfig: loader, default locale and supported locales.
      *
-     * @param LocalizationConfig $config
-     * @param string|null        $basePath Prefixed to a relative locale_path when given.
+     * @param string|null $basePath Prefixed to a relative locale_path when given.
      * @throws InvalidArgumentException when the config locale is not a locale tag.
      */
     #[\NoDiscard]
@@ -431,17 +414,11 @@ final class ApplicationBuilder
     }
 
     /**
-     * Applies a full Configuration tree.
+     * Applies a full Configuration; only localization is wired here, application.debug and timezone in build().
+     * Nothing in security: is wired: build() refuses a declared protection that is not mounted as declared.
      *
-     * Called after withJsonLocales(), it replaces the loader and the translations.
-     *
-     * Wired here: the localization section (loader, supported locales). Wired in build(): application.debug
-     * (Tracy) and localization.timezone. Nothing in `security:` is wired, on purpose: build() refuses to boot
-     * when a declared protection is not mounted or mounted with another value, rather than letting it sit inert.
-     *
-     * @param Configuration $configuration The full application configuration.
-     * @param string|null   $basePath      The application root: prefixed to a relative locale_path, and required
-     *                                     when build() builds the router of a router: section.
+     * @param string|null $basePath The application root: prefixed to a relative locale_path, and required when build()
+     *                              builds the router of a router: section.
      */
     #[\NoDiscard]
     public function withConfiguration(
@@ -468,7 +445,7 @@ final class ApplicationBuilder
     }
 
     /**
-     * Loads and applies a root configuration file, with the real path of its directory as the application root.
+     * Loads and applies a root configuration file; its directory's real path becomes the application root.
      *
      * @throws ConfigurationException when the file is missing, unreadable, invalid or holds an invalid value.
      */
@@ -479,11 +456,11 @@ final class ApplicationBuilder
     }
 
     /**
-     * Loads, merges and applies configuration files, with the real path of the directory of the first one as the
-     * application root.
+     * Merges configuration files; the directory of the first one becomes the application root.
      *
      * @param string[] $paths
-     * @throws ConfigurationException when a path is invalid or a file is missing, unreadable, invalid or holds an invalid value.
+     * @throws ConfigurationException when a path is invalid or a file is missing, unreadable, invalid or holds an
+     *                                invalid value.
      */
     #[\NoDiscard]
     public function withConfigurationFiles(array $paths): self
@@ -492,11 +469,11 @@ final class ApplicationBuilder
     }
 
     /**
-     * Like withConfigurationFiles(), but missing files are skipped (the root is the directory of the first
-     * file that exists).
+     * Like withConfigurationFiles(), but skips missing files; the root is the first existing file's directory.
      *
      * @param string[] $paths
-     * @throws ConfigurationException when a path is invalid or an existing file is unreadable, invalid or holds an invalid value.
+     * @throws ConfigurationException when a path is invalid or an existing file is unreadable, invalid or holds an
+     *                                invalid value.
      */
     #[\NoDiscard]
     public function withOptionalConfigurationFiles(array $paths): self
@@ -505,13 +482,8 @@ final class ApplicationBuilder
     }
 
     /**
-     * Declares security settings enforced where build() cannot see them, so build() does not refuse them.
-     *
-     * build() only knows the middlewares mounted on this builder. A setting enforced by a load balancer, by the web
-     * server or by a decorator around a framework middleware must be acknowledged here.
-     *
-     * Accepted names: forceHttps, allowedHosts, csrf, maxBodySize and headers, short or qualified
-     * ("security.maxBodySize").
+     * Exempts from the wiring check security settings enforced elsewhere (load balancer, web server, decorator).
+     * Accepted names: forceHttps, allowedHosts, csrf, maxBodySize and headers, short or qualified.
      *
      * @param string[] $keys
      * @throws InvalidArgumentException when a name is not one of the accepted names.
@@ -533,11 +505,7 @@ final class ApplicationBuilder
         return $clone;
     }
 
-    /**
-     * The root of the first path that is a file once trimmed, as Configuration::fromFiles() reads it, or null.
-     *
-     * @param string[] $paths
-     */
+    /** @param string[] $paths */
     private static function rootOfFirstFile(array $paths): ?string
     {
         foreach ($paths as $path) {
@@ -550,9 +518,6 @@ final class ApplicationBuilder
         return null;
     }
 
-    /**
-     * The real path of the directory of the file at $path, or null when that directory cannot be resolved.
-     */
     private static function rootOfFile(string $path): ?string
     {
         $root = realpath(dirname($path));
@@ -560,11 +525,7 @@ final class ApplicationBuilder
         return $root === false ? null : $root;
     }
 
-    /**
-     * The short setting name for an accepted key, short or qualified.
-     *
-     * @throws InvalidArgumentException when the key is not an accepted name.
-     */
+    /** @throws InvalidArgumentException when the key is not an accepted name. */
     private static function acknowledgedSecurityKeyName(string $key): string
     {
         $short = str_starts_with($key, self::SECURITY_KEY_PREFIX)
@@ -595,11 +556,8 @@ final class ApplicationBuilder
     }
 
     /**
-     * Lets application.debug stay on in a production-like environment (production or staging).
-     *
-     * Without it, build() forces debug off and logs PRODUCTION_DEBUG_REFUSED. This is bootstrap code on purpose,
-     * not a config key: config is what gets flipped on a live tier and forgotten. Acknowledging does not broadcast
-     * the debugger: remote clients still see nothing unless they are on withDebugClientAllowlist().
+     * Lets application.debug stay on in production or staging; code, not config, so a live tier cannot flip it.
+     * Remote clients still see nothing unless they are on withDebugClientAllowlist().
      */
     #[\NoDiscard]
     public function withProductionDebugAcknowledged(bool $acknowledged = true): self
@@ -611,20 +569,15 @@ final class ApplicationBuilder
     }
 
     /**
-     * Name the clients allowed to receive the rendered debugger output.
-     *
-     * Each entry is an exact address, or `<secret>@address` matched against the `tracy-debug` cookie.
-     * Tracy accepts no ranges. A bare gateway address admits anyone who can reach the published port.
-     * Only the listed clients are admitted: loopback too must be listed, and behind a local proxy (a request carrying
-     * a forwarding header) only as `<secret>@127.0.0.1`. Without an allowlist, only loopback under PHP's built-in
-     * server is admitted: under FPM, CGI or Apache, list `127.0.0.1` for a browser on the same machine.
-     *
-     * Behind Docker, loopback is not granted: use `<secret>@<gateway-ip>` and set the cookie `tracy-debug=<secret>`.
+     * Names the clients that receive the debugger: an exact address (no ranges), or `<secret>@address` with the
+     * `tracy-debug` cookie. A bare gateway address admits anyone who can reach the published port: use a secret.
+     * Loopback too must be listed, behind a local proxy (a forwarding header) only as `<secret>@127.0.0.1`.
+     * Without an allowlist, only loopback under PHP's built-in server is admitted.
      *
      * @param string|string[]|null $clients
      * @throws InvalidArgumentException on an empty secret, a secret shorter than 16 characters, an empty address,
-     *                                   a range in the address, or an array entry that is not a string or holds
-     *                                   whitespace or a comma.
+     *                                  a range in the address, or an array entry that is not a string or holds
+     *                                  whitespace or a comma.
      */
     #[\NoDiscard]
     public function withDebugClientAllowlist(#[\SensitiveParameter] string|array|null $clients): self
@@ -635,10 +588,7 @@ final class ApplicationBuilder
         return $clone;
     }
 
-    /**
-     * Whether errors of this boot reach its output: debug on, and the command line or a client the debugger admits.
-     * A long-running HTTP server under the cli SAPI (RoadRunner, Swoole, ReactPHP) is not supported: it would show them to every client.
-     */
+    /** A long-running HTTP server under the cli SAPI (RoadRunner, Swoole) would show errors to every client. */
     private function exposesErrorsForBoot(): bool
     {
         return $this->isDebugEnabledForBoot()
@@ -648,9 +598,7 @@ final class ApplicationBuilder
             );
     }
 
-    /**
-     * Returns the debug flag build() acts on, without enabling Tracy, which is global and irreversible per process.
-     */
+    /** Returns the debug flag build() acts on, without enabling Tracy (global and irreversible per process). */
     public function isDebugEnabledForBoot(): bool
     {
         if ($this->configuration === null) {
@@ -670,10 +618,7 @@ final class ApplicationBuilder
         return $this->productionDebugAcknowledged;
     }
 
-    /**
-     * Turns the security wiring check off entirely. Prefer withAcknowledgedSecurityKeys(), which keeps the check
-     * live for every other setting, including ones added to the framework later.
-     */
+    /** Turns the security wiring check off entirely; prefer withAcknowledgedSecurityKeys(). */
     #[\NoDiscard]
     public function withoutSecurityWiringCheck(): self
     {
@@ -684,16 +629,6 @@ final class ApplicationBuilder
     }
 
     /**
-     * Refuses to boot when a declared security setting asks for a protection the mounted middlewares do not enforce.
-     *
-     * The security section is never wired from configuration: registering the middlewares here would give
-     * applications that mount their own a second CSRF or header middleware. Checked: forceHttps, a non-empty
-     * allowedHosts, a finite maxBodySize and the headers section, each only when declared, and csrfEnabled when
-     * any csrf key is declared. A protection counts as enforced only when its middleware is mounted with
-     * withMiddleware() and every global instance carries the declared value, or for maxBodySize a positive limit no
-     * larger than it (ForceHttpsMiddleware takes none).
-     * Not checked: trustedProxies, trustedHeaders and encryptionKey, which are consumed outside the builder.
-     *
      * @throws ConfigurationException when a declared protection is not mounted, or mounted with another value,
      *                                and not acknowledged.
      */
@@ -806,16 +741,9 @@ final class ApplicationBuilder
     }
 
     /**
-     * Says how to enforce a declared value through a middleware's global instances, or null when at least one is
-     * mounted and none differs from it.
-     *
      * @template T of object
      * @param class-string<T> $middleware
-     * @param string $declaredValue Where a missing instance takes its value from.
-     * @param Closure(T, bool): ?string $differenceOf What an instance carries instead and how to fix it, or null;
-     *                                                 the flag is true when it is the only global instance.
-     * @param string $routeOnlyHint Added to the mount instruction when only route names hold the middleware.
-     * @param string $requirement What every global instance must do, completing "every global instance must".
+     * @param Closure(T, bool): ?string $differenceOf The flag is true when it is the only global instance.
      */
     private function describeUnwiredValue(
         string $middleware,
@@ -865,11 +793,7 @@ final class ApplicationBuilder
         return $summary;
     }
 
-    /**
-     * The route names holding a middleware, as a clause to append to an instruction (empty when there are none).
-     *
-     * @param list<string> $names
-     */
+    /** @param list<string> $names */
     private static function routeNameClause(array $names): string
     {
         if ($names === []) {
@@ -881,15 +805,8 @@ final class ApplicationBuilder
     }
 
     /**
-     * Names the values an instance holds that a declared list does not and those it lacks, then how to align them,
-     * or returns null when both hold the same values in any order.
-     *
      * @param list<string> $carried
      * @param list<string> $declared
-     * @param string $heldVerb What the instance does with a value it holds.
-     * @param string $lackedVerb What the instance does with a value it lacks.
-     * @param bool $sole False when other global instances exist: editing the declaration would then contradict them,
-     *                   so only the rebuild advice is given.
      */
     private static function describeListDifference(
         array $carried,
@@ -929,9 +846,6 @@ final class ApplicationBuilder
     }
 
     /**
-     * Says a disabled CSRF instance must be rebuilt, naming first the exclusions it holds that are not declared
-     * (only when it is the sole global instance: declaring them would exempt the paths other instances check).
-     *
      * @param list<string> $carried
      * @param list<string> $declared
      */
@@ -948,21 +862,11 @@ final class ApplicationBuilder
 
     /**
      * Assembles the application, replacing App's configuration with the builder's (null when none was given).
-     *
-     * Errors reach this boot's output only with debug on, in the command line or for a client the debugger admits.
-     * Otherwise display_errors and display_startup_errors are turned off before anything else runs; an error raised
-     * before build() (reading the configuration) is the php.ini's to hide. When errors reach the output, an exception
-     * no handler answers, or one a handler rethrows, leaves Application::handle(). Otherwise it is written to the
-     * error log and answered with the generic 500, unless the KernelBuilder already rethrows unhandled exceptions.
-     *
-     * In a production-like environment, application.debug is forced off (with a PRODUCTION_DEBUG_REFUSED log line)
-     * unless withProductionDebugAcknowledged() is called. Refusing to boot instead would turn a diagnostic
-     * attempt into an outage. Even when acknowledged, DebugIntegration shows the debugger only to the
-     * withDebugClientAllowlist() entries or, without an allowlist, to loopback under PHP's built-in server.
-     *
-     * With a router: section and no withRouter(), the router is built with Router::fromConfiguration().
-     * A declared security.maxBodySize reaches the kernel, which reports a body Request::fromGlobals() truncated
-     * below it (KernelBuilder::withConfiguredMaxBodySize()).
+     * Unless errors reach the output (debug on, in the command line or for an admitted client), display_errors is
+     * turned off first (before build(), php.ini decides). When they do, an unanswered or rethrown exception leaves
+     * Application::handle().
+     * Production-like: application.debug is forced off unless withProductionDebugAcknowledged() is called.
+     * The wiring check ignores trustedProxies, trustedHeaders and encryptionKey: they are consumed elsewhere.
      *
      * @throws ConfigurationException when a declared security setting is not wired, an enforced
      *                                Content-Security-Policy middleware is shadowed by a SecureHeadersMiddleware csp,
@@ -1054,11 +958,7 @@ final class ApplicationBuilder
         );
     }
 
-    /**
-     * The kernel builder with the router of the router: section, when the configuration declares one.
-     *
-     * @throws ConfigurationException
-     */
+    /** @throws ConfigurationException */
     private function kernelBuilderWithConfiguredRouter(): KernelBuilder
     {
         if ($this->configuration?->router === null) {

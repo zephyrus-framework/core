@@ -7,15 +7,7 @@ namespace Zephyrus\Event;
 use InvalidArgumentException;
 use Zephyrus\Exceptions\MessageValue;
 
-/**
- * Synchronous event dispatcher.
- *
- * Listeners run in descending priority order, ties in registration order.
- * A listener halts the dispatch by calling $event->stopPropagation().
- *
- *   $dispatcher->addListener(OrderPlacedEvent::class, $listener);
- *   $dispatcher->dispatch(new OrderPlacedEvent($order));
- */
+/** Synchronous event dispatcher: listeners run by descending priority, ties in registration order. */
 final class EventDispatcher
 {
     /**
@@ -144,14 +136,8 @@ final class EventDispatcher
     }
 
     /**
-     * Dispatch an event to every applicable listener and return it.
-     *
-     * Applicable listeners are those registered on the event class, its parent
-     * classes and its interfaces. Among equal priorities, the exact class runs
-     * first, then parents, then interfaces, each in registration order.
-     *
-     * A throwing listener aborts the dispatch, unless $onListenerError is given:
-     * the failure is passed to it and the remaining listeners still run.
+     * Dispatches to the listeners of the event's class, parents and interfaces (that order among equal priorities).
+     * A throwing listener aborts the dispatch, unless $onListenerError takes the failure: the others then still run.
      *
      * @template T of Event
      * @param  T $event
@@ -197,9 +183,7 @@ final class EventDispatcher
     }
 
     /**
-     * Return the listeners registered on $eventClass itself, in priority order.
-     *
-     * Exact class only, so each result can be passed back to removeListener().
+     * Returns the listeners of $eventClass itself (no ancestor), in priority order, fit for removeListener().
      *
      * @param  class-string<Event> $eventClass
      * @return list<callable>
@@ -239,11 +223,7 @@ final class EventDispatcher
         return array_column($entries, 0);
     }
 
-    /**
-     * Registry keys that apply to $eventClass, most specific first.
-     *
-     * @return list<string>
-     */
+    /** @return list<string> */
     private function matchingRegistryKeys(string $eventClass): array
     {
         $keys = [];
@@ -272,8 +252,6 @@ final class EventDispatcher
     }
 
     /**
-     * Return the listener callables for $eventClass sorted by descending priority.
-     *
      * @param  class-string<Event> $eventClass
      * @return list<callable>
      */

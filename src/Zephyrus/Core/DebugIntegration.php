@@ -24,42 +24,27 @@ use Zephyrus\Core\Config\ConfigSection;
 /**
  * Wires the Tracy debugger and decides which clients may see its rendered output.
  *
- * The Bluescreen shows stack trace arguments, $_SERVER, $_ENV and $_COOKIE, so it must never reach every client.
- * A client receives the Bluescreen only when it is
- *
- *   - listed by exact address in the allowlist passed as $allowedClients (a loopback address only when the request
- *     carries no forwarding header), or
- *   - presenting the `tracy-debug` cookie whose value matches a `<secret>@address` allowlist entry, or
- *   - with no allowlist, the loopback address under PHP's built-in server (`cli-server`) only, and the request
- *     carries no X-Forwarded-For, Forwarded or X-Real-IP header.
- *
- * With debug on, the debugger stays enabled for every client, so PHP errors still reach the log directory and the
- * notification email when initialize() is given them. Whether debug is enabled at all is decided by
- * ApplicationBuilder::build(). Debugger::enable() sets zend.exception_ignore_args=0 for the whole process, so every
- * trace, logged ones included, carries real argument values.
- *
- * Usage (typically automatic via ApplicationBuilder):
- *
- *   // $secret: 16+ random characters
- *   DebugIntegration::initialize(debug: true, allowedClients: $secret . '@203.0.113.4');
+ * The Bluescreen shows stack arguments, request headers, form fields and cookies, masked by name only: admit only
+ * clients you trust with every secret.
+ * For a client not admitted, Tracy runs in production mode: PHP errors go to the log directory and email given to
+ * initialize(), or to PHP's error log when there is no directory.
+ * Debugger::enable() sets zend.exception_ignore_args=0 process-wide: every trace, logged too, carries real arguments.
  */
 final class DebugIntegration
 {
     private const int MIN_SECRET_LENGTH = 16;
 
-    /** The scrubber this class installed, so a repeated initialize() does not wrap it again. */
     private static ?Closure $frameworkScrubber = null;
 
     /** @var list<string> Application-specific exact names (the session cookie), set by initialize(). */
     private static array $applicationKeys = [];
 
-    /** Why the last initialize() left debug on but the client unadmitted; null otherwise. */
     private static ?string $refusalHint = null;
 
     /** @var array<class-string, array<string, array{string, class-string, int}>> Cache of declaredProperties(). */
     private static array $declaredProperties = [];
 
-    /** Exact key names masked on dump(), the debug bar and the Bluescreen. dump() has no default list of its own. */
+    /** Exact key names masked by dump(), the debug bar and the Bluescreen. */
     public const array SENSITIVE_KEYS = [
         'smtpPassword',
         'password',
@@ -103,9 +88,8 @@ final class DebugIntegration
 
     /**
      * Class properties masked by Tracy's Class::$property form.
-     * Exception and Error traces are masked whole in property dumps, arguments included; the Bluescreen stack section
-     * still shows arguments, masked by parameter name.
-     * Dump the object itself: dump((array) $object) exposes private properties under mangled keys no exporter can mask.
+     * Exception and Error traces are masked whole in property dumps; the Bluescreen stack masks arguments by name only.
+     * dump((array) $object) exposes private properties under mangled keys no exporter can mask: dump the object itself.
      */
     public const array SENSITIVE_PROPERTIES = [
         'Zephyrus\Http\RequestBody::$raw',
@@ -126,41 +110,24 @@ final class DebugIntegration
     ];
 
     /**
-     * Name patterns masked by the Bluescreen scrubber and by the closure capture renderer.
-     *
-     * dump() and the debug bar use only the exact names (SENSITIVE_KEYS, SENSITIVE_PROPERTIES, the session name),
-     * which mask any value. The pattern skips int, float, bool and null, so a numeric secret must be added to
-     * Debugger::getBlueScreen()->keysToHide and Debugger::$keysToHide by name.
+     * Name patterns masked by the Bluescreen scrubber and closure captures; dump() and the bar use exact names only.
+     * It skips int, float, bool and null: add a numeric secret to both keysToHide lists (Debugger, BlueScreen).
      */
     public const string SENSITIVE_KEY_PATTERN = '/password|passwd|passphrase|secret|token|pepper|api[_-]?key|private[_-]?key|credential|authorization|auth_pw|cookie|sessid|throttle|tracy-debug/i';
 
     /**
-     * Initialize Tracy Debugger if debug mode is enabled.
+     * Enables Tracy when debug is on; when off, only sets productionMode, so that dump() prints nothing.
      *
-     * When debug is false, Tracy is never enabled, so none of its ini_set() calls run. productionMode is still
-     * set to true, because Tracy's dump() prints unless it is true, and it defaults to null.
-     *
-     * An application exporter in Dumper::$objectExporters for a config section, closure, array iterator,
-     * array object or PHPMailer must be registered after this call, or it is replaced.
-     * The allowlist is validated by allowedClientList() before Tracy is touched.
-     *
-     * @param bool                    $debug          Whether the application is in debug mode.
-     * @param string|null             $logDirectory   Directory for Tracy log files. Null keeps Debugger::$logDirectory;
-     *                                                with no directory at all, Tracy logs to PHP's error log.
-     * @param string|null             $email          Email for error notifications.
-     * @param string|string[]|null    $allowedClients Addresses (or `<secret>@address` entries, the secret 16 characters
-     *                                                or more, matched against the `tracy-debug` cookie) permitted to
-     *                                                receive the Bluescreen. A list admits loopback only when it names
-     *                                                it, and a bare loopback entry only when no forwarded header is
-     *                                                present. Null admits loopback clients only under PHP's built-in
-     *                                                server (`cli-server`), and only when no forwarded header is
-     *                                                present. Never grant this to a range you do not control: an entry
-     *                                                here can read the application's live secrets out of a stack trace.
-     * @param string|null             $sessionName    The application's session cookie name, masked like SENSITIVE_KEYS.
-     * @param string                  $serverApi      The SAPI name; without an allowlist, only `cli-server` admits one.
+     * @param string|null          $logDirectory   Null keeps Debugger::$logDirectory; none at all logs to error_log.
+     * @param string|string[]|null $allowedClients Exact addresses, or `<secret>@address` (secret of 16+ characters,
+     *                                             sent in the `tracy-debug` cookie). Null admits only a direct
+     *                                             loopback client under php -S, and a bare loopback entry admits
+     *                                             no forwarded request. Anyone admitted can read live secrets.
+     * @param string|null          $sessionName    The session cookie name, masked like SENSITIVE_KEYS.
+     * @param string               $serverApi      The SAPI name; without an allowlist, only `cli-server` admits one.
      * @throws InvalidArgumentException on an empty secret, a secret shorter than 16 characters, an empty address,
-     *                                   a range in the address, or an array entry that is not a string or holds
-     *                                   whitespace or a comma.
+     *                                  a range in the address, or an array entry that is not a string or holds
+     *                                  whitespace or a comma.
      */
     public static function initialize(
         bool $debug,
@@ -232,9 +199,8 @@ final class DebugIntegration
     }
 
     /**
-     * Whether this boot's client gets the rendered debugger output: a client the allowlist names or, with no
-     * allowlist, a loopback client Tracy detects that carries no X-Real-IP header, and only under PHP's built-in
-     * server.
+     * Whether this boot's client gets the debugger: one the allowlist names or, without one, a direct loopback
+     * client under PHP's built-in server.
      *
      * @param list<string>|null $clients An allowlist returned by allowedClientList().
      * @param string            $serverApi The SAPI name; without an allowlist, only `cli-server` admits one.
@@ -258,12 +224,7 @@ final class DebugIntegration
         return Debugger::detectDebugMode();
     }
 
-    /**
-     * Whether the client is listed by exact address, or by a `<secret>@address` entry matching the `tracy-debug`
-     * cookie. A bare loopback entry does not admit a request carrying X-Forwarded-For, Forwarded or X-Real-IP.
-     *
-     * @param list<string> $clients
-     */
+    /** @param list<string> $clients */
     private static function isListedClient(#[\SensitiveParameter] array $clients): bool
     {
         $address = $_SERVER['REMOTE_ADDR'] ?? null;
@@ -285,7 +246,6 @@ final class DebugIntegration
         return false;
     }
 
-    /** Whether the request carries X-Forwarded-For, Forwarded or X-Real-IP. */
     private static function carriesForwardingHeader(): bool
     {
         return isset($_SERVER['HTTP_X_FORWARDED_FOR'])
@@ -293,7 +253,6 @@ final class DebugIntegration
             || isset($_SERVER['HTTP_X_REAL_IP']);
     }
 
-    /** Whether the address is in 127.0.0.0/8, is ::1, or is an IPv4-mapped 127.0.0.0/8 address. */
     private static function isLoopback(string $address): bool
     {
         $packed = filter_var($address, FILTER_VALIDATE_IP) === false ? false : inet_pton($address);
@@ -310,14 +269,13 @@ final class DebugIntegration
 
     /**
      * Validates a debug client allowlist and returns its entries, or null when it names none.
-     *
-     * Checks each entry the way Tracy splits and compares them. Messages name the position, never the secret.
+     * Refusal messages name the entry's position, never its secret.
      *
      * @param string|array<mixed>|null $clients
      * @return list<string>|null
      * @throws InvalidArgumentException on an empty secret, a secret shorter than 16 characters, an empty address,
-     *                                   a range in the address, or an array entry that is not a string or holds
-     *                                   whitespace or a comma.
+     *                                  a range in the address, or an array entry that is not a string or holds
+     *                                  whitespace or a comma.
      * @internal Shared by ApplicationBuilder::withDebugClientAllowlist() and initialize().
      */
     public static function allowedClientList(#[\SensitiveParameter] string|array|null $clients): ?array
@@ -388,11 +346,8 @@ final class DebugIntegration
     }
 
     /**
-     * Keep dump() silent when no configuration decided debug mode.
-     *
-     * An application that enables Tracy by hand must do so before build(), or
-     * pass an explicit mode to Debugger::enable(); otherwise this forces
-     * production mode on it.
+     * Keeps dump() silent when no configuration decided debug mode.
+     * To enable Tracy by hand, do it before build() or pass Debugger::enable() a mode, else production mode applies.
      */
     public static function initializeWithoutConfiguration(): void
     {
@@ -404,13 +359,8 @@ final class DebugIntegration
     }
 
     /**
-     * Installs the secret masking: exporters for config sections, closures, array iterators, array objects
-     * and PHPMailer, the secret key names in both keysToHide registries, the composed Bluescreen scrubber,
-     * and showEnvironment off.
-     *
-     * Does not enable Tracy or install any handler. A second call does not compose the scrubber again.
-     * $sessionName is masked like SENSITIVE_KEYS. An application exporter for one of these classes must be
-     * registered after this call, or it is replaced.
+     * Registers SENSITIVE_KEYS, SENSITIVE_PROPERTIES and $sessionName with Tracy's masking, without enabling Tracy.
+     * It replaces any exporter set earlier for a config section, closure, ArrayIterator, ArrayObject or PHPMailer.
      */
     public static function installSecretMasking(?string $sessionName = null): void
     {
@@ -467,11 +417,7 @@ final class DebugIntegration
         $blueScreen->scrubber = $frameworkScrubber;
     }
 
-    /**
-     * Render a closure as Tracy does, but with its captured variables subject to masking.
-     *
-     * Tracy adds them as virtual properties, which it never checks for sensitivity.
-     */
+    /** Tracy adds captured variables as virtual properties, which it never checks for sensitivity. */
     private static function exposeClosure(Closure $closure, Value $value, Describer $describer): void
     {
         $reflection = new ReflectionFunction($closure);
@@ -512,29 +458,20 @@ final class DebugIntegration
         $describer->addPropertyTo($value, 'use', null, described: $use);
     }
 
-    /**
-     * Render an ArrayIterator with its storage, an array or a wrapped object, as a private property.
-     *
-     * @param ArrayIterator<array-key, mixed> $iterator
-     */
+    /** @param ArrayIterator<array-key, mixed> $iterator */
     private static function exposeArrayIterator(ArrayIterator $iterator, Value $value, Describer $describer): void
     {
         self::exposeArrayContainer($iterator, ArrayIterator::class, $value, $describer);
     }
 
-    /**
-     * Render an ArrayObject with its storage, an array or a wrapped object, as a private property.
-     *
-     * @param ArrayObject<array-key, mixed> $container
-     */
+    /** @param ArrayObject<array-key, mixed> $container */
     private static function exposeArrayObject(ArrayObject $container, Value $value, Describer $describer): void
     {
         self::exposeArrayContainer($container, ArrayObject::class, $value, $describer);
     }
 
     /**
-     * List the properties as Tracy's Exposer::exposeObject() does, minus its (array) cast, which returns the storage
-     * of an ArrayIterator or ArrayObject without STD_PROP_LIST; then the storage and the count.
+     * Tracy's (array) cast returns an ArrayIterator or ArrayObject's storage without STD_PROP_LIST, hence this copy.
      *
      * @param ArrayIterator<array-key, mixed>|ArrayObject<array-key, mixed> $container
      * @param class-string $storageClass
@@ -574,7 +511,7 @@ final class DebugIntegration
     }
 
     /**
-     * Call the SPL implementation of a method, so a subclass override cannot change what the dump reads.
+     * Calls the SPL method itself, so a subclass override cannot change what the dump reads.
      *
      * @param ArrayIterator<array-key, mixed>|ArrayObject<array-key, mixed> $container
      * @param class-string $storageClass
@@ -585,9 +522,6 @@ final class DebugIntegration
     }
 
     /**
-     * The non-static properties of a class and its parents, keyed as get_mangled_object_vars() keys them, in the
-     * order Tracy lists them: the class's own first.
-     *
      * @param class-string $class
      * @return array<string, array{string, class-string, int}> The name, the declaring class and the visibility.
      */
@@ -620,9 +554,7 @@ final class DebugIntegration
         return self::$declaredProperties[$class] = $own + $inherited;
     }
 
-    /**
-     * Render a PHPMailer through an allow-list of transport settings, so recipients, bodies and headers never reach a dump.
-     */
+    /** Allow-list of transport settings, so recipients, bodies and headers never reach a dump. */
     private static function exposePhpMailer(PHPMailer $mail, Value $value, Describer $describer): void
     {
         $describer->addPropertyTo($value, 'Host', $mail->Host, Value::PropertyPublic, null, PHPMailer::class);
@@ -632,9 +564,7 @@ final class DebugIntegration
         $describer->addPropertyTo($value, 'CharSet', $mail->CharSet, Value::PropertyPublic, null, PHPMailer::class);
     }
 
-    /**
-     * Tracy checks a capture under its '$name' key, so the renderer's own registries are consulted here with the bare name.
-     */
+    /** Tracy checks a capture under its '$name' key, so its registries are consulted here with the bare name. */
     private static function isSensitiveCapture(string $name, mixed $binding, Describer $describer): bool
     {
         return self::isSensitiveEntry($name, $binding)
@@ -650,10 +580,7 @@ final class DebugIntegration
         return self::matchesSensitivePattern($key) || self::isExactSensitiveName($key);
     }
 
-    /**
-     * Exact names mask any value; the name pattern skips int, float, bool and null,
-     * so a numeric setting such as a minimum password length stays readable.
-     */
+    /** The name pattern skips int, float, bool and null, so a minimum password length stays readable. */
     private static function isSensitiveEntry(string $key, mixed $value): bool
     {
         if (self::isExactSensitiveName($key)) {

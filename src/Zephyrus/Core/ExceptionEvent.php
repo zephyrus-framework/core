@@ -8,34 +8,12 @@ use Throwable;
 use Zephyrus\Http\Request;
 
 /**
- * Fired by HttpKernel each time a throwable is turned into an error response.
+ * Fired by HttpKernel each time a throwable is turned into an error response; report errors from here.
  *
- * This is the reporting seam. Error conversion happens inside the global
- * middleware pipeline, so a middleware's $next() returns the error response
- * rather than throwing. A middleware doing "catch, report, rethrow" never sees
- * the throwable: report here instead.
- *
- * The event is observation only. A listener cannot replace the response: use
- * KernelBuilder::withExceptionHandler() to map an exception to a response, or
- * ResponseEvent to change the final one. A listener that throws is logged and
- * skipped, and the remaining listeners still run.
- *
- * Fires once per throwable. A request whose handler fails and whose exception
- * responder then fails fires twice, with different sources.
- *
- * Example:
- *
- *   $dispatcher->addListener(ExceptionEvent::class, function (ExceptionEvent $e): void {
- *       if ($e->isRoutingFailure()) {
- *           return;
- *       }
- *
- *       $reporter->capture($e->getException(), [
- *           'path'   => $e->getRequest()->path(),
- *           'method' => $e->getRequest()->method,
- *           'source' => $e->getSource(),
- *       ]);
- *   });
+ * A failing route or handler reaches a global middleware's $next() as a response, not an exception (unless rethrown).
+ * Observation only: map exceptions with withExceptionHandler(), or change the response on ResponseEvent.
+ * A listener that throws is logged and skipped; the remaining listeners still run.
+ * Fires once per throwable: twice when a handler fails and the exception responder then fails too.
  */
 final class ExceptionEvent extends KernelEvent
 {
@@ -48,7 +26,7 @@ final class ExceptionEvent extends KernelEvent
     /** A GLOBAL middleware threw, so the pipeline produced no response. */
     public const SOURCE_MIDDLEWARE = 'middleware';
 
-    /** The exception responder itself threw, usually a broken error template. */
+    /** The exception responder itself threw. */
     public const SOURCE_RESPONDER = 'responder';
 
     /** Request::fromGlobals() truncated the body at a read limit below the configured security.maxBodySize. */
@@ -66,9 +44,6 @@ final class ExceptionEvent extends KernelEvent
         parent::__construct($request);
     }
 
-    /**
-     * Return the throwable being converted into an error response.
-     */
     public function getException(): Throwable
     {
         return $this->exception;
@@ -82,9 +57,7 @@ final class ExceptionEvent extends KernelEvent
         return $this->source;
     }
 
-    /**
-     * Return true for a 404 or 405 (no route matched), which most reporters ignore.
-     */
+    /** Returns true for a 404 or 405 (no route matched), which most reporters ignore. */
     public function isRoutingFailure(): bool
     {
         return $this->source === self::SOURCE_ROUTING;

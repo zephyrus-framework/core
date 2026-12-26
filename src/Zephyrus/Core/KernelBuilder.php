@@ -26,27 +26,9 @@ use Zephyrus\Security\ContentSecurityPolicyMiddleware;
 use Zephyrus\Security\SecureHeadersMiddleware;
 
 /**
- * Fluent builder assembling a ready-to-use HttpKernel from high-level
- * configuration, without wiring the internal pipeline by hand.
+ * Fluent builder assembling an HttpKernel without wiring the internal pipeline by hand.
  *
- * Global middlewares wrap error responses as well as successful ones, so a
- * 404, a 405 and a 500 carry the same decorations as a 200. Route middlewares
- * only run for a route that matched.
- *
- * ```php
- * $kernel = KernelBuilder::create()
- *     ->withRouter(
- *         (new Router())
- *             ->get('/health', 'HealthController@show')
- *             ->controller(UserController::class)
- *     )
- *     ->withMiddleware(new CorsMiddleware())
- *     ->registerMiddleware('auth', new AuthMiddleware($guard))
- *     ->withControllerFactory(fn (string $class) => $container->get($class))
- *     ->build();
- *
- * $response = $kernel->handle($request);
- * ```
+ * Global middlewares wrap error responses too; route middlewares only run for a route that matched.
  */
 final class KernelBuilder
 {
@@ -78,8 +60,7 @@ final class KernelBuilder
     }
 
     /**
-     * Sets the router whose registered routes will be used for dispatch.
-     * When omitted, an empty router is used (every request will 404).
+     * Sets the router whose routes are dispatched; without one, every request is answered with 404.
      */
     #[\NoDiscard]
     public function withRouter(Router $router): self
@@ -90,17 +71,12 @@ final class KernelBuilder
         return $clone;
     }
 
-    /**
-     * Returns the router set by withRouter(), or null when none was set.
-     */
     public function router(): ?Router
     {
         return $this->router;
     }
 
-    /**
-     * Appends a global middleware. Middlewares run in registration order.
-     */
+    /** Appends a global middleware; middlewares run in registration order. */
     #[\NoDiscard]
     public function withMiddleware(MiddlewareInterface $middleware): self
     {
@@ -110,10 +86,7 @@ final class KernelBuilder
         return $clone;
     }
 
-    /**
-     * Registers a middleware under a name that routes reference in their
-     * `middlewares` list. Registering the same name twice replaces the binding.
-     */
+    /** Binds a middleware name that routes can reference; registering the same name again replaces it. */
     public function registerMiddleware(string $name, MiddlewareInterface $middleware): self
     {
         $clone = clone $this;
@@ -123,8 +96,7 @@ final class KernelBuilder
     }
 
     /**
-     * Attaches the EventDispatcher receiving RequestEvent, ExceptionEvent and
-     * ResponseEvent. Without one, the kernel fires no events.
+     * Sets the dispatcher of the RequestEvent, ExceptionEvent and ResponseEvent; without one, none fire.
      */
     #[\NoDiscard]
     public function withEventDispatcher(EventDispatcher $dispatcher): self
@@ -136,7 +108,7 @@ final class KernelBuilder
     }
 
     /**
-     * Overrides the default controller factory (`new $class()`), typically with a DI container resolver.
+     * Replaces the default controller factory (`new $class()`), typically with a DI container resolver.
      *
      * @param callable(class-string): object $factory
      */
@@ -150,9 +122,8 @@ final class KernelBuilder
     }
 
     /**
-     * Injects the engine into every controller using RenderResponses, including
-     * through a parent class or another trait. Replaces an engine the factory
-     * set, whatever the order of calls with withControllerFactory().
+     * Injects the engine into every RenderResponses controller, also one using it through a parent or trait.
+     * It replaces an engine the factory set, whatever the order of calls with withControllerFactory().
      */
     #[\NoDiscard]
     public function withRenderEngine(RenderEngine $engine): self
@@ -164,10 +135,8 @@ final class KernelBuilder
     }
 
     /**
-     * Shorthand for withControllerFactory(): whichever of the two is called last wins.
-     *
-     * Resolves controllers through ContainerInterface::get(), so auto-wiring and
-     * explicit bindings both apply. A singleton binding reuses its controller across requests.
+     * Resolves controllers through ContainerInterface::get(); it and withControllerFactory() override each other.
+     * A singleton binding reuses its controller across requests.
      */
     #[\NoDiscard]
     public function withContainer(ContainerInterface $container): self
@@ -176,10 +145,8 @@ final class KernelBuilder
     }
 
     /**
-     * Registers a handler for an exception class, checked before the built-in
-     * mappings (404, 405, 422, 500). The most specific matching class wins, by
-     * instanceof. The handler receives the request without route middleware
-     * attributes (see HttpKernel). Returning null declines: the built-in mapping applies.
+     * Registers a handler checked before the built-in mappings; the most specific matching class wins.
+     * Returning null declines: the built-in mapping applies.
      *
      * @param class-string<Throwable> $exceptionClass
      * @param callable(Throwable, Request): ?Response $handler
@@ -194,11 +161,8 @@ final class KernelBuilder
     }
 
     /**
-     * Lets an exception no handler or built-in mapping answers, one its handler rethrows, or the one a failing handler
-     * throws, leave HttpKernel::handle(), for a debugger installed as PHP's exception handler. Off by default: the
-     * exception is written to the error log and answered with a 500.
-     * With debug on, ApplicationBuilder::build() turns it on in the command line, or when the debugger renders errors
-     * to this boot's client. It never turns it off.
+     * Lets an unanswered exception, or one an exception handler throws, leave HttpKernel::handle(), for a debugger.
+     * Off by default: it is logged and answered with a 500. ApplicationBuilder::build() may turn it on, never off.
      */
     #[\NoDiscard]
     public function withUnhandledExceptionsRethrown(bool $rethrown = true): self
@@ -210,9 +174,8 @@ final class KernelBuilder
     }
 
     /**
-     * Declares the configured security.maxBodySize (0 for unlimited), so a body Request::fromGlobals() truncated at a
-     * smaller read limit is reported as a ConfigurationException (see HttpKernel). ApplicationBuilder::build() passes
-     * it when the configuration declares maxBodySize.
+     * Declares security.maxBodySize (0 for unlimited), so a body Request::fromGlobals() truncated at a smaller read
+     * limit is reported as a ConfigurationException.
      *
      * @throws InvalidArgumentException When $bytes is negative.
      */
@@ -230,9 +193,8 @@ final class KernelBuilder
     }
 
     /**
-     * Whether a middleware of the given class is registered, globally or under a route name.
-     * Matching is by instanceof: a decorator wrapping a framework middleware is not seen
-     * (see ApplicationBuilder::withAcknowledgedSecurityKeys()).
+     * Whether a middleware of the class is registered, globally or under a route name.
+     * Matching is by instanceof: a decorator wrapping a framework middleware is not seen.
      *
      * @param class-string $class
      */
@@ -272,8 +234,7 @@ final class KernelBuilder
     }
 
     /**
-     * Whether a middleware of the given class is registered globally. Unlike
-     * hasMiddleware(), a route-named middleware does not count.
+     * Whether a middleware of the class is registered globally; a route-named one does not count.
      *
      * @param class-string $class
      */
@@ -298,8 +259,7 @@ final class KernelBuilder
     }
 
     /**
-     * Assembles a fully wired HttpKernel. The builder is unchanged and can build again.
-     * A route naming a middleware that is not registered is refused before anything is built.
+     * Assembles a wired HttpKernel; the builder is unchanged and can build again.
      *
      * @throws RouteMiddlewareException When a route names a middleware that is not registered.
      * @throws ConfigurationException When an enforced ContentSecurityPolicyMiddleware is registered
@@ -351,11 +311,7 @@ final class KernelBuilder
         );
     }
 
-    /**
-     * Returns the controller factory, wrapped to inject the render engine into RenderResponses controllers.
-     *
-     * @return (callable(class-string): object)|null
-     */
+    /** @return (callable(class-string): object)|null */
     private function renderEngineAwareFactory(): ?callable
     {
         $engine = $this->renderEngine;
@@ -378,9 +334,6 @@ final class KernelBuilder
         };
     }
 
-    /**
-     * Whether the object's class or a parent uses RenderResponses, directly or through another trait.
-     */
     private static function usesRenderResponses(object $controller): bool
     {
         for ($class = $controller::class; $class !== false; $class = get_parent_class($class)) {
@@ -430,8 +383,7 @@ final class KernelBuilder
     }
 
     /**
-     * An enforced policy registered before a csp-setting SecureHeadersMiddleware
-     * would never be sent: the inner csp is already on the response when the outer one runs.
+     * An enforced policy registered before a csp-setting SecureHeadersMiddleware would never be sent.
      *
      * @throws ConfigurationException
      */

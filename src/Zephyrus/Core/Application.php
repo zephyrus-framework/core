@@ -38,15 +38,11 @@ final readonly class Application
     }
 
     /**
-     * Translates $key in the locale resolved from, in order: $requestedLocale
-     * (URL segment, cookie, form field), the Accept-Language header of $request,
-     * then the application default. With neither $request nor $requestedLocale,
-     * the translator's own default locale applies.
-     *
-     * A non-empty $supportedLocales replaces the application allowlist for this call only.
+     * Translates $key in the locale of, in order: $requestedLocale, the Accept-Language of $request, the app default.
+     * With neither given, the translator's default applies; a non-empty $supportedLocales replaces the allowlist once.
      *
      * @param array<string, scalar|null> $parameters
-     * @param array<array-key, string>   $supportedLocales Per-call allowlist override, refused as withSupportedLocales() refuses.
+     * @param array<array-key, string>   $supportedLocales Refused as withSupportedLocales() refuses.
      * @throws InvalidArgumentException if $supportedLocales is refused.
      */
     public function transFromRequest(

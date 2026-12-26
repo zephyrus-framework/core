@@ -13,10 +13,8 @@ use Zephyrus\Formatting\FormatterException;
 
 if (!function_exists('env')) {
     /**
-     * Read an environment variable from $_ENV or the process environment, returning $default when unset.
-     *
-     * $_SERVER is never consulted: it carries client-controlled request data.
-     * The strings true, false, null and empty (optionally in parentheses) are cast to their native values.
+     * Reads an environment variable from $_ENV or the process environment, or $default when unset.
+     * $_SERVER is never consulted (client-controlled); true, false, null and empty, parenthesised or not, are cast.
      *
      * @throws \InvalidArgumentException for a refused variable name, see {@see \Zephyrus\Core\Config\EnvironmentVariable::read()}.
      */
@@ -40,15 +38,9 @@ if (!function_exists('env')) {
 
 if (!function_exists('config')) {
     /**
-     * Read a config section, or a dot-notation property of it.
-     * Returns $default when no configuration is set, the custom section is unknown or the property is missing.
+     * Reads a config section, or a dot-notation property of it; $default when there is no configuration, the custom
+     * section is unknown or the property is missing.
      *
-     * Built-in sections are listed in Configuration::BUILT_IN_SECTIONS; custom sections
-     * need their factory in the $sectionFactories argument of the Configuration factories.
-     *
-     * @param string      $section  Section name (e.g. 'application', 'database', or custom).
-     * @param string|null $property Dot-notation property within the section.
-     * @param mixed       $default  Default value when the property is not found.
      * @return mixed The ConfigSection (or built-in config object) when $property is null, else the property value.
      * @throws \InvalidArgumentException when $section is a spelling of a built-in section (see Configuration::section()).
      */
@@ -74,7 +66,6 @@ if (!function_exists('config')) {
             return $configSection->get($property, $default);
         }
 
-        // Built-in config classes are plain readonly objects, read by property.
         if (property_exists($configSection, $property)) {
             return $configSection->$property;
         }
@@ -85,11 +76,9 @@ if (!function_exists('config')) {
 
 if (!function_exists('session')) {
     /**
-     * Read a session value, or set several at once from an array (returning null). Without a registered session manager, reads return $default and writes are ignored.
+     * Reads a session value, or sets several from an array (returns null); without a manager, $default and no writes.
      *
-     * @param string|array<string, mixed> $key     Session key, or key-value pairs to set.
-     * @param mixed                       $default Default when reading a missing key.
-     *
+     * @param string|array<string, mixed> $key Session key, or key-value pairs to set.
      * @throws \Zephyrus\Session\SessionException when a manager is registered and writing finds no active session.
      */
     function session(string|array $key, mixed $default = null): mixed
@@ -140,13 +129,10 @@ if (!function_exists('i18n')) {
 
 if (!function_exists('e')) {
     /**
-     * Escape a value for HTML output. Null renders as an empty string.
+     * Escapes a value for HTML output, single quotes included; null renders as an empty string.
+     * The php engine does not escape: pass every variable it prints through e(). Invalid UTF-8 becomes U+FFFD, not ''.
      *
-     * The php engine does not escape templates, so every variable it prints must go through this helper.
-     * ENT_QUOTES escapes single quotes too, for single-quoted attributes. ENT_SUBSTITUTE replaces invalid
-     * UTF-8 with U+FFFD; without it the whole value would silently become an empty string.
-     *
-     * @param string|int|float|bool|Stringable|null $value The value to render.
+     * @param string|int|float|bool|Stringable|null $value
      */
     function e(string|int|float|bool|Stringable|null $value): string
     {
@@ -156,15 +142,8 @@ if (!function_exists('e')) {
 
 if (!function_exists('format')) {
     /**
-     * Format a value with the Formatter service. Built-in names are listed in Formatter::BUILT_IN_FORMATTERS.
+     * Formats a value with the Formatter service; built-in names are in Formatter::BUILT_IN_FORMATTERS.
      *
-     * Examples assume an en_US Formatter. money() uses the locale's currency unless a default currency is set (localization.currency in the configuration).
-     *   format('money', 19.99)           => "$19.99"
-     *   format('date', new DateTime())   => "Mar 9, 2026"
-     *   format('filesize', 1048576)      => "1.0 MB"
-     *
-     * @param string $type    The formatter name.
-     * @param mixed  ...$args Arguments to pass to the formatter.
      * @throws FormatterException when no Formatter is set, or when $type is
      *         neither a registered custom formatter nor a built-in formatter.
      */
@@ -181,7 +160,7 @@ if (!function_exists('format')) {
 
 if (!function_exists('asset')) {
     /**
-     * Generate a cache-busted asset URL. Without an asset manager, returns $path unchanged.
+     * Generates a cache-busted asset URL; without an asset manager, returns $path unchanged.
      *
      * @param string $path The asset path relative to the public directory.
      */
@@ -197,18 +176,14 @@ if (!function_exists('asset')) {
 
 if (!function_exists('route')) {
     /**
-     * Generate the URL of a named route.
+     * Generates the URL of a named route.
      *
-     * Absolute links (emails): after ApplicationBuilder::build(),
-     * App::setUrlGenerator(new RouteUrlGenerator($router->routes(), 'https://example.com'))
-     * makes every later route() call in the process absolute.
-     *
-     * @param string                              $name       The route name.
      * @param array<string, scalar>               $parameters Path parameters, keyed by placeholder name.
      * @param array<string, scalar|array<scalar>> $query      Query string values.
      * @param string|null                         $fragment   The URL fragment, with or without its leading "#".
      * @throws \LogicException when no URL generator is installed.
-     * @throws \Zephyrus\Routing\Exception\RouteUrlGenerationException for an unknown name, a missing or unexpected parameter, or a value violating its constraint.
+     * @throws \Zephyrus\Routing\Exception\RouteUrlGenerationException for an unknown name, a missing or unexpected
+     *         parameter, or a value violating its constraint.
      */
     function route(string $name, array $parameters = [], array $query = [], ?string $fragment = null): string
     {
@@ -223,7 +198,7 @@ if (!function_exists('route')) {
 
 if (!function_exists('embed')) {
     /**
-     * Inline an asset's file contents (e.g. SVG). Without an asset manager, returns ''.
+     * Returns an asset's file contents (e.g. SVG) as is; without an asset manager, ''.
      *
      * @param string $path The asset path relative to the public directory.
      */

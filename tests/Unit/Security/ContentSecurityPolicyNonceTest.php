@@ -22,15 +22,8 @@ use Zephyrus\Security\ContentSecurityPolicyMiddleware;
 use Zephyrus\Security\SecureHeadersConfig;
 use Zephyrus\Security\SecureHeadersMiddleware;
 
-/**
- * Per-request CSP nonce, opt-in only.
- *
- * Under CSP Level 2 and later a nonce makes browsers ignore 'unsafe-inline' in the
- * same directive, so enabling it by default would break inline scripts that rely on it.
- */
 final class ContentSecurityPolicyNonceTest extends TestCase
 {
-    /** The SHA-256 of the empty string, a real hash source that needs no fixture. */
     private const HASH_SOURCE = "'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='";
 
     protected function tearDown(): void
@@ -55,9 +48,6 @@ final class ContentSecurityPolicyNonceTest extends TestCase
             ->build();
     }
 
-    /**
-     * Without opt-in, the header is unchanged, character for character.
-     */
     public function testDefaultEmitsAByteIdenticalHeaderAndNoNonce(): void
     {
         $expected = "default-src 'self'; script-src 'self'; style-src 'self'";
@@ -95,7 +85,6 @@ final class ContentSecurityPolicyNonceTest extends TestCase
         $header = $response->headers['content-security-policy'];
 
         self::assertMatchesRegularExpression("/script-src 'self' 'nonce-[A-Za-z0-9+\/=]+'/", $header);
-        // Untouched directives stay exactly as configured.
         self::assertStringContainsString("default-src 'self';", $header);
         self::assertStringContainsString("style-src 'self'", $header);
         self::assertSame(1, substr_count($header, 'nonce-'));
@@ -133,10 +122,6 @@ final class ContentSecurityPolicyNonceTest extends TestCase
         self::assertNotSame($first, $second, 'a nonce must never be reused across responses');
     }
 
-    /**
-     * The value read through nonce() must match the header, or the inline block is blocked.
-     * The controller stands in for the template and renders nonce() during $next.
-     */
     public function testNonceReachableFromATemplateMatchesTheHeader(): void
     {
         $response = $this->kernel(
@@ -188,8 +173,6 @@ final class ContentSecurityPolicyNonceTest extends TestCase
 
         $header = $response->headers['content-security-policy'];
 
-        // The framework reports the conflict but never edits the policy: the
-        // consumer's declared directive is emitted as written, plus the nonce.
         self::assertStringContainsString("'unsafe-inline'", $header);
         self::assertStringContainsString('nonce-', $header);
     }
@@ -462,10 +445,6 @@ final class ContentSecurityPolicyNonceTest extends TestCase
         new ContentSecurityPolicyMiddleware("script-src 'self'", nonceDirectives: ['script-src']);
     }
 
-    /**
-     * A header already set is left alone, so the innermost writer wins: register the nonce
-     * policy after SecureHeadersMiddleware to keep the nonce even when csp is set.
-     */
     public function testNoncedPolicySurvivesWhenRegisteredAfterSecureHeaders(): void
     {
         $cspMiddleware = new ContentSecurityPolicyMiddleware($this->policy(), nonceDirectives: ['script-src']);
@@ -613,9 +592,7 @@ final class ContentSecurityPolicyNonceTest extends TestCase
         self::assertSame([], $warnings);
     }
 
-    /**
-     * KernelBuilder refuses this order, so the runtime warning covers stacks it cannot inspect.
-     */
+    /** KernelBuilder refuses this order: the runtime warning covers stacks it cannot inspect. */
     private function handleOutsideBuilder(MiddlewareInterface $outer, MiddlewareInterface $inner): Response
     {
         return (new MiddlewarePipeline([$outer, $inner]))->handle(
@@ -624,10 +601,6 @@ final class ContentSecurityPolicyNonceTest extends TestCase
         );
     }
 
-    /**
-     * Registered before SecureHeadersMiddleware, the nonce policy is dropped on every request.
-     * KernelBuilder refuses this order.
-     */
     public function testBuildRefusesNoncedPolicyRegisteredBeforeSecureHeadersWithACsp(): void
     {
         $this->expectException(ConfigurationException::class);
@@ -719,7 +692,6 @@ final class ContentSecurityPolicyNonceTest extends TestCase
     }
 }
 
-/** Stands in for a template: renders the nonce into the body during $next. */
 final class CspNonceController
 {
     public function ping(): Response

@@ -17,18 +17,6 @@ use Zephyrus\Security\CryptographyException;
 use Zephyrus\Security\HeaderTokenGuard;
 use Zephyrus\Session\SessionCsrfTokenManager;
 
-/**
- * Every parameter that receives a secret must carry #[\SensitiveParameter].
- *
- * Without the attribute PHP records the argument verbatim in the stack trace of
- * any exception thrown below the call, and a debug-mode error renderer prints
- * that trace. Tracy is the concrete case: Debugger::enable() sets
- * zend.exception_ignore_args back to 0 so its bluescreen can render arguments,
- * which undoes the hardened php.ini setting an image may ship.
- *
- * The attribute is pure metadata. It changes what a trace shows and nothing
- * else, so it is safe on every signature listed here.
- */
 final class SensitiveParameterTest extends TestCase
 {
     /**
@@ -92,19 +80,10 @@ final class SensitiveParameterTest extends TestCase
         self::fail(sprintf('%s::%s() has no parameter named $%s.', $class, $method, $parameter));
     }
 
-    /**
-     * The attribute only helps if it survives into the trace PHP actually
-     * builds, so assert on a real thrown exception rather than on reflection.
-     *
-     * zend.exception_ignore_args is forced to 0 for the duration because that
-     * is exactly the state a debug-mode request runs in: Tracy's
-     * Debugger::enable() sets it to 0 so its bluescreen can render arguments.
-     * Leaving the harness default would make this test pass for the wrong
-     * reason on any machine whose php.ini already sets it to 1.
-     */
     public function testEncryptionKeyIsRedactedFromAThrownStackTrace(): void
     {
         $previous = ini_get('zend.exception_ignore_args');
+        // As Tracy's Debugger::enable() does: at 1, the trace would hold no arguments to check.
         ini_set('zend.exception_ignore_args', '0');
 
         $key = 'k3y-Th4t-1s-N0t-32-byt3s-l0ng';
@@ -114,11 +93,8 @@ final class SensitiveParameterTest extends TestCase
             Cryptography::encrypt($plaintext, $key);
             self::fail('Expected the short key to be rejected.');
         } catch (CryptographyException $exception) {
-            // getTrace(), not getTraceAsString(): the string form truncates every
-            // argument to 15 characters, so it hides the leak instead of proving
-            // it. A debug renderer walks the array form, which holds the full
-            // value.
             $arguments = [];
+            // Not getTraceAsString(): it truncates arguments to 15 characters and would hide a leak.
             foreach ($exception->getTrace() as $frame) {
                 foreach ($frame['args'] ?? [] as $argument) {
                     if (is_string($argument)) {

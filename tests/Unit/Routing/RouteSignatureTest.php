@@ -140,10 +140,6 @@ final class RouteSignatureTest extends TestCase
         self::assertTrue($signer->verify($signed));
     }
 
-    /**
-     * A pure query-string URL (no path, no scheme, no host) exercises the
-     * elseif branch in buildBaseUrl (L90-91).
-     */
     public function testSignAndVerifyPureQueryStringUrl(): void
     {
         $signer = new RouteSignature('top-secret');
@@ -269,11 +265,6 @@ final class RouteSignatureTest extends TestCase
         );
     }
 
-    /**
-     * hash_hmac('sha256', $payload, '') is a value anyone can compute, so an
-     * empty secret turns every signed URL into a public one while every
-     * verify() still returns true. Same fail-open class as an empty BLAKE2b key.
-     */
     public function testConstructorRejectsAnEmptySecret(): void
     {
         $this->expectException(RouteSignatureException::class);

@@ -36,7 +36,7 @@ final class FormValidatorTest extends TestCase
             'email' => [Rules::required()],
         ]);
 
-        $bag = $form->validate([]); // no 'email' key
+        $bag = $form->validate([]);
         self::assertTrue($bag->hasErrors());
         self::assertSame(['This field is required.'], $bag->errorsFor('email'));
     }
@@ -52,9 +52,7 @@ final class FormValidatorTest extends TestCase
         self::assertTrue($bag->hasErrors());
         self::assertTrue($bag->hasErrorsFor('email'));
         self::assertTrue($bag->hasErrorsFor('name'));
-        // bad email: required passes, email fails
         self::assertCount(1, $bag->errorsFor('email'));
-        // 'a': required passes, minLength fails
         self::assertCount(1, $bag->errorsFor('name'));
     }
 
@@ -195,8 +193,6 @@ final class FormValidatorTest extends TestCase
         );
     }
 
-    // ---- dot-path nested payload ----
-
     public function testDotPathFieldResolvesNestedValue(): void
     {
         $form = new FormValidator([
@@ -216,7 +212,6 @@ final class FormValidatorTest extends TestCase
             'user.name' => [Rules::required()],
         ]);
 
-        // 'user' key is entirely absent: resolves to null
         $bag = $form->validate([]);
         self::assertTrue($bag->hasErrorsFor('user.name'));
     }
@@ -227,7 +222,6 @@ final class FormValidatorTest extends TestCase
             'user.email' => [Rules::required()],
         ]);
 
-        // parent key exists but leaf 'email' is absent
         $bag = $form->validate(['user' => ['name' => 'Alice']]);
         self::assertTrue($bag->hasErrorsFor('user.email'));
     }
@@ -243,7 +237,7 @@ final class FormValidatorTest extends TestCase
         ])->hasErrors());
 
         $bag = $form->validate([
-            'billing' => ['address' => ['city' => 'A']], // single char: passes required, fails minLength(2)
+            'billing' => ['address' => ['city' => 'A']],
         ]);
         self::assertFalse($bag->hasErrorsFor('billing.address.city') === false);
         self::assertSame(['Must be at least 2 characters.'], $bag->errorsFor('billing.address.city'));
@@ -251,7 +245,6 @@ final class FormValidatorTest extends TestCase
 
     public function testDotPathIntermediateNodeIsScalarReturnsNull(): void
     {
-        // 'user' is a string, not an array: should yield null for user.name
         $form = new FormValidator([
             'user.name' => [Rules::required()],
         ]);
@@ -357,8 +350,6 @@ final class FormValidatorTest extends TestCase
         }
     }
 
-    // ---- optional fields (no required() rule = optional) ----
-
     public function testOptionalFieldAbsentFromPayloadProducesNoError(): void
     {
         $form = new FormValidator([
@@ -366,7 +357,6 @@ final class FormValidatorTest extends TestCase
             'website' => [Rules::url()],
         ]);
 
-        // website omitted entirely → no error (no required rule = optional)
         $bag = $form->validate(['name' => 'Alice']);
         self::assertFalse($bag->hasErrors());
     }
@@ -378,7 +368,6 @@ final class FormValidatorTest extends TestCase
             'website' => [Rules::url()],
         ]);
 
-        // website present as empty string → skipped (optional)
         $bag = $form->validate(['name' => 'Alice', 'website' => '']);
         self::assertFalse($bag->hasErrors());
     }
@@ -412,16 +401,12 @@ final class FormValidatorTest extends TestCase
             ->withField('name', [Rules::required()])
             ->withNested('profile', $profileValidator);
 
-        // bio absent → no error (optional)
         $bag = $form->validate(['name' => 'Alice', 'profile' => []]);
         self::assertFalse($bag->hasErrors());
 
-        // bio too long → error
         $bag = $form->validate(['name' => 'Alice', 'profile' => ['bio' => str_repeat('x', 201)]]);
         self::assertTrue($bag->hasErrorsFor('profile.bio'));
     }
-
-    // ---- tag-based optional detection ----
 
     public function testFieldWithRequiredTagIsAlwaysValidated(): void
     {
@@ -429,7 +414,6 @@ final class FormValidatorTest extends TestCase
             'email' => [Rules::required(), Rules::email()],
         ]);
 
-        // null value → required rule fails
         $bag = $form->validate([]);
         self::assertTrue($bag->hasErrorsFor('email'));
     }
@@ -440,7 +424,6 @@ final class FormValidatorTest extends TestCase
             'email' => [Rules::email()],
         ]);
 
-        // null value → skipped since no required tag
         $bag = $form->validate([]);
         self::assertFalse($bag->hasErrors());
     }
@@ -451,11 +434,9 @@ final class FormValidatorTest extends TestCase
             'email' => [Rules::email()],
         ]);
 
-        // present but invalid → fails
         $bag = $form->validate(['email' => 'not-valid']);
         self::assertTrue($bag->hasErrorsFor('email'));
 
-        // present and valid → passes
         $bag = $form->validate(['email' => 'a@b.com']);
         self::assertFalse($bag->hasErrors());
     }

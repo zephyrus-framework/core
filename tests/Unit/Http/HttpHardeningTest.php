@@ -11,16 +11,8 @@ use Zephyrus\Http\Request;
 use Zephyrus\Http\Response;
 use Zephyrus\Http\SseEvent;
 
-/**
- * Three ways outside input used to reach a wire format unvalidated: a header
- * NAME, an SSE field, and the method-override parameter.
- */
 final class HttpHardeningTest extends TestCase
 {
-    // =====================================================================
-    // Response header names
-    // =====================================================================
-
     /**
      * @return array<string, array{0: string}>
      */
@@ -37,11 +29,6 @@ final class HttpHardeningTest extends TestCase
         ];
     }
 
-    /**
-     * withHeader() validated nothing, so a name taken from a request reached
-     * the SAPI verbatim: a route echoing a path segment into a header name
-     * emitted "content-length: v".
-     */
     #[DataProvider('invalidHeaderNameProvider')]
     public function testWithHeaderRefusesANameOutsideTheTokenCharset(string $name): void
     {
@@ -69,14 +56,8 @@ final class HttpHardeningTest extends TestCase
 
     public function testContentTooLargeHasAReasonPhrase(): void
     {
-        // MaxBodySizeMiddleware answers 413, which had no entry in the phrase
-        // map and would have shipped "HTTP/1.1 413 Unknown Status".
         self::assertSame('Content Too Large', Response::json([], 413)->statusPhrase());
     }
-
-    // =====================================================================
-    // SSE field injection
-    // =====================================================================
 
     /**
      * @return array<string, array{0: ?string, 1: ?string}>
@@ -92,11 +73,6 @@ final class HttpHardeningTest extends TestCase
         ];
     }
 
-    /**
-     * format() split `data` on newlines but interpolated `id` and `event` raw.
-     * In text/event-stream a newline ENDS a field, so either one could forge
-     * whole fields on the wire.
-     */
     #[DataProvider('injectedSseFieldProvider')]
     public function testASseFieldCannotCarryALineTerminator(?string $id, ?string $event): void
     {
@@ -116,22 +92,13 @@ final class HttpHardeningTest extends TestCase
 
     public function testCarriageReturnsInDataBecomeSeparateDataLines(): void
     {
-        // A lone CR terminates a line in event-stream too, so it must not be
-        // emitted inside a data field.
         $event = new SseEvent(data: "a\r\nb\rc");
 
         self::assertSame("data: a\ndata: b\ndata: c\n\n", $event->format());
     }
 
-    // =====================================================================
-    // The method-override parameter
-    // =====================================================================
-
     public function testANonScalarMethodOverrideDoesNotRaiseAWarning(): void
     {
-        // "_method[]=PUT" reached a (string) cast and raised "Array to string
-        // conversion" from inside fromGlobals(), which in the reference
-        // bootstrap runs before the kernel's error handling exists.
         $request = Request::fromGlobals(
             server: [
                 'REQUEST_URI' => '/things',

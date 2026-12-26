@@ -91,7 +91,6 @@ final class RenderConfigTest extends TestCase
 
         $engine = $config->createEngine($basePath);
         self::assertInstanceOf(PhpEngine::class, $engine);
-        // Verify it can actually find templates in the resolved path.
         self::assertTrue($engine->exists('hello'));
     }
 
@@ -145,7 +144,6 @@ final class RenderConfigTest extends TestCase
 
     public function testSnakeCaseKeysAreNormalized(): void
     {
-        // YAML would typically use snake_case
         $config = RenderConfig::fromArray([
             'engine' => 'php',
         ]);

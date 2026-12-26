@@ -21,16 +21,6 @@ class SpecialisedOrderEvent extends BaseOrderEvent implements AuditableEvent
 {
 }
 
-/**
- * Dispatch keyed strictly on $event::class, so a subclass of a framework event
- * ran NONE of the parent's listeners.
- *
- * Subclassing a framework event to carry extra data is the normal thing to do,
- * and doing it silently disabled every listener already watching the parent.
- * An authorisation or audit listener registered on RequestEvent simply stopped
- * running the day somebody introduced ApiRequestEvent extends RequestEvent, and
- * nothing anywhere reported it.
- */
 final class EventDispatcherInheritanceTest extends TestCase
 {
     public function testAParentListenerRunsForASubclassEvent(): void
@@ -90,7 +80,6 @@ final class EventDispatcherInheritanceTest extends TestCase
 
         $dispatcher->dispatch(new SpecialisedOrderEvent());
 
-        // Equal priority: the exact class contributes first.
         self::assertSame(['exact', 'parent'], $seen);
     }
 
@@ -143,16 +132,11 @@ final class EventDispatcherInheritanceTest extends TestCase
         self::assertSame([], $seen);
     }
 
-    // -- introspection -------------------------------------------------------
-
     public function testGetListenersStaysExactSoItMirrorsRemoveListener(): void
     {
         $dispatcher = new EventDispatcher();
         $dispatcher->addListener(BaseOrderEvent::class, static fn(): null => null);
 
-        // A caller enumerating listeners in order to remove them must not be
-        // handed listeners removeListener(SpecialisedOrderEvent::class, ...)
-        // could never remove.
         self::assertCount(0, $dispatcher->getListeners(SpecialisedOrderEvent::class));
         self::assertFalse($dispatcher->hasListeners(SpecialisedOrderEvent::class));
     }
@@ -167,13 +151,6 @@ final class EventDispatcherInheritanceTest extends TestCase
         self::assertCount(1, $dispatcher->applicableListeners(BaseOrderEvent::class));
     }
 
-    // -- per-listener isolation ---------------------------------------------
-
-    /**
-     * The default is unchanged on purpose: a throwing listener propagates, and
-     * a failure stays a failure. What is new is the seam a reporting caller can
-     * pass so one broken reporter no longer cancels the others.
-     */
     public function testAThrowingListenerStillPropagatesByDefault(): void
     {
         $dispatcher = new EventDispatcher();

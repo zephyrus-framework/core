@@ -20,14 +20,7 @@ use Zephyrus\Routing\RouteMatch;
 
 final class RouteDispatcherTest extends TestCase
 {
-    /**
-     * Mirrors what HttpKernel does for a matched route: resolve, enrich the
-     * request with the route parameters, then run the route.
-     *
-     * The enrichment is required rather than cosmetic. HandlerResolver reads
-     * route values off $request->attributes, never off RouteMatch::$parameters,
-     * so a caller that skips it gets a handler with no route arguments.
-     */
+    /** As HttpKernel does: HandlerResolver reads route values from the request attributes, not from RouteMatch. */
     private static function runRoute(RouteDispatcher $dispatcher, Request $request): Response
     {
         $match = $dispatcher->match($request);
@@ -311,8 +304,6 @@ final class RouteDispatcherTest extends TestCase
         $request = Request::fromArray('GET', '/boom');
         $match = $dispatcher->match($request);
 
-        // Converting a throwable into a response is HttpKernel's job, because
-        // it has to happen inside the global middleware pipeline.
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('boom');
 

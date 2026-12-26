@@ -43,7 +43,6 @@ final class UploaderTest extends TestCase
         return $path;
     }
 
-    /** Recursively removes a directory and its contents. */
     private function removeDir(string $dir): void
     {
         if (!is_dir($dir)) {
@@ -70,9 +69,7 @@ final class UploaderTest extends TestCase
     }
 
     /**
-     * The Uploader refuses to move a source PHP did not register as an upload,
-     * and there is deliberately no fallback for that. Tests therefore inject
-     * their own mover instead of the production `move_uploaded_file()` one.
+     * Stands in for move_uploaded_file(), which refuses a source PHP did not register as an upload.
      *
      * @return \Closure(string, string): bool
      */
@@ -124,7 +121,6 @@ final class UploaderTest extends TestCase
 
         $relative = (new Uploader($dest, fileMover: $this->fileMover()))->store($file);
 
-        // 32 hex chars (128-bit) + ".pdf"
         self::assertMatchesRegularExpression('#^[a-f0-9]{32}\.pdf$#', $relative);
         self::assertFileExists($dest . '/' . $relative);
     }
@@ -136,7 +132,6 @@ final class UploaderTest extends TestCase
 
         $relative = (new Uploader($dest, fileMover: $this->fileMover()))->store($file);
 
-        // Exactly 32 hex chars, no dot.
         self::assertMatchesRegularExpression('#^[a-f0-9]{32}$#', $relative);
     }
 
@@ -177,7 +172,6 @@ final class UploaderTest extends TestCase
         $dest = $this->makeTempDir();
         $file = $this->makeValidFile();
 
-        // "/uploads/" should be normalised to "uploads"
         $relative = (new Uploader($dest, fileMover: $this->fileMover()))->store($file, '/uploads/', 'file.txt');
 
         self::assertSame('uploads/file.txt', $relative);
@@ -186,7 +180,7 @@ final class UploaderTest extends TestCase
     public function test_store_creates_missing_destination_directory(): void
     {
         $base = $this->makeTempDir();
-        $dest = $base . '/new-root';  // does not exist yet
+        $dest = $base . '/new-root';
         $file = $this->makeValidFile('x.txt');
 
         $relative = (new Uploader($dest, fileMover: $this->fileMover()))->store($file, null, 'x.txt');
@@ -332,7 +326,6 @@ final class UploaderTest extends TestCase
     {
         $dest = $this->makeTempDir();
         $tmp = $this->makeTempFile("<?php system(\$_GET['c']); ?>\n");
-        // Everything the browser controls says "image": the name, and the type.
         $file = new FileUpload('shell.php', 'image/jpeg', $tmp, 20, UPLOAD_ERR_OK);
 
         try {
@@ -359,7 +352,6 @@ final class UploaderTest extends TestCase
     public function test_store_stores_no_extension_when_the_bytes_are_unidentifiable(): void
     {
         $dest = $this->makeTempDir();
-        // A PHP payload named as HTML, with no allowlist configured at all.
         $file = new FileUpload('page.html', 'text/html', $this->makeTempFile('<?php echo 1; ?>'), 16);
 
         $relative = (new Uploader($dest, fileMover: $this->fileMover()))->store($file);
@@ -422,7 +414,6 @@ final class UploaderTest extends TestCase
     {
         $dest = $this->makeTempDir();
         $tmp = $this->makeTempFile(str_repeat('A', 100000));
-        // The browser declares ten bytes; a hundred thousand are on disk.
         $file = new FileUpload('payload.txt', 'text/plain', $tmp, 10, UPLOAD_ERR_OK);
 
         try {
@@ -561,7 +552,6 @@ final class UploaderTest extends TestCase
             $this->expectException(UploadException::class);
             (new Uploader($dest, fileMover: $this->fileMover()))->storeMany($files);
         } finally {
-            // Only the first file should have been written.
             $stored = glob($dest . '/*');
             self::assertCount(1, $stored ?: []);
         }

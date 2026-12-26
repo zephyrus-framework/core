@@ -13,7 +13,6 @@ use Zephyrus\Security\AllowedHostsMiddleware;
 
 final class AllowedHostsMiddlewareTest extends TestCase
 {
-    /** An exact name, a wildcard and an IPv6 literal, so every entry form is exercised. */
     private const ALLOWLIST = ['example.com', '*.example.com', '2001:db8::1'];
 
     public function testEmptyAllowlistPassesThrough(): void
@@ -69,12 +68,6 @@ final class AllowedHostsMiddlewareTest extends TestCase
         self::assertSame(200, $response->status);
     }
 
-    /**
-     * The middleware judges the URI, not the raw Host header: a trusted
-     * X-Forwarded-Host decides the URI, and every consumer of the request
-     * (links, redirects, cookie domains, baseUrl()) reads the URI too. An allowed
-     * Host header over a URI pointing elsewhere must therefore be refused.
-     */
     public function testAnAllowedHostHeaderCannotAdmitARequestWhoseUriPointsElsewhere(): void
     {
         $called = false;
@@ -94,12 +87,6 @@ final class AllowedHostsMiddlewareTest extends TestCase
         self::assertSame('evil.attacker.test', $request->uri()->host());
     }
 
-    /**
-     * The mirror image: the URI names an allowed host, so the request is served
-     * whatever the raw Host header says. A trusted proxy that rewrites Host to an
-     * internal name is a common topology, and refusing on disagreement would
-     * break it.
-     */
     public function testAnAllowedUriIsServedEvenWhenTheRawHostHeaderDisagrees(): void
     {
         $mw = new AllowedHostsMiddleware(['app.example.com']);
@@ -220,10 +207,6 @@ final class AllowedHostsMiddlewareTest extends TestCase
     }
 
     /**
-     * Raw Host values with the expected verdict. Each one is judged by allows()
-     * directly, and by process() on a request whose URL carries that value, so
-     * the two must agree on every row.
-     *
      * @return iterable<string, array{string, bool}>
      */
     public static function rawHostCases(): iterable
@@ -441,9 +424,6 @@ final class AllowedHostsMiddlewareTest extends TestCase
     }
 
     /**
-     * An origin-form target carries no host of its own. A URL inside its query
-     * must not be read as the request's authority.
-     *
      * @return iterable<string, array{string, list<string>, bool}>
      */
     public static function originFormCases(): iterable

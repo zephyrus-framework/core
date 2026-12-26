@@ -28,10 +28,6 @@ use Zephyrus\Security\AuthGuardMiddleware;
 use Zephyrus\Security\CsrfMiddleware;
 use Zephyrus\Session\SessionMiddleware;
 
-// ---------------------------------------------------------------------------
-// Fixture controllers used only in this test file
-// ---------------------------------------------------------------------------
-
 class EmptyController
 {
     public function noAttribute(): void {}
@@ -170,7 +166,6 @@ final class ContentFilterTestMiddleware implements MiddlewareInterface
     }
 }
 
-// Root attribute fixtures
 #[RootAttribute('/admin')]
 class RootedController
 {
@@ -565,8 +560,6 @@ final class RouteAttributeReaderTest extends TestCase
         $nonExistent = 'DoesNotExist\\Controller';
         $this->reader->read($nonExistent);
     }
-
-    // Root attribute tests ---------------------------------------------------
 
     public function testRootPrefixPrependedToAllRoutes(): void
     {

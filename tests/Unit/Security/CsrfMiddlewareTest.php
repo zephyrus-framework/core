@@ -17,7 +17,6 @@ final class CsrfMiddlewareTest extends TestCase
 {
     private const VALID_TOKEN = 'valid-csrf-token-abc123';
 
-    // Minimal in-memory token manager for unit tests.
     private function makeManager(string $token = self::VALID_TOKEN): CsrfTokenManagerInterface
     {
         return new class($token) implements CsrfTokenManagerInterface {
@@ -197,10 +196,9 @@ final class CsrfMiddlewareTest extends TestCase
         $request = new Request(
             'POST',
             'https://example.com/submit',
-            body: ['_csrf_token' => self::VALID_TOKEN],  // body: valid
-            headers:    ['x-csrf-token' => 'bad-header'],       // header: bad
+            body: ['_csrf_token' => self::VALID_TOKEN],
+            headers:    ['x-csrf-token' => 'bad-header'],
         );
-        // The body token wins over the header.
         $response = $mw->process($request, fn (Request $r): Response => Response::text('ok'));
 
         self::assertSame(200, $response->status);
@@ -267,7 +265,6 @@ final class CsrfMiddlewareTest extends TestCase
     {
         $config  = new CsrfConfig(excludedPathPatterns: ['#^/webhooks/#']);
         $mw      = new CsrfMiddleware($this->makeManager(), $config);
-        // No token, but the path is excluded: the inner handler must run.
         $request = new Request('POST', 'https://example.com/webhooks/stripe');
         $inner   = Response::text('webhook-received');
 
@@ -291,7 +288,6 @@ final class CsrfMiddlewareTest extends TestCase
     {
         $config  = new CsrfConfig(excludedPathPatterns: ['#^/webhooks/#']);
         $mw      = new CsrfMiddleware($this->makeManager(), $config);
-        // The path does not match the exclusion, so a missing token gets 403.
         $request = new Request('POST', 'https://example.com/submit');
 
         $response = $mw->process($request, fn (Request $r): Response => Response::text('never'));
@@ -307,12 +303,10 @@ final class CsrfMiddlewareTest extends TestCase
         ]);
         $mw = new CsrfMiddleware($this->makeManager(), $config);
 
-        // Matches second pattern.
         $request  = new Request('POST', 'https://example.com/webhooks/github');
         $response = $mw->process($request, fn (Request $r): Response => Response::text('ok'));
         self::assertSame(200, $response->status);
 
-        // Matches first pattern.
         $request  = new Request('POST', 'https://example.com/health');
         $response = $mw->process($request, fn (Request $r): Response => Response::text('ok'));
         self::assertSame(200, $response->status);
@@ -320,7 +314,6 @@ final class CsrfMiddlewareTest extends TestCase
 
     public function testExclusionPatternsDoNotAffectSafeMethodsAlreadyAllowed(): void
     {
-        // GET is already safe, so an exclusion must not change the outcome.
         $config  = new CsrfConfig(excludedPathPatterns: ['#^/webhooks/#']);
         $mw      = new CsrfMiddleware($this->makeManager(), $config);
         $request = new Request('GET', 'https://example.com/webhooks/stripe');
@@ -486,9 +479,6 @@ final class CsrfMiddlewareTest extends TestCase
         }
     }
 
-    /**
-     * An unanchored pattern exempts every path that contains it.
-     */
     public function testAnUnanchoredExclusionPatternIsRefused(): void
     {
         $this->expectException(\InvalidArgumentException::class);
@@ -497,9 +487,6 @@ final class CsrfMiddlewareTest extends TestCase
         new CsrfConfig(excludedPathPatterns: ['#/webhooks/#']);
     }
 
-    /**
-     * An anchored pattern that stops mid-segment still exempts sibling routes sharing the prefix.
-     */
     public function testAnExclusionPatternThatStopsMidSegmentIsRefused(): void
     {
         $this->expectException(\InvalidArgumentException::class);
@@ -521,9 +508,6 @@ final class CsrfMiddlewareTest extends TestCase
         self::assertCount(5, $config->excludedPathPatterns);
     }
 
-    /**
-     * Validated by the constructor too, since named-argument construction bypasses fromArray().
-     */
     public function testFromArrayAppliesTheSameRule(): void
     {
         $this->expectException(\InvalidArgumentException::class);
@@ -561,7 +545,6 @@ final class CsrfMiddlewareTest extends TestCase
 
     public function testMiddlewareWithDefaultConfigConstructor(): void
     {
-        // Without a CsrfConfig, the defaults apply and a token-less POST gets 403.
         $mw      = new CsrfMiddleware($this->makeManager());
         $request = new Request('POST', 'https://example.com/submit');
         $response = $mw->process($request, fn (Request $r): Response => Response::text('never'));

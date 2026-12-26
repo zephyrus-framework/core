@@ -17,10 +17,6 @@ final class LocalizationExceptionTest extends TestCase
         self::assertInstanceOf(ZephyrusRuntimeException::class, $e);
     }
 
-    /**
-     * The file name is kept in the message, but the absolute path moves to path(): boot-time messages
-     * reach logs and error pages.
-     */
     public function testUnreadableFileKeepsTheServerPathOutOfTheMessage(): void
     {
         $e = LocalizationException::unreadableFile('/srv/app/locale/en/messages.json');
@@ -31,9 +27,6 @@ final class LocalizationExceptionTest extends TestCase
         self::assertSame('/srv/app/locale/en/messages.json', $e->path());
     }
 
-    /**
-     * The JsonException message is kept: it names the syntax error, never a path.
-     */
     public function testInvalidJsonKeepsTheServerPathOutOfTheMessage(): void
     {
         $previous = new \JsonException('Syntax error');
@@ -67,10 +60,6 @@ final class LocalizationExceptionTest extends TestCase
         self::assertSame('/srv/app/locale/en/messages.json', $e->path());
     }
 
-    /**
-     * The message carries the last two path segments: the locale tag tells catalogs apart, and a
-     * directory name is not a server path.
-     */
     public function testALocaleFileIsNamedByItsCatalogRelativePathNotJustItsBasename(): void
     {
         $fr = LocalizationException::invalidFormat('/srv/app/locale/fr/legal.json');
@@ -82,9 +71,6 @@ final class LocalizationExceptionTest extends TestCase
         self::assertStringNotContainsString('/srv/app/locale/', $fr->getMessage());
     }
 
-    /**
-     * A path with no parent segment to show must not grow a stray separator.
-     */
     public function testALocaleFileWithNoParentSegmentIsNamedByItselfAlone(): void
     {
         self::assertStringContainsString(
@@ -107,9 +93,6 @@ final class LocalizationExceptionTest extends TestCase
         );
     }
 
-    /**
-     * unreadableDirectory() receives a basename, so there is no path to expose.
-     */
     public function testUnreadableDirectoryReportsNoPathBecauseItNeverReceivesOne(): void
     {
         $e = LocalizationException::unreadableDirectory('locale');

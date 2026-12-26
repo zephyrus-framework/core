@@ -139,12 +139,6 @@ final class ContentSecurityPolicyTest extends TestCase
         $ignored = ContentSecurityPolicy::create()->withDirective('default-src', ["'self'; report-uri /csp"]);
     }
 
-    /**
-     * A single value is a single source expression. A space inside one lets a
-     * caller smuggle a second source expression into a directive it was only
-     * meant to add a host to, which is how "add this tenant's CDN" becomes
-     * "and allow 'unsafe-inline'".
-     */
     public function testAppendValueRejectsASpaceSmugglingASecondSourceExpression(): void
     {
         $this->expectException(InvalidArgumentException::class);
@@ -171,11 +165,6 @@ final class ContentSecurityPolicyTest extends TestCase
         self::assertSame("script-src 'self' 'nonce-abc123=='", $policy->toHeaderValue());
     }
 
-    /**
-     * The string path split on whitespace BEFORE the separator guard ran, so
-     * the guard never saw a CRLF: it had already been consumed as a delimiter.
-     * The same input therefore threw as an array and was accepted as a string.
-     */
     public function testCrlfIsRejectedOnTheStringPathJustAsItIsOnTheArrayPath(): void
     {
         $this->expectException(InvalidArgumentException::class);

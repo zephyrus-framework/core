@@ -76,7 +76,6 @@ final class AssetTest extends TestCase
         $asset1 = new Asset($this->publicDir);
         $url1 = $asset1->url('/css/app.css');
 
-        // Change the file content.
         file_put_contents($this->publicDir . '/css/app.css', 'body { color: blue; }');
 
         // New Asset instance (fresh cache).
@@ -147,17 +146,12 @@ final class AssetTest extends TestCase
     {
         $asset = new Asset($this->publicDir);
 
-        // With and without leading slash should both work.
         $url1 = $asset->url('/css/app.css');
         $url2 = $asset->url('css/app.css');
 
         self::assertStringContainsString('?v=', $url1);
         self::assertStringContainsString('?v=', $url2);
     }
-
-    // ------------------------------------------------------------------
-    // Path containment: embed() returns raw bytes to every template
-    // ------------------------------------------------------------------
 
     public function testEmbedRefusesToTraverseOutOfThePublicDirectory(): void
     {

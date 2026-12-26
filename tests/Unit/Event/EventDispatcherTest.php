@@ -9,9 +9,6 @@ use Zephyrus\Event\Event;
 use Zephyrus\Event\EventDispatcher;
 use Zephyrus\Event\EventSubscriberInterface;
 
-/**
- * Concrete event stubs used across tests.
- */
 final class OrderPlacedEvent extends Event
 {
     public function __construct(public readonly int $orderId) {}
@@ -22,9 +19,6 @@ final class UserRegisteredEvent extends Event
     public function __construct(public readonly string $email) {}
 }
 
-/**
- * Subscriber stub: two listeners, one with explicit priority.
- */
 final class TestSubscriber implements EventSubscriberInterface
 {
     /** @var list<string> */
@@ -51,10 +45,6 @@ final class TestSubscriber implements EventSubscriberInterface
 
 final class EventDispatcherTest extends TestCase
 {
-    // -------------------------------------------------------------------------
-    // addListener / dispatch basics
-    // -------------------------------------------------------------------------
-
     public function testDispatchWithNoListenersReturnsEvent(): void
     {
         $dispatcher = new EventDispatcher();
@@ -105,10 +95,6 @@ final class EventDispatcherTest extends TestCase
         self::assertSame(['A', 'B', 'C'], $log);
     }
 
-    // -------------------------------------------------------------------------
-    // Priority ordering
-    // -------------------------------------------------------------------------
-
     public function testHigherPriorityListenerRunsFirst(): void
     {
         $dispatcher = new EventDispatcher();
@@ -136,10 +122,6 @@ final class EventDispatcherTest extends TestCase
 
         self::assertSame([1, 2, 3], $log);
     }
-
-    // -------------------------------------------------------------------------
-    // Propagation stopping
-    // -------------------------------------------------------------------------
 
     public function testStopPropagationHaltsRemainingListeners(): void
     {
@@ -180,10 +162,6 @@ final class EventDispatcherTest extends TestCase
         self::assertFalse($invoked);
     }
 
-    // -------------------------------------------------------------------------
-    // removeListener
-    // -------------------------------------------------------------------------
-
     public function testRemoveListenerPreventsInvocation(): void
     {
         $dispatcher = new EventDispatcher();
@@ -201,7 +179,6 @@ final class EventDispatcherTest extends TestCase
     public function testRemoveListenerIsNoOpWhenNotRegistered(): void
     {
         $dispatcher = new EventDispatcher();
-        // Should not throw
         $dispatcher->removeListener(OrderPlacedEvent::class, fn() => null);
         self::assertFalse($dispatcher->hasListeners(OrderPlacedEvent::class));
     }
@@ -234,10 +211,6 @@ final class EventDispatcherTest extends TestCase
 
         self::assertSame(['B'], $log);
     }
-
-    // -------------------------------------------------------------------------
-    // hasListeners / getListeners
-    // -------------------------------------------------------------------------
 
     public function testHasListenersReturnsFalseWhenNoneRegistered(): void
     {
@@ -283,13 +256,8 @@ final class EventDispatcherTest extends TestCase
 
         $dispatcher->getListeners(OrderPlacedEvent::class);
 
-        // Dispatching still works after getListeners call
         self::assertTrue($dispatcher->hasListeners(OrderPlacedEvent::class));
     }
-
-    // -------------------------------------------------------------------------
-    // EventSubscriberInterface: addSubscriber / removeSubscriber
-    // -------------------------------------------------------------------------
 
     public function testAddSubscriberRegistersAllListeners(): void
     {
@@ -322,14 +290,12 @@ final class EventDispatcherTest extends TestCase
 
         $dispatcher->addSubscriber($subscriber);
 
-        // Register a lower-priority competing listener: subscriber's priority-10 listener should run first
         $dispatcher->addListener(UserRegisteredEvent::class, function () use (&$log): void {
             $log[] = 'standalone';
         }, priority: 1);
 
         $dispatcher->dispatch(new UserRegisteredEvent('carol@example.com'));
 
-        // subscriber (priority 10) should be invoked first
         self::assertSame(['user:carol@example.com'], $subscriber->log);
         self::assertSame(['standalone'], $log);
     }
@@ -359,10 +325,6 @@ final class EventDispatcherTest extends TestCase
         self::assertSame([], $subscriber->log);
     }
 
-    // -------------------------------------------------------------------------
-    // Isolation: different event classes do not cross-contaminate
-    // -------------------------------------------------------------------------
-
     public function testListenersForDifferentEventsAreisolated(): void
     {
         $dispatcher  = new EventDispatcher();
@@ -377,10 +339,6 @@ final class EventDispatcherTest extends TestCase
         self::assertSame(['order'], $orderLog);
         self::assertSame([], $userLog);
     }
-
-    // -------------------------------------------------------------------------
-    // Default priority and autoloading
-    // -------------------------------------------------------------------------
 
     public function testAListenerWithoutPriorityRunsBetweenPositiveAndNegativePriorities(): void
     {

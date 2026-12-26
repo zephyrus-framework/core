@@ -14,10 +14,6 @@ use Zephyrus\Validation\FormValidator;
 use Zephyrus\Validation\Rules;
 use Zephyrus\Validation\ValidationException;
 
-// ---------------------------------------------------------------------------
-// Fixture: minimal concrete subclass
-// ---------------------------------------------------------------------------
-
 final class SampleController extends Controller
 {
     public function index(): Response
@@ -58,11 +54,6 @@ final class SampleController extends Controller
 
 // ---------------------------------------------------------------------------
 
-// ---------------------------------------------------------------------------
-// Lifecycle fixtures
-// ---------------------------------------------------------------------------
-
-/** Override before() to guard access */
 final class GuardedController extends Controller
 {
     public bool $handlerCalled = false;
@@ -84,7 +75,6 @@ final class GuardedController extends Controller
     }
 }
 
-/** Override after() to add a response header */
 final class HeaderDecoratingController extends Controller
 {
     public function after(Request $request, Response $response): Response
@@ -98,7 +88,6 @@ final class HeaderDecoratingController extends Controller
     }
 }
 
-/** Exposes validate() via public proxy for testing */
 final class ValidatingController extends Controller
 {
     public function runValidate(FormValidator $form, array $data): ErrorBag
@@ -107,7 +96,6 @@ final class ValidatingController extends Controller
     }
 }
 
-/** Override both hooks */
 final class BothHooksController extends Controller
 {
     public function before(Request $request): ?Response
@@ -214,8 +202,6 @@ final class ControllerTest extends TestCase
         self::assertTrue($reflection->isAbstract());
     }
 
-    // -- ControllerLifecycleInterface -----------------------------------------
-
     public function testControllerImplementsLifecycleInterface(): void
     {
         self::assertInstanceOf(ControllerLifecycleInterface::class, $this->controller);
@@ -274,7 +260,6 @@ final class ControllerTest extends TestCase
     {
         $controller = new BothHooksController();
 
-        // before() passes → after() adds header.
         $request = Request::fromArray('GET', '/act');
         self::assertNull($controller->before($request));
 
@@ -296,8 +281,6 @@ final class ControllerTest extends TestCase
         self::assertSame(403, $early->status);
         self::assertSame('blocked', $early->body);
     }
-
-    // ---- validate() helper --------------------------------------------------
 
     public function testValidateHelperReturnsEmptyBagOnSuccess(): void
     {

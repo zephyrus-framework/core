@@ -10,10 +10,6 @@ use Zephyrus\Routing\Attribute\RequiresEnv as RequiresEnvAttribute;
 use Zephyrus\Routing\Attribute\Root as RootAttribute;
 use Zephyrus\Routing\RouteAttributeReader;
 
-// ---------------------------------------------------------------------------
-// Fixture controllers
-// ---------------------------------------------------------------------------
-
 #[RequiresEnvAttribute('APP_MODE', 'WEB')]
 class WebOnlyController
 {

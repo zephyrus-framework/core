@@ -11,17 +11,6 @@ use Zephyrus\Mailer\MailerConfig;
 use Zephyrus\Mailer\MailerException;
 use Zephyrus\Mailer\MailerFailure;
 
-/**
- * attach() had no guard at all and a docblock that implied one: it said
- * "Absolute path to the file" and enforced nothing. A caller that passed
- * unvalidated input therefore attached any file the process could read.
- *
- * A library cannot tell a wanted path from an attacker's, so the fix is two
- * parts: refuse what could never be a legitimate local attachment, and give the
- * caller a way to state the boundary it actually has ($allowedRoot).
- *
- * Nothing here sends anything: every case builds the message and stops.
- */
 final class MailerAttachmentGuardTest extends TestCase
 {
     private MailerConfig $config;

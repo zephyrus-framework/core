@@ -287,10 +287,6 @@ final class RouteCollectionTest extends TestCase
         self::assertNull($collection->findByName('nonexistent'));
     }
 
-    /**
-     * Segment-count mismatch between route and path triggers the early null
-     * return in extractParameters (L105).
-     */
     public function testMatchSkipsRouteWhenSegmentCountsDiffer(): void
     {
         $collection = new RouteCollection();
@@ -302,7 +298,6 @@ final class RouteCollectionTest extends TestCase
         $collection->match('GET', '/users/extra');
     }
 
-    /** Root path '/' produces an empty segments array (L143). */
     public function testMatchRootPathReturnsEmptyParameters(): void
     {
         $collection = new RouteCollection();
@@ -880,10 +875,6 @@ final class RouteCollectionTest extends TestCase
         ], $collection->summary());
     }
 
-    // -----------------------------------------------------------------------
-    // Trailing-slash tolerance tests
-    // -----------------------------------------------------------------------
-
     public function testDefaultIsTrailingSlashTolerant(): void
     {
         $collection = new RouteCollection();
@@ -900,7 +891,7 @@ final class RouteCollectionTest extends TestCase
 
     public function testTolerantModeMatchesStaticRouteWithTrailingSlash(): void
     {
-        $collection = new RouteCollection(); // tolerant=true by default
+        $collection = new RouteCollection();
         $collection->add(Route::define('GET', '/users', 'UserController@index'));
 
         $match = $collection->match('GET', '/users/');
@@ -911,7 +902,7 @@ final class RouteCollectionTest extends TestCase
 
     public function testTolerantModeMatchesParameterizedRouteWithTrailingSlash(): void
     {
-        $collection = new RouteCollection(); // tolerant=true by default
+        $collection = new RouteCollection();
         $collection->add(Route::define('GET', '/users/{id}', 'UserController@show'));
 
         $match = $collection->match('GET', '/users/42/');

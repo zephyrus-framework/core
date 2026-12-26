@@ -11,10 +11,6 @@ use Zephyrus\Upload\UploadException;
 
 final class FileUploadTest extends TestCase
 {
-    // ------------------------------------------------------------------
-    // Constructor properties
-    // ------------------------------------------------------------------
-
     public function test_constructor_exposes_all_properties(): void
     {
         $file = new FileUpload('photo.JPG', 'image/jpeg', '/tmp/php123', 4096, UPLOAD_ERR_OK);
@@ -32,10 +28,6 @@ final class FileUploadTest extends TestCase
 
         self::assertSame(UPLOAD_ERR_OK, $file->errorCode);
     }
-
-    // ------------------------------------------------------------------
-    // fromPhpArray
-    // ------------------------------------------------------------------
 
     public function test_from_php_array_builds_complete_value_object(): void
     {
@@ -199,10 +191,6 @@ final class FileUploadTest extends TestCase
         self::assertSame(['b.txt', 'a.txt'], array_map(static fn (FileUpload $f): string => $f->originalName, $files));
     }
 
-    // ------------------------------------------------------------------
-    // extension()
-    // ------------------------------------------------------------------
-
     public function test_extension_lowercases_the_extension(): void
     {
         $file = new FileUpload('Photo.JPG', 'image/jpeg', '/tmp/x', 0);
@@ -239,16 +227,10 @@ final class FileUploadTest extends TestCase
         self::assertSame('', $file->extension());
     }
 
-    // ------------------------------------------------------------------
-    // extensions()
-    // ------------------------------------------------------------------
-
     public function test_extensions_returns_every_dotted_segment(): void
     {
         $file = new FileUpload('avatar.php.jpg', 'image/jpeg', '/tmp/x', 0);
 
-        // extension() sees only "jpg", which is exactly how a double extension
-        // walks past an allowlist that checks the last segment alone.
         self::assertSame('jpg', $file->extension());
         self::assertSame(['php', 'jpg'], $file->extensions());
     }
@@ -295,10 +277,6 @@ final class FileUploadTest extends TestCase
         self::assertSame(['php'], $file->extensions());
     }
 
-    // ------------------------------------------------------------------
-    // isValid()
-    // ------------------------------------------------------------------
-
     public function test_is_valid_returns_true_when_error_is_ok(): void
     {
         $file = new FileUpload('x.bin', '', '/tmp/x', 0, UPLOAD_ERR_OK);
@@ -313,15 +291,10 @@ final class FileUploadTest extends TestCase
         self::assertFalse($file->isValid());
     }
 
-    // ------------------------------------------------------------------
-    // assertValid()
-    // ------------------------------------------------------------------
-
     public function test_assert_valid_does_not_throw_for_upload_err_ok(): void
     {
         $file = new FileUpload('x.bin', '', '/tmp/x', 0, UPLOAD_ERR_OK);
 
-        // Must not throw.
         $file->assertValid();
         $this->addToAssertionCount(1);
     }

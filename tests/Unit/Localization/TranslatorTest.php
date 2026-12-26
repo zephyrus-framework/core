@@ -105,10 +105,6 @@ final class TranslatorTest extends TestCase
         $translator->trans('messages.pipe_unknown', ['name' => 'alice']);
     }
 
-    // -----------------------------------------------------------------
-    // number pipe
-    // -----------------------------------------------------------------
-
     public function testNumberPipeWithThousandsSeparator(): void
     {
         $translator = $this->buildTranslator();
@@ -135,10 +131,6 @@ final class TranslatorTest extends TestCase
 
         self::assertSame('n/a', $translator->trans('{v|number:2}', ['v' => 'n/a']));
     }
-
-    // -----------------------------------------------------------------
-    // truncate pipe
-    // -----------------------------------------------------------------
 
     public function testTruncatePipeShorterThanLimit(): void
     {
@@ -174,10 +166,6 @@ final class TranslatorTest extends TestCase
 
         self::assertSame('HELLO…', $translator->trans('messages.pipe_chained_truncate_upper', ['title' => 'Hello World']));
     }
-
-    // -----------------------------------------------------------------
-    // plural pipe
-    // -----------------------------------------------------------------
 
     public function testPluralPipeUsesSingularOnlyForOneInUnknownLocale(): void
     {
@@ -265,10 +253,6 @@ final class TranslatorTest extends TestCase
         self::assertSame('3 ducks', $translator->trans('messages.pipe_plural_auto', ['count' => 3]));
     }
 
-    // -----------------------------------------------------------------
-    // default pipe
-    // -----------------------------------------------------------------
-
     public function testDefaultPipeEmptyStringUseFallback(): void
     {
         $translator = $this->buildTranslator();
@@ -283,10 +267,6 @@ final class TranslatorTest extends TestCase
         self::assertSame('Hello, Alice!', $translator->trans('messages.pipe_default', ['name' => 'Alice']));
     }
 
-    // -----------------------------------------------------------------
-    // ltrim / rtrim pipes
-    // -----------------------------------------------------------------
-
     public function testLtrimPipe(): void
     {
         $translator = $this->buildTranslator();
@@ -300,10 +280,6 @@ final class TranslatorTest extends TestCase
 
         self::assertSame('   hello', $translator->trans('{v|rtrim}', ['v' => '   hello   ']));
     }
-
-    // -----------------------------------------------------------------
-    // resolveLocaleChain: regional default locale
-    // -----------------------------------------------------------------
 
     public function testLocaleChainWithRegionalDefaultLocaleFallsThroughToRegionalDefault(): void
     {
@@ -342,7 +318,6 @@ final class TranslatorTest extends TestCase
 
     public function testLocaleChainWithRegionalDefaultLocaleDeduplicatesBaseLanguage(): void
     {
-        // 'fr' is already in the chain, so the base language is not appended twice.
         $loader = new class implements \Zephyrus\Localization\LocaleLoaderInterface {
             public function load(string $locale): array
             {
@@ -359,10 +334,6 @@ final class TranslatorTest extends TestCase
         self::assertSame('Bonjour', $translator->trans('greeting', locale: 'fr'));
     }
 
-    // -----------------------------------------------------------------
-    // applyTruncate: zero-length guard
-    // -----------------------------------------------------------------
-
     public function testTruncatePipeZeroLengthReturnsUnchanged(): void
     {
         $translator = $this->buildTranslator();
@@ -370,21 +341,12 @@ final class TranslatorTest extends TestCase
         self::assertSame('hello', $translator->trans('{v|truncate:0}', ['v' => 'hello']));
     }
 
-    // -----------------------------------------------------------------
-    // applyPipes: empty segment guard (trailing pipe)
-    // -----------------------------------------------------------------
-
     public function testEmptyPipeSegmentFromTrailingPipeIsIgnored(): void
     {
         $translator = $this->buildTranslator();
 
-        // A trailing '|' yields an empty segment, which must be skipped.
         self::assertSame('HELLO', $translator->trans('{v|upper|}', ['v' => 'hello']));
     }
-
-    // -----------------------------------------------------------------
-    // applyPipes: Formatter bridge (custom formatters)
-    // -----------------------------------------------------------------
 
     public function testUnknownPipeDelegatesToFormatterBuiltInMethod(): void
     {
@@ -754,10 +716,6 @@ final class TranslatorTest extends TestCase
             App::reset();
         }
     }
-
-    // -----------------------------------------------------------------
-    // Locale chain, catalog values, pipe parsing
-    // -----------------------------------------------------------------
 
     public function testARegionalDefaultLocaleFallsBackToItsBaseLanguageForAnUnrelatedRequest(): void
     {

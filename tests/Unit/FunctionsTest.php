@@ -31,8 +31,6 @@ final class FunctionsTest extends TestCase
         App::reset();
     }
 
-    // ─── env() ────────────────────────────────────────────────────────
-
     public function testEnvReturnsValueFromEnvSuperglobal(): void
     {
         $_ENV['ZEPHYRUS_TEST_VAR'] = 'hello';
@@ -116,8 +114,6 @@ final class FunctionsTest extends TestCase
         }
     }
 
-    // ─── config() ─────────────────────────────────────────────────────
-
     public function testConfigReturnsDefaultWhenNoConfigurationSet(): void
     {
         self::assertNull(config('application'));
@@ -168,7 +164,6 @@ final class FunctionsTest extends TestCase
         $config = Configuration::fromArray([]);
         App::setConfiguration($config);
 
-        // database is nullable and defaults to null when not configured.
         self::assertNull(config('database'));
     }
 
@@ -218,8 +213,6 @@ final class FunctionsTest extends TestCase
         self::assertSame('fr', config('localization', 'locale'));
     }
 
-    // ─── session() ────────────────────────────────────────────────────
-
     public function testSessionReturnsDefaultWhenNoSessionSet(): void
     {
         self::assertNull(session('key'));
@@ -259,8 +252,6 @@ final class FunctionsTest extends TestCase
 
         session(['key' => 'value']);
     }
-
-    // ─── localize() / i18n() ──────────────────────────────────────────
 
     public function testLocalizeReturnsKeyWhenNoTranslatorSet(): void
     {
@@ -320,8 +311,6 @@ final class FunctionsTest extends TestCase
         self::assertSame('Bonjour', localize('hello', [], 'fr'));
     }
 
-    // ─── format() ─────────────────────────────────────────────────────
-
     public function testFormatThrowsWhenNoFormatterSetInsteadOfEchoingTheValue(): void
     {
         $this->expectException(FormatterException::class);
@@ -376,8 +365,6 @@ final class FunctionsTest extends TestCase
         $this->expectExceptionMessage('money, decimal, percent');
         format('nonexistent');
     }
-
-    // ─── route() ──────────────────────────────────────────────────────
 
     private function useRoutes(): void
     {
@@ -444,8 +431,6 @@ final class FunctionsTest extends TestCase
         route('home');
     }
 
-    // ─── asset() ──────────────────────────────────────────────────────
-
     public function testAssetReturnsPathWhenNoAssetManagerSet(): void
     {
         self::assertSame('/css/app.css', asset('/css/app.css'));
@@ -467,8 +452,6 @@ final class FunctionsTest extends TestCase
         }
     }
 
-    // ─── embed() ──────────────────────────────────────────────────────
-
     public function testEmbedReturnsEmptyStringWhenNoAssetManagerSet(): void
     {
         self::assertSame('', embed('/icon.svg'));
@@ -488,8 +471,6 @@ final class FunctionsTest extends TestCase
             rmdir($tempDir);
         }
     }
-
-    // ─── nonce() ──────────────────────────────────────────────────────
 
     public function testNonceReturnsBase64String(): void
     {

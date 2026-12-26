@@ -18,10 +18,6 @@ use Zephyrus\Routing\RouteCollection;
 use Zephyrus\Routing\RouteDispatcher;
 use Zephyrus\Routing\RouteMatch;
 
-/**
- * Guards of the route matcher: constraints, malformed segments, placeholder
- * names, integer overflow and the cache file mode.
- */
 final class RouteMatchingHardeningTest extends TestCase
 {
     /**
@@ -37,9 +33,6 @@ final class RouteMatchingHardeningTest extends TestCase
         ];
     }
 
-    /**
-     * Without the D modifier, "$" also matches before a final newline.
-     */
     #[DataProvider('trailingNewlineProvider')]
     public function testAConstraintDoesNotAcceptATrailingNewline(string $pattern, string $path): void
     {
@@ -72,10 +65,6 @@ final class RouteMatchingHardeningTest extends TestCase
         ];
     }
 
-    /**
-     * Invalid UTF-8 and NUL must never reach a handler argument: binding invalid
-     * UTF-8 through pdo_pgsql with emulated prepares crashes the worker.
-     */
     #[DataProvider('malformedSegmentProvider')]
     public function testAMalformedSegmentNeverReachesAHandlerArgument(string $path): void
     {
@@ -106,9 +95,6 @@ final class RouteMatchingHardeningTest extends TestCase
         ];
     }
 
-    /**
-     * Raw (not percent-encoded) malformed bytes are refused before any route is consulted.
-     */
     #[DataProvider('rawMalformedTargetProvider')]
     public function testARawMalformedTargetIsRefusedBeforeMatching(string $path): void
     {
@@ -290,9 +276,6 @@ final class RouteMatchingHardeningTest extends TestCase
         ];
     }
 
-    /**
-     * Refused at registration. A numeric name such as "{0}" would be renumbered by array_merge() and lost.
-     */
     #[DataProvider('invalidPlaceholderProvider')]
     public function testAnInvalidPlaceholderNameIsRefusedAtRegistration(string $path): void
     {
@@ -401,9 +384,6 @@ final class RouteMatchingHardeningTest extends TestCase
         ];
     }
 
-    /**
-     * Saturating would map distinct URLs onto one argument, so unrepresentable integers throw.
-     */
     #[DataProvider('unrepresentableIntegerProvider')]
     public function testAnUnrepresentableIntegerIsRefusedInsteadOfSaturating(string $value): void
     {

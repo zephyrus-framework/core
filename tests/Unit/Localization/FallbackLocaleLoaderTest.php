@@ -11,10 +11,6 @@ use Zephyrus\Localization\Translator;
 
 final class FallbackLocaleLoaderTest extends TestCase
 {
-    // -----------------------------------------------------------------------
-    // Factory helpers
-    // -----------------------------------------------------------------------
-
     private function catalogLoader(array $catalogs): LocaleLoaderInterface
     {
         return new class ($catalogs) implements LocaleLoaderInterface {
@@ -26,10 +22,6 @@ final class FallbackLocaleLoaderTest extends TestCase
             }
         };
     }
-
-    // -----------------------------------------------------------------------
-    // Empty-loader edge cases
-    // -----------------------------------------------------------------------
 
     public function testNoLoadersReturnsEmptyCatalog(): void
     {
@@ -47,10 +39,6 @@ final class FallbackLocaleLoaderTest extends TestCase
         self::assertSame(['hello' => 'Hello'], $loader->load('en'));
     }
 
-    // -----------------------------------------------------------------------
-    // Merge semantics (last-wins)
-    // -----------------------------------------------------------------------
-
     public function testTwoLoadersAreMerged(): void
     {
         $loader = new FallbackLocaleLoader([
@@ -60,7 +48,6 @@ final class FallbackLocaleLoaderTest extends TestCase
 
         $catalog = $loader->load('en');
 
-        // 'a' comes from base; 'b' overridden by second loader; 'c' added by second
         self::assertSame('base-a', $catalog['a']);
         self::assertSame('override-b', $catalog['b']);
         self::assertSame('override-c', $catalog['c']);
@@ -81,15 +68,11 @@ final class FallbackLocaleLoaderTest extends TestCase
     {
         $loader = new FallbackLocaleLoader([
             $this->catalogLoader(['en' => ['hello' => 'Hello']]),
-            $this->catalogLoader([]),           // returns [] for any locale
+            $this->catalogLoader([]),
         ]);
 
         self::assertSame('Hello', $loader->load('en')['hello']);
     }
-
-    // -----------------------------------------------------------------------
-    // Per-locale isolation
-    // -----------------------------------------------------------------------
 
     public function testEachLocaleIsResolvedIndependently(): void
     {
@@ -112,7 +95,6 @@ final class FallbackLocaleLoaderTest extends TestCase
 
     public function testMissingLocaleInOneLoaderReturnsEmptyForThatLoader(): void
     {
-        // 'es' is only in the second loader
         $loader = new FallbackLocaleLoader([
             $this->catalogLoader(['en' => ['greeting' => 'Hello']]),
             $this->catalogLoader(['es' => ['greeting' => 'Hola']]),
@@ -122,10 +104,6 @@ final class FallbackLocaleLoaderTest extends TestCase
         self::assertSame(1, count($loader->load('es')));
     }
 
-    // -----------------------------------------------------------------------
-    // Translator integration
-    // -----------------------------------------------------------------------
-
     public function testFallbackLoaderWorksWithTranslator(): void
     {
         $loader = new FallbackLocaleLoader([
@@ -134,7 +112,7 @@ final class FallbackLocaleLoaderTest extends TestCase
                 'fr' => ['app.greeting' => 'Bonjour'],
             ]),
             $this->catalogLoader([
-                'en' => ['app.title' => 'My App (override)'],  // overrides base
+                'en' => ['app.title' => 'My App (override)'],
             ]),
         ]);
 
@@ -147,7 +125,6 @@ final class FallbackLocaleLoaderTest extends TestCase
 
     public function testVendorPlusAppOverridePattern(): void
     {
-        // Simulate: vendor provides base, app overrides specific keys
         $vendorLoader = $this->catalogLoader([
             'en' => ['vendor.base' => 'Base', 'vendor.label' => 'Vendor Label'],
         ]);
@@ -158,8 +135,8 @@ final class FallbackLocaleLoaderTest extends TestCase
         $loader = new FallbackLocaleLoader([$vendorLoader, $appLoader]);
         $catalog = $loader->load('en');
 
-        self::assertSame('Base', $catalog['vendor.base']);          // from vendor
-        self::assertSame('App Override', $catalog['vendor.label']); // app wins
-        self::assertSame('Extra', $catalog['app.extra']);           // app-only
+        self::assertSame('Base', $catalog['vendor.base']);
+        self::assertSame('App Override', $catalog['vendor.label']);
+        self::assertSame('Extra', $catalog['app.extra']);
     }
 }

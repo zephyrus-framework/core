@@ -9,10 +9,6 @@ use Zephyrus\Http\SseEvent;
 
 final class SseEventTest extends TestCase
 {
-    // ------------------------------------------------------------------
-    // format(): wire representation
-    // ------------------------------------------------------------------
-
     public function test_data_only(): void
     {
         $event = new SseEvent(data: 'hello');
@@ -63,10 +59,6 @@ final class SseEventTest extends TestCase
         $event = new SseEvent(data: '');
         self::assertSame("data: \n\n", $event->format());
     }
-
-    // ------------------------------------------------------------------
-    // Constructor properties are public readonly
-    // ------------------------------------------------------------------
 
     public function test_properties_accessible(): void
     {

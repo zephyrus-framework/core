@@ -12,8 +12,6 @@ use Zephyrus\Security\SecureHeadersConfig;
 
 final class SecureHeadersConfigTest extends TestCase
 {
-    // ── defaults() ───────────────────────────────────────────────────────────
-
     public function testDefaultsXFrameOptions(): void
     {
         self::assertSame('SAMEORIGIN', SecureHeadersConfig::defaults()->xFrameOptions);
@@ -51,8 +49,6 @@ final class SecureHeadersConfigTest extends TestCase
         self::assertSame('', SecureHeadersConfig::defaults()->permissionsPolicy);
     }
 
-    // ── fromArray(): camelCase keys ─────────────────────────────────────────
-
     public function testFromArrayCamelCaseKeys(): void
     {
         $config = SecureHeadersConfig::fromArray([
@@ -75,8 +71,6 @@ final class SecureHeadersConfigTest extends TestCase
         self::assertSame("default-src 'self'", $config->csp);
         self::assertSame('camera=()', $config->permissionsPolicy);
     }
-
-    // ── fromArray(): snake_case keys ────────────────────────────────────────
 
     public function testFromArraySnakeCaseKeys(): void
     {
@@ -137,8 +131,6 @@ final class SecureHeadersConfigTest extends TestCase
         self::assertSame('', $config->xFrameOptions);
         self::assertSame('', $config->xContentTypeOptions);
     }
-
-    // ── hstsHeaderValue() ────────────────────────────────────────────────────
 
     public function testHstsHeaderValueEmptyWhenDisabled(): void
     {
@@ -299,8 +291,6 @@ final class SecureHeadersConfigTest extends TestCase
 
         SecureHeadersConfig::fromArray(['hstsMaxAge' => 1.0]);
     }
-
-    // ── fromArray(): refusals ───────────────────────────────────────────────
 
     public function testAMisspelledKeyIsRefusedNamingTheKeyAndTheAcceptedOnes(): void
     {

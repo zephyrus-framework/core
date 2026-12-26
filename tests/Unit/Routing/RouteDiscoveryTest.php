@@ -133,10 +133,6 @@ final class RouteDiscoveryTest extends TestCase
         );
     }
 
-    /**
-     * Creates nested empty directories under the base path and returns the relative path, so that the
-     * resolved directory is $length bytes long.
-     */
     private function emptyDirectoryOfLength(int $length): string
     {
         $relativeLength = $length - strlen($this->basePath) - 1;

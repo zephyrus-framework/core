@@ -27,8 +27,6 @@ final class SecureHeadersMiddlewareTest extends TestCase
         return $mw->process($request, fn (Request $r): Response => $inner);
     }
 
-    // ── default header emission ───────────────────────────────────────────────
-
     public function testDefaultsEmitXFrameOptions(): void
     {
         $mw = new SecureHeadersMiddleware(SecureHeadersConfig::defaults());
@@ -80,8 +78,6 @@ final class SecureHeadersMiddlewareTest extends TestCase
         self::assertStringNotContainsString('permissions-policy', $headerString);
     }
 
-    // ── HSTS only on HTTPS ────────────────────────────────────────────────────
-
     public function testHstsNotEmittedOnHttp(): void
     {
         $config = SecureHeadersConfig::fromArray(['hstsMaxAge' => 31_536_000]);
@@ -116,14 +112,9 @@ final class SecureHeadersMiddlewareTest extends TestCase
         );
     }
 
-    /**
-     * A malformed authority, as Request::fromGlobals builds it from the attacker-chosen Host header on HTTPS,
-     * must not hide the scheme: HSTS is still emitted.
-     */
     public function testHstsIsStillEmittedWhenAMalformedAuthorityDefeatsUriParsing(): void
     {
         $request = new Request('GET', 'https://example.com:port/secure');
-        // The scheme survives the parse failure, so isSecure() is true.
         self::assertTrue($request->uri()->isSecure());
         self::assertSame('example.com:port', $request->uri()->host());
 
@@ -154,8 +145,6 @@ final class SecureHeadersMiddlewareTest extends TestCase
         self::assertStringNotContainsString('strict-transport-security', $headerString);
     }
 
-    // ── optional headers emitted when configured ──────────────────────────────
-
     public function testCspEmittedWhenConfigured(): void
     {
         $config = SecureHeadersConfig::fromArray(['csp' => "default-src 'self'"]);
@@ -173,8 +162,6 @@ final class SecureHeadersMiddlewareTest extends TestCase
 
         self::assertContains('permissions-policy: camera=(), microphone=()', $response->toHeaderLines());
     }
-
-    // ── disabling individual headers ─────────────────────────────────────────
 
     public function testXFrameOptionsSkippedWhenEmpty(): void
     {
@@ -216,8 +203,6 @@ final class SecureHeadersMiddlewareTest extends TestCase
         self::assertStringNotContainsString('x-xss-protection', $headerString);
     }
 
-    // ── response is immutable: original not mutated ──────────────────────────
-
     public function testOriginalResponseIsNotMutated(): void
     {
         $mw = new SecureHeadersMiddleware(SecureHeadersConfig::defaults());
@@ -229,8 +214,6 @@ final class SecureHeadersMiddlewareTest extends TestCase
 
         self::assertStringNotContainsString('x-frame-options', $headerString);
     }
-
-    // ── full headers snapshot ────────────────────────────────────────────────
 
     public function testAllHeadersTogetherOnHttps(): void
     {
@@ -256,11 +239,7 @@ final class SecureHeadersMiddlewareTest extends TestCase
         self::assertContains('strict-transport-security: max-age=86400; includeSubDomains', $headers);
     }
 
-    // ── a header the route already set is kept ───────────────────────────────
-
     /**
-     * The route's value differs from the configured one, so an overwrite cannot pass as a coincidence.
-     *
      * @return iterable<string, array{string, string}>
      */
     public static function routeOwnedHeaders(): iterable

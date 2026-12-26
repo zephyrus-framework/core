@@ -109,7 +109,6 @@ final class LatteEngineTest extends TestCase
     {
         $engine = new LatteEngine($this->viewsDir, $this->cacheDir, cacheMode: 'always');
 
-        // Render twice to exercise cache.
         $first = $engine->render('hello', ['name' => 'First']);
         $second = $engine->render('hello', ['name' => 'Second']);
 
@@ -149,10 +148,6 @@ final class LatteEngineTest extends TestCase
         self::assertStringContainsString('&lt;script&gt;', $output);
     }
 
-    // ------------------------------------------------------------------
-    // Path containment
-    // ------------------------------------------------------------------
-
     public function testRefusesToRenderATemplateOutsideTheDirectory(): void
     {
         $root = sys_get_temp_dir() . '/zephyrus-latte-traversal-' . bin2hex(random_bytes(8));
@@ -189,10 +184,6 @@ final class LatteEngineTest extends TestCase
             @rmdir($root);
         }
     }
-
-    // ------------------------------------------------------------------
-    // Cache mode
-    // ------------------------------------------------------------------
 
     public function testRejectsAnUnknownCacheMode(): void
     {
@@ -313,7 +304,6 @@ final class LatteEngineTest extends TestCase
         self::assertSame('ABC', $engine->getLatteEngine()->renderToString('t', ['v' => 'abc']));
     }
 
-    /** Recursively removes a directory and its contents. */
     private function removeDirectory(string $dir): void
     {
         if (!is_dir($dir)) {

@@ -180,7 +180,7 @@ final class DirectoryTest extends TestCase
     public function testCreateIsIdempotent(): void
     {
         $dir = new Directory($this->tempDir);
-        $dir->create(); // Should not throw.
+        $dir->create();
         self::assertDirectoryExists($this->tempDir);
     }
 
@@ -211,7 +211,7 @@ final class DirectoryTest extends TestCase
     {
         $path = $this->tempDir . '/nonexistent';
         $dir = new Directory($path);
-        $dir->delete(); // Should not throw.
+        $dir->delete();
         self::assertDirectoryDoesNotExist($path);
     }
 
@@ -258,9 +258,9 @@ final class DirectoryTest extends TestCase
 
     public function testSizeReturnsRecursiveSize(): void
     {
-        file_put_contents($this->tempDir . '/a.txt', 'aaaa'); // 4 bytes
+        file_put_contents($this->tempDir . '/a.txt', 'aaaa');
         mkdir($this->tempDir . '/sub');
-        file_put_contents($this->tempDir . '/sub/b.txt', 'bb'); // 2 bytes
+        file_put_contents($this->tempDir . '/sub/b.txt', 'bb');
 
         $dir = new Directory($this->tempDir);
         self::assertSame(6, $dir->size());
@@ -327,10 +327,6 @@ final class DirectoryTest extends TestCase
         $dir->files();
     }
 
-    // ------------------------------------------------------------------
-    // A recursive delete that fails must say so
-    // ------------------------------------------------------------------
-
     public function testDeleteRecursiveThrowsWhenAnEntryCannotBeRemoved(): void
     {
         if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
@@ -340,7 +336,6 @@ final class DirectoryTest extends TestCase
         $root = $this->tempDir . '/purge';
         mkdir($root . '/locked', 0755, true);
         file_put_contents($root . '/locked/subject-data.txt', 'PERSONAL INFORMATION');
-        // The parent is not writable, so the child cannot be unlinked.
         chmod($root . '/locked', 0555);
 
         try {

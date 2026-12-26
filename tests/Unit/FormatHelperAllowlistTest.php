@@ -9,9 +9,6 @@ use Zephyrus\Core\App;
 use Zephyrus\Formatting\Formatter;
 use Zephyrus\Formatting\FormatterException;
 
-/**
- * The format() helper must not dispatch to arbitrary Formatter methods.
- */
 final class FormatHelperAllowlistTest extends TestCase
 {
     protected function setUp(): void
@@ -80,10 +77,6 @@ final class FormatHelperAllowlistTest extends TestCase
         self::assertNotSame('', format('truncate', 'a rather long value', 5));
     }
 
-    /**
-     * Custom formatters are resolved BEFORE the allowlist, so a name registered
-     * with Formatter::register() is completely unaffected.
-     */
     public function testACustomFormatterIsUnaffected(): void
     {
         $formatter = App::getFormatter();

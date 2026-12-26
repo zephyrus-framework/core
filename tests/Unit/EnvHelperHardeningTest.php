@@ -7,10 +7,6 @@ namespace Zephyrus\Tests\Unit;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 
-/**
- * env() reads $_ENV and the process environment, never request data, and
- * refuses names that web servers fill from the request, such as HTTP_ and REDIRECT_ names.
- */
 final class EnvHelperHardeningTest extends TestCase
 {
     /** @var array<string, mixed> */

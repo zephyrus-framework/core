@@ -10,8 +10,6 @@ use Zephyrus\Security\CryptographyException;
 
 final class CryptographyTest extends TestCase
 {
-    // ─── Encryption / Decryption ──────────────────────────────────────
-
     public function testEncryptDecryptRoundTrip(): void
     {
         $key = Cryptography::generateEncryptionKey();
@@ -31,7 +29,6 @@ final class CryptographyTest extends TestCase
         $first = Cryptography::encrypt($plaintext, $key);
         $second = Cryptography::encrypt($plaintext, $key);
 
-        // Same plaintext produces different ciphertext due to random nonce.
         self::assertNotSame($first, $second);
     }
 
@@ -117,8 +114,6 @@ final class CryptographyTest extends TestCase
         self::assertSame($plaintext, $decrypted);
     }
 
-    // ─── Password Hashing ─────────────────────────────────────────────
-
     public function testHashPasswordAndVerify(): void
     {
         $hash = Cryptography::hashPassword('my-secret-password');
@@ -133,7 +128,7 @@ final class CryptographyTest extends TestCase
         $hash = Cryptography::hashPassword('my-password', $pepper);
 
         self::assertTrue(Cryptography::verifyPassword('my-password', $hash, $pepper));
-        self::assertFalse(Cryptography::verifyPassword('my-password', $hash)); // No pepper.
+        self::assertFalse(Cryptography::verifyPassword('my-password', $hash));
         self::assertFalse(Cryptography::verifyPassword('my-password', $hash, 'wrong-pepper'));
     }
 
@@ -159,8 +154,6 @@ final class CryptographyTest extends TestCase
         self::assertTrue(Cryptography::needsRehash('not-a-valid-hash'));
     }
 
-    // ─── Hashing (BLAKE2b) ────────────────────────────────────────────
-
     public function testHashProducesConsistentOutput(): void
     {
         $hash1 = Cryptography::hash('hello');
@@ -174,7 +167,7 @@ final class CryptographyTest extends TestCase
         $hash = Cryptography::hash('test');
 
         self::assertMatchesRegularExpression('/^[0-9a-f]+$/', $hash);
-        self::assertSame(64, strlen($hash)); // 32 bytes = 64 hex chars.
+        self::assertSame(64, strlen($hash));
     }
 
     public function testHashWithDifferentInputsProducesDifferentOutput(): void
@@ -200,7 +193,7 @@ final class CryptographyTest extends TestCase
     {
         $hash = Cryptography::hash('test', length: 16);
 
-        self::assertSame(32, strlen($hash)); // 16 bytes = 32 hex chars.
+        self::assertSame(32, strlen($hash));
     }
 
     public function testHashFileProducesConsistentOutput(): void
@@ -242,8 +235,6 @@ final class CryptographyTest extends TestCase
         Cryptography::hashFile('/nonexistent/file.txt');
     }
 
-    // ─── Random Generation ────────────────────────────────────────────
-
     public function testRandomStringHasCorrectLength(): void
     {
         self::assertSame(16, strlen(Cryptography::randomString(16)));
@@ -256,7 +247,6 @@ final class CryptographyTest extends TestCase
     {
         $str = Cryptography::randomString(1000);
 
-        // URL-safe base64 alphabet.
         self::assertMatchesRegularExpression('/^[A-Za-z0-9_-]+$/', $str);
     }
 
@@ -325,8 +315,6 @@ final class CryptographyTest extends TestCase
         self::assertArrayHasKey(1, $seen);
     }
 
-    // ─── Key Management ───────────────────────────────────────────────
-
     public function testGenerateEncryptionKeyHasCorrectLength(): void
     {
         $key = Cryptography::generateEncryptionKey();
@@ -350,9 +338,7 @@ final class CryptographyTest extends TestCase
         self::assertArrayHasKey('secretKey', $pair);
         self::assertMatchesRegularExpression('/^[0-9a-f]+$/', $pair['publicKey']);
         self::assertMatchesRegularExpression('/^[0-9a-f]+$/', $pair['secretKey']);
-        // Ed25519 public key = 32 bytes = 64 hex chars.
         self::assertSame(64, strlen($pair['publicKey']));
-        // Ed25519 secret key = 64 bytes = 128 hex chars.
         self::assertSame(128, strlen($pair['secretKey']));
     }
 
@@ -370,7 +356,6 @@ final class CryptographyTest extends TestCase
     {
         $this->expectException(CryptographyException::class);
         $this->expectExceptionMessage('Unable to decode key');
-        // Invalid base64url (contains characters that break padding/decoding).
         Cryptography::decodeKey('!!!invalid!!!');
     }
 
@@ -379,13 +364,7 @@ final class CryptographyTest extends TestCase
         self::assertSame(32, Cryptography::ENCRYPTION_KEY_BYTES);
     }
 
-    // ─── Documented hazard: the pepper carries no delimiter ───────────
-
-    /**
-     * Pins a known hazard so it is not fixed by accident: the pepper has no delimiter, so
-     * different pepper and password pairs can hash the same input. Adding one would invalidate
-     * every stored peppered hash. See hashPassword().
-     */
+    /** Pins a known hazard: adding a delimiter would invalidate every stored peppered hash. */
     public function testPepperConcatenationIsAmbiguousAndIsLeftThatWayDeliberately(): void
     {
         $hash = Cryptography::hashPassword('B', 'A');
@@ -395,11 +374,6 @@ final class CryptographyTest extends TestCase
         self::assertTrue(Cryptography::verifyPassword('', $hash, 'AB'));
     }
 
-    // ─── Keyed hashing must not degrade into an unkeyed public hash ───
-
-    /**
-     * An empty key must be rejected: libsodium treats it as no key, which yields the plain unkeyed digest.
-     */
     public function testHashRejectsAnEmptyKeyInsteadOfSilentlyDroppingAuthentication(): void
     {
         $this->expectException(CryptographyException::class);
@@ -454,11 +428,6 @@ final class CryptographyTest extends TestCase
         }
     }
 
-    // ─── Key material must be a real key ──────────────────────────────
-
-    /**
-     * An empty key must not decode to zero bytes, the shortest route to a keyed operation without a key.
-     */
     public function testDecodeKeyRejectsAnEmptyEncodedKey(): void
     {
         $this->expectException(CryptographyException::class);
@@ -498,8 +467,6 @@ final class CryptographyTest extends TestCase
         Cryptography::decodeKey($encoded);
     }
 
-    // ─── Context binding (AAD) ────────────────────────────────────────
-
     public function testEncryptDecryptRoundTripWithAContext(): void
     {
         $key = Cryptography::generateEncryptionKey();
@@ -510,9 +477,6 @@ final class CryptographyTest extends TestCase
         self::assertSame('418-555-0199', $decrypted);
     }
 
-    /**
-     * Binds a ciphertext to its context, so a value lifted from one column cannot decrypt as another.
-     */
     public function testCiphertextBoundToOneContextDoesNotDecryptUnderAnother(): void
     {
         $key = Cryptography::generateEncryptionKey();
@@ -540,9 +504,6 @@ final class CryptographyTest extends TestCase
         Cryptography::decrypt($sealed, $key, 'tenant:42|column:ssn');
     }
 
-    /**
-     * The empty context keeps the original ciphertext format, or stored values stop opening.
-     */
     public function testOmittedContextDecryptsCiphertextWrittenWithoutOne(): void
     {
         $key = Cryptography::generateEncryptionKey();

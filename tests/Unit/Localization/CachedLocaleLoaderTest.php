@@ -24,10 +24,6 @@ final class CachedLocaleLoaderTest extends TestCase
         $this->trackedPrefixes = [];
     }
 
-    // -----------------------------------------------------------------
-    // Helper: a counting loader to verify delegation behavior
-    // -----------------------------------------------------------------
-
     private function countingLoader(array $catalogs): object
     {
         return new class ($catalogs) implements LocaleLoaderInterface {
@@ -43,10 +39,6 @@ final class CachedLocaleLoaderTest extends TestCase
         };
     }
 
-    // -----------------------------------------------------------------
-    // Pass-through when debug is true
-    // -----------------------------------------------------------------
-
     public function testDebugModeBypassesCacheAndDelegatesToInner(): void
     {
         $inner = $this->countingLoader(['en' => ['hello' => 'Hello']]);
@@ -57,13 +49,8 @@ final class CachedLocaleLoaderTest extends TestCase
 
         self::assertSame(['hello' => 'Hello'], $first);
         self::assertSame(['hello' => 'Hello'], $second);
-        // Without cache, inner is called every time
         self::assertSame(2, $inner->callCount);
     }
-
-    // -----------------------------------------------------------------
-    // Pass-through when APCu is not loaded
-    // -----------------------------------------------------------------
 
     public function testNoApcuDelegatesToInnerEveryTime(): void
     {
@@ -82,10 +69,6 @@ final class CachedLocaleLoaderTest extends TestCase
         self::assertSame(2, $inner->callCount);
     }
 
-    // -----------------------------------------------------------------
-    // Nested catalogs pass through correctly
-    // -----------------------------------------------------------------
-
     public function testNestedCatalogPassesThrough(): void
     {
         $inner = $this->countingLoader([
@@ -99,10 +82,6 @@ final class CachedLocaleLoaderTest extends TestCase
         self::assertSame('Goodbye', $catalog['messages']['bye']);
     }
 
-    // -----------------------------------------------------------------
-    // Empty catalog
-    // -----------------------------------------------------------------
-
     public function testMissingLocaleReturnsEmptyArray(): void
     {
         $inner = $this->countingLoader([]);
@@ -112,25 +91,15 @@ final class CachedLocaleLoaderTest extends TestCase
         self::assertSame(1, $inner->callCount);
     }
 
-    // -----------------------------------------------------------------
-    // flush() is a no-op when cache is disabled
-    // -----------------------------------------------------------------
-
     public function testFlushIsNoOpWhenCacheDisabled(): void
     {
         $inner = $this->countingLoader(['en' => ['hello' => 'Hello']]);
         $loader = new CachedLocaleLoader($inner, debug: true);
 
-        // Should not throw or error
         $loader->flush();
 
-        // Inner still works fine
         self::assertSame(['hello' => 'Hello'], $loader->load('en'));
     }
-
-    // -----------------------------------------------------------------
-    // Custom prefix and TTL accepted without error
-    // -----------------------------------------------------------------
 
     public function testCustomPrefixAndTtlAccepted(): void
     {
@@ -139,10 +108,6 @@ final class CachedLocaleLoaderTest extends TestCase
 
         self::assertSame(['key' => 'value'], $loader->load('en'));
     }
-
-    // -----------------------------------------------------------------
-    // APCu integration tests (only run when APCu is available)
-    // -----------------------------------------------------------------
 
     public function testApcuCacheHitSkipsInnerLoader(): void
     {
@@ -158,7 +123,6 @@ final class CachedLocaleLoaderTest extends TestCase
 
         self::assertSame(['hello' => 'Hello'], $first);
         self::assertSame(['hello' => 'Hello'], $second);
-        // With cache, inner should only be called once
         self::assertSame(1, $inner->callCount);
     }
 
@@ -172,12 +136,12 @@ final class CachedLocaleLoaderTest extends TestCase
         $prefix = 'test_apcu_flush_' . bin2hex(random_bytes(8));
         $loader = new CachedLocaleLoader($inner, debug: false, prefix: $prefix);
 
-        $loader->load('en'); // populates cache
+        $loader->load('en');
         self::assertSame(1, $inner->callCount);
 
-        $loader->flush(); // clears cache
+        $loader->flush();
 
-        $loader->load('en'); // should call inner again
+        $loader->load('en');
         self::assertSame(2, $inner->callCount);
     }
 

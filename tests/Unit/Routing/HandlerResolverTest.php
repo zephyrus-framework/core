@@ -16,10 +16,6 @@ use Zephyrus\Routing\HandlerResolver;
 use Zephyrus\Routing\Route;
 use Zephyrus\Routing\RouteMatch;
 
-// ---------------------------------------------------------------------------
-// Fixture controllers used only in this test file
-// ---------------------------------------------------------------------------
-
 interface ContractHandlerController
 {
     public function show(): Response;
@@ -33,9 +29,6 @@ final class ContractHandlerImplementation implements ContractHandlerController
     }
 }
 
-/**
- * A plain controller with no base class.
- */
 final class PlainHandlerController
 {
     public function hello(): Response
@@ -113,41 +106,32 @@ final class PlainHandlerController
         return Response::text($dt->format('Y'));
     }
 
-    /** No type annotation: the raw value is returned. */
     public function withUntypedParam($value): Response
     {
         return Response::text((string) $value);
     }
 
-    /** Intersection type: no coercion rule applies, the value passes through. */
     public function withIntersection(Countable&ArrayAccess $bag): Response
     {
         return Response::json(['count' => count($bag)]);
     }
 
-    /** DNF type: an intersection nested inside a union, alongside null. */
     public function withNullableIntersection(null|(Countable&ArrayAccess) $bag): Response
     {
         return Response::json(['count' => $bag === null ? null : count($bag)]);
     }
 
-    /** DNF type whose named member must still cast a string. */
     public function withBoolOrIntersection(bool|(Countable&ArrayAccess) $flag): Response
     {
         return Response::json(['flag' => $flag]);
     }
 
-    /** DNF type whose only named member cannot accept the object. */
     public function withIntOrIntersection(int|(Countable&ArrayAccess) $bag): Response
     {
         return Response::json(['count' => is_int($bag) ? $bag : count($bag)]);
     }
 }
 
-/**
- * A value a middleware might publish onto the request: an object that satisfies
- * an intersection type declared on a handler parameter.
- */
 final class CountableBag implements Countable, ArrayAccess
 {
     /**
@@ -201,10 +185,6 @@ final class NonInstantiableController
     }
 }
 
-/**
- * A controller with a method whose parameter cannot be resolved: not Request-typed,
- * no matching attribute and no default.
- */
 final class UnresolvableParamController
 {
     public function act(string $missing): Response
@@ -213,10 +193,6 @@ final class UnresolvableParamController
     }
 }
 
-/**
- * Controller that guards via before(): returns 403 when request carries
- * X-Block header, otherwise null.
- */
 final class BeforeGuardController extends Controller
 {
     public bool $handlerInvoked = false;
@@ -238,9 +214,6 @@ final class BeforeGuardController extends Controller
     }
 }
 
-/**
- * Controller that decorates responses via after(): adds X-After header.
- */
 final class AfterDecoratorController extends Controller
 {
     public function after(Request $request, Response $response): Response
@@ -254,9 +227,6 @@ final class AfterDecoratorController extends Controller
     }
 }
 
-/**
- * Controller with both hooks: before blocks on X-Block, after stamps X-After.
- */
 final class BothLifecycleController extends Controller
 {
     public function before(Request $request): ?Response
@@ -279,11 +249,6 @@ final class BothLifecycleController extends Controller
     }
 }
 
-/**
- * Serves /policies/{type} and /policies/{type}/{productId} from one method. On the
- * shorter route $productId must take its declared default, never a value a
- * middleware published on the request.
- */
 final class OptionalTailController
 {
     public function policies(string $type, ?string $productId = null): Response
@@ -291,36 +256,27 @@ final class OptionalTailController
         return Response::json(['type' => $type, 'productId' => $productId]);
     }
 
-    /** Same shape, but the tail parameter is REQUIRED, so the short route must fail loudly. */
     public function policiesRequiredTail(string $type, string $productId): Response
     {
         return Response::json(['type' => $type, 'productId' => $productId]);
     }
 
-    /** The parameter is named differently from the placeholder: position must still bind it. */
     public function renamed(string $policyType): Response
     {
         return Response::text($policyType);
     }
 
-    /** $second binds by name; $extra must get the placeholder nobody claimed, not $second again. */
     public function reversedWithExtra(string $second, string $extra): Response
     {
         return Response::json(['second' => $second, 'extra' => $extra]);
     }
 
-    /** A middleware attribute is still injectable BY NAME, which is the supported contract. */
     public function withMiddlewareAttribute(string $type, string $locale): Response
     {
         return Response::json(['type' => $type, 'locale' => $locale]);
     }
 }
 
-/**
- * Stands in for an application middleware that publishes a value onto the
- * request (a resolved locale, a session, a tenant). Registered globally, so it
- * runs on every route, matched or not.
- */
 final class LocaleAttributeMiddleware implements \Zephyrus\Http\MiddlewareInterface
 {
     public function process(Request $request, callable $next): Response
@@ -329,9 +285,6 @@ final class LocaleAttributeMiddleware implements \Zephyrus\Http\MiddlewareInterf
     }
 }
 
-/**
- * Parameters that must each be resolved after an earlier one took a different binding path.
- */
 final class BindingOrderController
 {
     public function attributeThenRoute(string $locale, string $type): Response
@@ -360,9 +313,6 @@ final class BindingOrderController
     }
 }
 
-/**
- * A Controller subclass that uses the base-class response helpers.
- */
 final class ExtendedHandlerController extends Controller
 {
     public function index(): Response
@@ -392,8 +342,6 @@ final class HandlerResolverTest extends TestCase
         $this->resolver = new HandlerResolver();
     }
 
-    // -- Basic dispatch -------------------------------------------------------
-
     public function testResolvesPlainMethodWithNoParams(): void
     {
         $match = $this->makeMatch('GET', '/hello', PlainHandlerController::class . '@hello');
@@ -413,8 +361,6 @@ final class HandlerResolverTest extends TestCase
         self::assertSame('static hello', $response->body);
     }
 
-    // -- Request injection ----------------------------------------------------
-
     public function testInjectsRequestByTypeHint(): void
     {
         $match = $this->makeMatch('GET', '/path', PlainHandlerController::class . '@withRequest');
@@ -423,8 +369,6 @@ final class HandlerResolverTest extends TestCase
 
         self::assertSame('/path', $response->body);
     }
-
-    // -- Scalar parameter injection -------------------------------------------
 
     public function testInjectsIntAttributeFromRouteParam(): void
     {
@@ -532,8 +476,6 @@ final class HandlerResolverTest extends TestCase
         self::assertSame('request', $response->body);
     }
 
-    // -- Controller subclass --------------------------------------------------
-
     public function testExtendedControllerIndexReturnsJson(): void
     {
         $match = $this->makeMatch('GET', '/items', ExtendedHandlerController::class . '@index');
@@ -568,8 +510,6 @@ final class HandlerResolverTest extends TestCase
         self::assertSame(201, $response->status);
         self::assertStringContainsString('"name":"Widget"', $response->body);
     }
-
-    // -- Custom factory -------------------------------------------------------
 
     public function testCustomFactoryIsUsedToInstantiateController(): void
     {
@@ -642,8 +582,6 @@ final class HandlerResolverTest extends TestCase
 
         $this->resolver->resolve($match, Request::fromArray('GET', '/act'));
     }
-
-    // -- Error cases ----------------------------------------------------------
 
     public function testInvalidHandlerFormatThrows(): void
     {
@@ -729,7 +667,6 @@ final class HandlerResolverTest extends TestCase
 
         $match = $this->makeMatch('GET', '/', UnresolvableParamController::class . '@act');
 
-        // No 'missing' attribute and no default: must throw.
         $this->resolver->resolve($match, Request::fromArray('GET', '/'));
     }
 
@@ -746,11 +683,8 @@ final class HandlerResolverTest extends TestCase
         );
     }
 
-    // -- Lifecycle hooks (before / after) -------------------------------------
-
     public function testPlainPopoControllerHasNoLifecycleHooks(): void
     {
-        // PlainHandlerController has no before/after: the resolver must not error.
         $match    = $this->makeMatch('GET', '/hello', PlainHandlerController::class . '@hello');
         $response = $this->resolver->resolve($match, Request::fromArray('GET', '/hello'));
 
@@ -764,7 +698,6 @@ final class HandlerResolverTest extends TestCase
 
         $response = $this->resolver->resolve($match, $request);
 
-        // Handler method must NOT have been called.
         self::assertSame(403, $response->status);
         self::assertSame('blocked', $response->body);
     }
@@ -774,7 +707,6 @@ final class HandlerResolverTest extends TestCase
         $match    = $this->makeMatch('GET', '/act', BeforeGuardController::class . '@act');
         $response = $this->resolver->resolve($match, Request::fromArray('GET', '/act'));
 
-        // No X-Block header: before() returns null and the handler runs.
         self::assertSame(200, $response->status);
         self::assertSame('ok', $response->body);
     }
@@ -793,7 +725,6 @@ final class HandlerResolverTest extends TestCase
         $match    = $this->makeMatch('GET', '/act', BothLifecycleController::class . '@act');
         $response = $this->resolver->resolve($match, Request::fromArray('GET', '/act'));
 
-        // before() passes, handler runs, after() stamps header.
         self::assertSame('dispatched', $response->body);
         self::assertSame('yes', $response->headers['x-after']);
     }
@@ -805,13 +736,10 @@ final class HandlerResolverTest extends TestCase
 
         $response = $this->resolver->resolve($match, $request);
 
-        // before() short-circuits: after() does not decorate, so no X-After header.
         self::assertSame(401, $response->status);
         self::assertSame('halted', $response->body);
         self::assertArrayNotHasKey('x-after', $response->headers);
     }
-
-    // -- toFloat paths --------------------------------------------------------
 
     public function testFloatNativeIntAttributeIsCoerced(): void
     {
@@ -838,8 +766,6 @@ final class HandlerResolverTest extends TestCase
         );
     }
 
-    // -- toBool paths ---------------------------------------------------------
-
     public function testBoolIntOneAttributeIsTrue(): void
     {
         $match = $this->makeMatch('GET', '/flags/{active}', PlainHandlerController::class . '@withBool');
@@ -863,8 +789,6 @@ final class HandlerResolverTest extends TestCase
 
         self::assertStringContainsString('"active":false', $response->body);
     }
-
-    // -- toString paths -------------------------------------------------------
 
     public function testStringIntAttributeIsCoerced(): void
     {
@@ -915,8 +839,6 @@ final class HandlerResolverTest extends TestCase
         );
     }
 
-    // -- union type all-fail: describeType ------------------------------------
-
     public function testUnionTypeAllCastsFailThrows(): void
     {
         $this->expectException(RouteParameterException::class);
@@ -929,8 +851,6 @@ final class HandlerResolverTest extends TestCase
             Request::fromArray('GET', '/vals/abc')->withAttribute('val', 'abc'),
         );
     }
-
-    // -- class type: default passthrough in castToNamedType -------------------
 
     public function testClassTypeAttributePassesThroughUntouched(): void
     {
@@ -945,8 +865,6 @@ final class HandlerResolverTest extends TestCase
         self::assertSame('2025', $response->body);
     }
 
-    // -- null for non-nullable named type -------------------------------------
-
     public function testNullForNonNullableNamedTypeThrows(): void
     {
         $this->expectException(RouteParameterException::class);
@@ -959,8 +877,6 @@ final class HandlerResolverTest extends TestCase
             Request::fromArray('GET', '/items/null')->withAttribute('id', null),
         );
     }
-
-    // -- RouteDispatcher integration ------------------------------------------
 
     public function testIntegratesWithRouteDispatcherAsResolver(): void
     {
@@ -977,9 +893,6 @@ final class HandlerResolverTest extends TestCase
             resolver: $resolver->resolve(...),
         );
 
-        // Mirrors HttpKernel: resolve, enrich with the route parameters, run.
-        // The enrichment matters here, HandlerResolver injects from
-        // $request->attributes rather than from RouteMatch::$parameters.
         $request = Request::fromArray('GET', '/users/99');
         $match = $dispatcher->match($request);
         $response = $dispatcher->dispatchMatch($match, $request->withAttributes($match->parameters));
@@ -987,8 +900,6 @@ final class HandlerResolverTest extends TestCase
         self::assertSame(200, $response->status);
         self::assertStringContainsString('"id":99', $response->body);
     }
-
-    // -- castToType null-type passthrough ---------------------------------------
 
     public function testUntypedParamWithAttributePassesThroughRawValue(): void
     {
@@ -1002,8 +913,6 @@ final class HandlerResolverTest extends TestCase
         self::assertSame('hello', $response->body);
     }
 
-    // -- toInt native-int passthrough -------------------------------------------
-
     public function testIntParamWithNativeIntAttributeDoesNotCoerce(): void
     {
         $match = $this->makeMatch('GET', '/items/{id}', PlainHandlerController::class . '@withIntParam');
@@ -1015,8 +924,6 @@ final class HandlerResolverTest extends TestCase
 
         self::assertStringContainsString('"id":7', $response->body);
     }
-
-    // -- toBool native-bool passthrough -----------------------------------------
 
     public function testBoolParamWithNativeBoolAttributeDoesNotCoerce(): void
     {
@@ -1030,12 +937,6 @@ final class HandlerResolverTest extends TestCase
         self::assertStringContainsString('"active":true', $response->body);
     }
 
-    // -- Positional fallback is scoped to the ROUTE parameters -----------------
-
-    /**
-     * The positional fallback draws only from route parameters, so a middleware
-     * attribute never binds $productId.
-     */
     public function testOptionalTailParameterKeepsItsDefaultOnTheShorterRoute(): void
     {
         $match = $this->makeMatch(
@@ -1076,7 +977,6 @@ final class HandlerResolverTest extends TestCase
         self::assertStringContainsString('"productId":"sku-9"', $response->body);
     }
 
-    /** With no default, the resolver must fail rather than bind a middleware value. */
     public function testMiddlewareAttributeNeverFillsAPositionalSlot(): void
     {
         $match = $this->makeMatch(
@@ -1096,7 +996,6 @@ final class HandlerResolverTest extends TestCase
         );
     }
 
-    /** Positional binding itself is kept: it just draws from the route only. */
     public function testPositionalFallbackStillBindsARenamedRouteParameter(): void
     {
         $match = $this->makeMatch(
@@ -1116,7 +1015,6 @@ final class HandlerResolverTest extends TestCase
         self::assertSame('privacy', $response->body);
     }
 
-    /** A placeholder bound by name is spent and is not offered again to a later parameter. */
     public function testRouteParameterTakenByNameIsNotOfferedAgainPositionally(): void
     {
         $match = $this->makeMatch(
@@ -1137,7 +1035,6 @@ final class HandlerResolverTest extends TestCase
         self::assertStringContainsString('"extra":"a"', $response->body);
     }
 
-    /** Binding a middleware attribute BY NAME stays supported. */
     public function testMiddlewareAttributeStillBindsByName(): void
     {
         $match = $this->makeMatch(
@@ -1157,10 +1054,6 @@ final class HandlerResolverTest extends TestCase
         self::assertStringContainsString('"locale":"fr"', $response->body);
     }
 
-    /**
-     * End to end through HttpKernel, which merges route parameters into the attributes before the global pipeline,
-     * so the route parameters still bind when a global middleware runs in between.
-     */
     public function testKernelServesBothRoutesFromOneHandlerBehindAGlobalMiddleware(): void
     {
         $router = (new \Zephyrus\Routing\Router())
@@ -1180,8 +1073,6 @@ final class HandlerResolverTest extends TestCase
         self::assertSame(200, $long->status);
         self::assertStringContainsString('"productId":"sku-9"', $long->body);
     }
-
-    // -- intersection and DNF parameter types ---------------------------------
 
     public function testInjectsIntersectionTypeAttributeUntouched(): void
     {
@@ -1234,8 +1125,6 @@ final class HandlerResolverTest extends TestCase
 
     public function testDnfTypeFallsBackToItsCompositeMemberWhenNoNamedMemberCasts(): void
     {
-        // int|(Countable&ArrayAccess): no candidate coerces the object, so it passes
-        // through rather than failing as an unresolvable parameter.
         $match = $this->makeMatch('GET', '/bags', PlainHandlerController::class . '@withIntOrIntersection');
 
         $response = $this->resolver->resolve(

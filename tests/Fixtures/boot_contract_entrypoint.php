@@ -2,14 +2,7 @@
 
 declare(strict_types=1);
 
-/**
- * Stands in for an application entry point guarded by an EnvironmentContract.
- *
- * Driven as a subprocess by EnvironmentContractTest so the refusal path can be
- * asserted for real, exit code included, without terminating the test runner.
- *
- * Prints BOOTED plus the canonical MODE when the contract is satisfied.
- */
+/** Run as a subprocess by EnvironmentContractTest: prints BOOTED and MODE, or is refused at boot. */
 
 require dirname(__DIR__, 2) . '/vendor/autoload.php';
 

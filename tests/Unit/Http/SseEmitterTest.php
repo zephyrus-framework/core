@@ -10,13 +10,7 @@ use Zephyrus\Http\SseEvent;
 
 final class SseEmitterTest extends TestCase
 {
-    // ------------------------------------------------------------------
-    // Helpers
-    // ------------------------------------------------------------------
-
     /**
-     * Runs emit() inside an output buffer and returns the captured output.
-     *
      * @param \Generator<mixed, SseEvent, mixed, mixed> $generator
      */
     private function capture(\Generator $generator): string
@@ -27,8 +21,6 @@ final class SseEmitterTest extends TestCase
     }
 
     /**
-     * Yields SseEvents from a plain array.
-     *
      * @param SseEvent[] $events
      * @return \Generator<int, SseEvent, mixed, void>
      */
@@ -36,10 +28,6 @@ final class SseEmitterTest extends TestCase
     {
         yield from $events;
     }
-
-    // ------------------------------------------------------------------
-    // Output content
-    // ------------------------------------------------------------------
 
     public function test_emit_single_event(): void
     {
@@ -98,10 +86,6 @@ final class SseEmitterTest extends TestCase
         self::assertSame("retry: 2000\nid: 99\nevent: update\ndata: body\n\n", $output);
     }
 
-    // ------------------------------------------------------------------
-    // Generator is consumed exactly once
-    // ------------------------------------------------------------------
-
     public function test_emit_uses_generator_values_in_order(): void
     {
         $sequence = [];
@@ -117,10 +101,6 @@ final class SseEmitterTest extends TestCase
         self::assertSame(['yielded-a', 'yielded-b'], $sequence);
         self::assertSame("data: a\n\ndata: b\n\n", $output);
     }
-
-    // ------------------------------------------------------------------
-    // Mixed event and data-only events in one stream
-    // ------------------------------------------------------------------
 
     public function test_emit_mixed_stream(): void
     {

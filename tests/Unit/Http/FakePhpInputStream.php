@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Zephyrus\Tests\Unit\Http;
 
-/** Stands in for the "php" stream wrapper and serves a large php://input, counting what is read. */
 final class FakePhpInputStream
 {
     public static int $served = 0;

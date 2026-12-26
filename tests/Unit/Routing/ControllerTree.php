@@ -7,10 +7,6 @@ namespace Zephyrus\Tests\Unit\Routing;
 use Zephyrus\Core\Config\RouterConfig;
 use Zephyrus\Tests\Unit\Core\Cache\CacheDirectory;
 
-/**
- * A throwaway application root with a config.yml, controllers under app/Controllers and their parents under lib/,
- * in a namespace of its own so that every test can declare classes.
- */
 final class ControllerTree
 {
     public readonly CacheDirectory $root;

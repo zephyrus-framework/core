@@ -42,7 +42,7 @@ final class MailerTest extends TestCase
         $mailer = new Mailer($this->config);
         $result = $mailer->to('user@example.com', 'User');
 
-        self::assertSame($mailer, $result); // Fluent interface.
+        self::assertSame($mailer, $result);
 
         $phpMailer = $mailer->getPhpMailer();
         $addresses = $phpMailer->getToAddresses();

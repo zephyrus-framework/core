@@ -22,8 +22,6 @@ final class FormatterTest extends TestCase
         $this->formatter = new Formatter('en_US');
     }
 
-    // ─── Locale ───────────────────────────────────────────────────────
-
     public function testGetLocaleReturnsConfiguredLocale(): void
     {
         self::assertSame('en_US', $this->formatter->getLocale());
@@ -31,8 +29,6 @@ final class FormatterTest extends TestCase
         $fr = new Formatter('fr_FR');
         self::assertSame('fr_FR', $fr->getLocale());
     }
-
-    // ─── Default Currency ────────────────────────────────────────────
 
     public function testGetDefaultCurrencyReturnsNullByDefault(): void
     {
@@ -44,8 +40,6 @@ final class FormatterTest extends TestCase
         $formatter = new Formatter('en', 'CAD');
         self::assertSame('CAD', $formatter->getDefaultCurrency());
     }
-
-    // ─── Money ────────────────────────────────────────────────────────
 
     public function testMoneyFormatsWithCurrencySymbol(): void
     {
@@ -85,13 +79,11 @@ final class FormatterTest extends TestCase
         $formatter = new Formatter('en', 'CAD');
         $result = $formatter->money(19.99, 'EUR');
         self::assertStringContainsString('19.99', $result);
-        // Should use EUR, not CAD.
         self::assertStringNotContainsString('CA$', $result);
     }
 
     public function testMoneyFallsBackToLocaleCurrencyWhenNoDefault(): void
     {
-        // en_US locale has USD as its native currency.
         $formatter = new Formatter('en_US');
         $result = $formatter->money(19.99);
         self::assertStringContainsString('$', $result);
@@ -153,8 +145,6 @@ final class FormatterTest extends TestCase
         new Formatter('en_US', $currency);
     }
 
-    // ─── Decimal ──────────────────────────────────────────────────────
-
     public function testDecimalFormatsWithGrouping(): void
     {
         self::assertSame('1,234.50', $this->formatter->decimal(1234.5));
@@ -169,7 +159,6 @@ final class FormatterTest extends TestCase
     {
         // ICU uses banker's rounding (round half to even): 1234.5 => 1,234.
         self::assertSame('1,234', $this->formatter->decimal(1234.5, 0));
-        // 1234.6 rounds up normally.
         self::assertSame('1,235', $this->formatter->decimal(1234.6, 0));
     }
 
@@ -178,8 +167,6 @@ final class FormatterTest extends TestCase
         $result = $this->formatter->decimal(-1234.56);
         self::assertStringContainsString('1,234.56', $result);
     }
-
-    // ─── Percent ──────────────────────────────────────────────────────
 
     public function testPercentFormatsAsPercentage(): void
     {
@@ -201,8 +188,6 @@ final class FormatterTest extends TestCase
         self::assertStringContainsString('%', $result);
     }
 
-    // ─── Ordinal ──────────────────────────────────────────────────────
-
     public function testOrdinalFormatsCorrectly(): void
     {
         self::assertSame('1st', $this->formatter->ordinal(1));
@@ -214,8 +199,6 @@ final class FormatterTest extends TestCase
         self::assertSame('42nd', $this->formatter->ordinal(42));
         self::assertSame('100th', $this->formatter->ordinal(100));
     }
-
-    // ─── SpellOut ─────────────────────────────────────────────────────
 
     public function testSpellOutFormatsNumber(): void
     {
@@ -229,8 +212,6 @@ final class FormatterTest extends TestCase
         $result = $this->formatter->spellOut(3.14);
         self::assertStringContainsString('three', $result);
     }
-
-    // ─── Date/Time ────────────────────────────────────────────────────
 
     public function testDateFormatsDateTimeObject(): void
     {
@@ -264,7 +245,6 @@ final class FormatterTest extends TestCase
         $date = new DateTime('2026-03-10');
         $result = $this->formatter->date($date, 'short');
 
-        // Short format: 3/10/26 or similar.
         self::assertStringContainsString('3', $result);
         self::assertStringContainsString('10', $result);
     }
@@ -282,7 +262,6 @@ final class FormatterTest extends TestCase
         $time = new DateTime('2026-03-10 14:30:00');
         $result = $this->formatter->time($time);
 
-        // Short time: "2:30 PM" or similar.
         self::assertStringContainsString('2', $result);
         self::assertStringContainsString('30', $result);
     }
@@ -310,8 +289,6 @@ final class FormatterTest extends TestCase
         $this->expectExceptionMessage('Unsupported date type');
         $this->formatter->date([]);
     }
-
-    // ─── Relative Time ────────────────────────────────────────────────
 
     public function testRelativeTimeSecondsAgo(): void
     {
@@ -403,8 +380,6 @@ final class FormatterTest extends TestCase
         self::assertSame($expected, $this->formatter->timeago(time() - $secondsAgo));
     }
 
-    // ─── Duration ─────────────────────────────────────────────────────
-
     public function testDurationJustUnderAnHourStaysInMinutes(): void
     {
         self::assertSame('59m 59s', $this->formatter->duration(3599));
@@ -440,8 +415,6 @@ final class FormatterTest extends TestCase
     {
         self::assertSame('-1h 0m 0s', $this->formatter->duration(-3600));
     }
-
-    // ─── Filesize ─────────────────────────────────────────────────────
 
     public function testFilesizeFormatsBytes(): void
     {
@@ -489,8 +462,6 @@ final class FormatterTest extends TestCase
         self::assertSame('-1.5 KB', $this->formatter->filesize(-1536));
         self::assertSame('-500 B', $this->formatter->filesize(-500));
     }
-
-    // ─── Precision bounds ─────────────────────────────────────────────
 
     /**
      * @return list<array{int}>
@@ -541,8 +512,6 @@ final class FormatterTest extends TestCase
         }
     }
 
-    // ─── List ─────────────────────────────────────────────────────────
-
     public function testListConjunctionThreeItems(): void
     {
         self::assertSame('a, b, and c', $this->formatter->list(['a', 'b', 'c']));
@@ -578,8 +547,6 @@ final class FormatterTest extends TestCase
         self::assertSame('a, b, c, d, and e', $this->formatter->list(['a', 'b', 'c', 'd', 'e']));
     }
 
-    // ─── Truncate ─────────────────────────────────────────────────────
-
     public function testTruncateShortString(): void
     {
         self::assertSame('Hello', $this->formatter->truncate('Hello', 10));
@@ -611,9 +578,6 @@ final class FormatterTest extends TestCase
     {
         $value = '12345678901234567890';
 
-        // A length shorter than the suffix leaves no room for both; a negative
-        // mb_substr() length would otherwise trim from the END of the value and
-        // hand back a string LONGER than the one passed in.
         self::assertSame('', $this->formatter->truncate($value, 0));
         self::assertSame('..', $this->formatter->truncate($value, 2));
         self::assertSame('...', $this->formatter->truncate($value, 3));
@@ -639,8 +603,6 @@ final class FormatterTest extends TestCase
     {
         self::assertSame('', $this->formatter->truncate('12345678901234567890', -5));
     }
-
-    // ─── Custom Formatters ────────────────────────────────────────────
 
     public function testRegisterAndUseCustomFormatter(): void
     {
@@ -1026,10 +988,6 @@ final class FormatterTest extends TestCase
         self::assertStringContainsString('1.234.567', $french->money(1234567.89));
     }
 
-    // ─── French Locale ────────────────────────────────────────────────
-
-    // ─── Default Date/Time Patterns ─────────────────────────────────
-
     public function testDefaultDatePatternIsUsedWhenNoPatternGiven(): void
     {
         $formatter = new Formatter('en_US', defaultDatePattern: 'yyyy-MM-dd');
@@ -1063,7 +1021,6 @@ final class FormatterTest extends TestCase
     {
         $formatter = new Formatter('en_US', defaultTimePattern: 'HH:mm');
         $result = $formatter->time(new DateTime('2026-03-10 14:30:00'), 'medium');
-        // Medium time includes seconds.
         self::assertStringContainsString('30', $result);
     }
 
@@ -1125,15 +1082,12 @@ final class FormatterTest extends TestCase
         self::assertSame('medium', $formatter->getDefaultDatetimePattern());
     }
 
-    // ─── French Locale ────────────────────────────────────────────────
-
     public function testFrenchLocaleDecimal(): void
     {
         $fr = new Formatter('fr_FR');
         $result = $fr->decimal(1234.56);
 
-        // French uses space as grouping separator and comma as decimal.
-        // Accept non-breaking space (U+00A0 or U+202F) or regular space.
+        // ICU versions differ on the French grouping space (U+00A0 or U+202F).
         $normalized = preg_replace('/[\x{00A0}\x{202F}]/u', ' ', $result);
         self::assertSame('1 234,56', $normalized);
     }
@@ -1145,8 +1099,6 @@ final class FormatterTest extends TestCase
         // French ordinal: "1ᵉʳ" or "1er" depending on ICU version.
         self::assertStringStartsWith('1', $result);
     }
-
-    // ─── Refused 'none' date pattern ────────────────────────────────
 
     /**
      * @return iterable<string, array{string}>

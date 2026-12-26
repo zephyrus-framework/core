@@ -19,10 +19,6 @@ use Zephyrus\Security\AuthGuardMiddleware;
 use Zephyrus\Security\CsrfMiddleware;
 use Zephyrus\Session\SessionMiddleware;
 
-// ---------------------------------------------------------------------------
-// Fixture controllers for Router::controller() tests
-// ---------------------------------------------------------------------------
-
 class UserAttributeController
 {
     #[RouteAttribute('/users', 'GET', name: 'users.index')]
@@ -732,10 +728,6 @@ final class RouterTest extends TestCase
             ->get('/loop', 'LoopController@index', middlewares: ['a']);
     }
 
-    // -----------------------------------------------------------------------
-    // group(): route name propagation
-    // -----------------------------------------------------------------------
-
     public function testGroupPreservesRouteNameDefinedInsideGroup(): void
     {
         $router = (new Router())->group('/api/v1', static fn (Router $r): Router => $r
@@ -816,12 +808,10 @@ final class RouterTest extends TestCase
 
         self::assertCount(2, $routes);
 
-        // Named route gets prefixed name and shared middleware
         $dashboard = $router->routes()->findByName('admin.dashboard');
         self::assertNotNull($dashboard);
         self::assertSame(['auth'], $dashboard->middlewares);
 
-        // Unnamed route stays unnamed, merged middlewares apply
         self::assertNull($routes[1]->name);
         self::assertSame(['auth', 'audit'], $routes[1]->middlewares);
     }
@@ -1031,13 +1021,8 @@ final class RouterTest extends TestCase
         ], $router->routeSummary());
     }
 
-    // -----------------------------------------------------------------------
-    // joinPath edge cases (both/left/right empty)
-    // -----------------------------------------------------------------------
-
     public function testGroupJoinPathBothSegmentsEmpty(): void
     {
-        // prefix '/' and path '/' both trim to '' → joined path must be '/'
         $router = (new Router())->group('/', static fn (Router $r): Router => $r
             ->get('/', 'RootController@index'));
 
@@ -1048,7 +1033,6 @@ final class RouterTest extends TestCase
 
     public function testGroupJoinPathPrefixOnlyEmpty(): void
     {
-        // prefix '/' trims to '' but path '/health' has content → '/health'
         $router = (new Router())->group('/', static fn (Router $r): Router => $r
             ->get('/health', 'HealthController@show'));
 
@@ -1059,7 +1043,6 @@ final class RouterTest extends TestCase
 
     public function testGroupJoinPathSuffixOnlyEmpty(): void
     {
-        // prefix '/admin' has content but path '/' trims to '' → '/admin'
         $router = (new Router())->group('/admin', static fn (Router $r): Router => $r
             ->get('/', 'AdminController@index'));
 
@@ -1104,8 +1087,6 @@ final class RouterTest extends TestCase
         self::assertSame('/users', $base->routes()->match('GET', '/users/')->route->path);
     }
 
-    // ─── discoverControllers ──────────────────────────────────────────
-
     public function testDiscoverControllersFindsAllConcreteClassesWithRoutes(): void
     {
         $router = (new Router())->discoverControllers(
@@ -1115,14 +1096,10 @@ final class RouterTest extends TestCase
 
         $paths = $router->routePaths();
 
-        // AlphaController: /alpha, BetaController: /beta (GET + POST),
-        // Sub/GammaController: /gamma, NoRoutesController: 0 routes.
-        // AbstractBaseController is skipped (abstract).
         self::assertContains('/alpha', $paths);
         self::assertContains('/beta', $paths);
         self::assertContains('/gamma', $paths);
 
-        // 4 routes total: alpha(GET), beta(GET), beta(POST), gamma(GET).
         self::assertCount(4, $router->routes()->all());
     }
 
@@ -1173,8 +1150,6 @@ final class RouterTest extends TestCase
 
     public function testDiscoverControllersWithParentClassFilter(): void
     {
-        // Only AlphaController extends nothing, but we can filter by a class
-        // that none of them extend to prove the filter works.
         $router = (new Router())->discoverControllers(
             namespace: 'Zephyrus\\Tests\\Fixtures\\Controllers',
             directory: __DIR__ . '/../../Fixtures/Controllers',

@@ -10,24 +10,6 @@ use Zephyrus\Core\Config\ConfigurationException;
 use Zephyrus\Mailer\Mailer;
 use Zephyrus\Mailer\MailerConfig;
 
-/**
- * smtp.encryption must not be able to silently disable transport security.
- *
- * PHPMailer compares SMTPSecure with a strict identity against 'tls' and 'ssl'
- * and nothing else. Any other value matched neither branch and fell through to
- * SMTPAutoTLS, PHPMailer's opportunistic STARTTLS. Opportunistic is the
- * dangerous word: a network attacker turns it off by simply not advertising
- * STARTTLS in the EHLO banner, and PHPMailer then authenticates in cleartext
- * without raising anything. Observed on the wire with a plaintext sink:
- *
- *   encryption: 'tls'       -> refused, no credentials on the socket
- *   encryption: 'STARTTLS'  -> DELIVERED, AUTH PLAIN in cleartext
- *   encryption: 'Tls'       -> DELIVERED, cleartext
- *   encryption: 'none'      -> DELIVERED, cleartext
- *
- * Nothing here sends anything. Every case builds the transport and inspects
- * it; no socket is opened and no address is contacted.
- */
 final class MailerEncryptionTest extends TestCase
 {
     /**
@@ -97,11 +79,6 @@ final class MailerEncryptionTest extends TestCase
         self::assertSame('tls', MailerConfig::fromArray([])->smtpEncryption);
     }
 
-    /**
-     * An empty value has to MEAN none. Leaving SMTPAutoTLS on made '' the
-     * "maybe" setting: encrypted in a friendly capture, plaintext against an
-     * attacker, and identical in both cases from the application's side.
-     */
     public function testAnEmptyEncryptionDisablesOpportunisticStartTls(): void
     {
         $mailer = new Mailer(MailerConfig::fromArray([
@@ -130,8 +107,6 @@ final class MailerEncryptionTest extends TestCase
         ini_set('error_log', $logFile);
         ini_set('log_errors', '1');
 
-        // The warning fires at most once per process; reset the latch so this
-        // test does not depend on execution order.
         (new \ReflectionProperty(Mailer::class, 'plaintextWarningEmitted'))->setValue(null, false);
 
         try {
@@ -164,6 +139,7 @@ final class MailerEncryptionTest extends TestCase
         ini_set('error_log', $logFile);
         ini_set('log_errors', '1');
 
+        // The warning fires once per process: reset the latch so test order does not matter.
         (new \ReflectionProperty(Mailer::class, 'plaintextWarningEmitted'))->setValue(null, false);
 
         try {

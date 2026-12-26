@@ -64,7 +64,7 @@ final class MailerConfigTest extends TestCase
         ]);
 
         self::assertSame('custom-host', $config->smtpHost);
-        self::assertSame(587, $config->smtpPort); // Default.
+        self::assertSame(587, $config->smtpPort);
     }
 
     public function testAMisspelledSmtpKeyIsRefusedWithASuggestion(): void

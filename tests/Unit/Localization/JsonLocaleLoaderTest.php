@@ -10,10 +10,6 @@ use Zephyrus\Localization\LocalizationException;
 
 final class JsonLocaleLoaderTest extends TestCase
 {
-    // -----------------------------------------------------------------
-    // Single-file mode (backward compat: {basePath}/{locale}.json)
-    // -----------------------------------------------------------------
-
     public function testLoadSingleFileReturnsNestedArray(): void
     {
         $loader = new JsonLocaleLoader(__DIR__ . '/../../Fixtures/locales');
@@ -113,17 +109,12 @@ final class JsonLocaleLoaderTest extends TestCase
             $catalog = $loader->load('en');
             self::assertSame('val-a', $catalog['obj']['a']);
             self::assertSame('hello', $catalog['plain']);
-            // 'obj' key exists as an intermediate array node
             self::assertIsArray($catalog['obj']);
         } finally {
             @unlink($tempDir . '/en.json');
             @rmdir($tempDir);
         }
     }
-
-    // -----------------------------------------------------------------
-    // Directory mode ({basePath}/{locale}/ with multiple *.json files)
-    // -----------------------------------------------------------------
 
     public function testLoadDirectoryMergesMultipleJsonFiles(): void
     {
@@ -348,10 +339,6 @@ final class JsonLocaleLoaderTest extends TestCase
         }
     }
 
-    // -----------------------------------------------------------------
-    // The locale is a filesystem path, so it is untrusted input
-    // -----------------------------------------------------------------
-
     public function testLoadRefusesALocaleThatTraversesOutOfTheBasePath(): void
     {
         $root = sys_get_temp_dir() . '/zephyrus-locale-traversal-' . bin2hex(random_bytes(8));
@@ -362,8 +349,6 @@ final class JsonLocaleLoaderTest extends TestCase
         $loader = new JsonLocaleLoader($root . '/locale');
 
         try {
-            // "../secrets" carries no "-" so the Accept-Language normaliser
-            // passes it through byte for byte.
             self::assertSame([], $loader->load('../secrets'));
             self::assertSame([], $loader->load('..'));
             self::assertSame([], $loader->load('/etc'));
@@ -379,7 +364,6 @@ final class JsonLocaleLoaderTest extends TestCase
     {
         $root = sys_get_temp_dir() . '/zephyrus-locale-shape-' . bin2hex(random_bytes(8));
         mkdir($root, 0755, true);
-        // A directory whose name is a traversal chain would otherwise be walked.
         file_put_contents($root . '/x.json', '{"a":"b"}');
 
         $loader = new JsonLocaleLoader($root);

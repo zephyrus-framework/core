@@ -10,10 +10,6 @@ use Zephyrus\Container\Container;
 use Zephyrus\Container\ContainerException;
 use Zephyrus\Container\NotFoundException;
 
-// ---------------------------------------------------------------------------
-// Minimal fixtures used only inside this test file.
-// ---------------------------------------------------------------------------
-
 final class SimpleService
 {
     public string $tag = 'default';
@@ -75,11 +71,6 @@ final class CircularB
     public function __construct(public readonly CircularA $a) {}
 }
 
-/**
- * Has a non-public constructor with a typed dependency.
- * When auto-wired, ReflectionClass::newInstanceArgs() throws ReflectionException
- * because the constructor is not publicly accessible from outside the class.
- */
 final class ProtectedConstructorService
 {
     protected function __construct(public readonly SimpleService $dep) {}
@@ -193,10 +184,6 @@ final class ServiceWithNullableUnionVariadic
     }
 }
 
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
 final class ContainerTest extends TestCase
 {
     private Container $container;
@@ -205,10 +192,6 @@ final class ContainerTest extends TestCase
     {
         $this->container = new Container();
     }
-
-    // ------------------------------------------------------------------
-    // bind(): transient factories
-    // ------------------------------------------------------------------
 
     public function testBindReturnsNewInstanceEachCall(): void
     {
@@ -231,10 +214,6 @@ final class ContainerTest extends TestCase
         self::assertInstanceOf(DependentService::class, $dep);
         self::assertInstanceOf(SimpleService::class, $dep->simple);
     }
-
-    // ------------------------------------------------------------------
-    // singleton(): shared factories
-    // ------------------------------------------------------------------
 
     public function testSingletonReturnsSameInstance(): void
     {
@@ -260,10 +239,6 @@ final class ContainerTest extends TestCase
         self::assertSame(1, $callCount);
     }
 
-    // ------------------------------------------------------------------
-    // instance(): pre-built values
-    // ------------------------------------------------------------------
-
     public function testInstanceAlwaysReturnsSameObject(): void
     {
         $svc = new SimpleService();
@@ -281,10 +256,6 @@ final class ContainerTest extends TestCase
         $this->container->instance('app.name', 'Zephyrus');
         self::assertSame('Zephyrus', $this->container->get('app.name'));
     }
-
-    // ------------------------------------------------------------------
-    // has()
-    // ------------------------------------------------------------------
 
     public function testHasReturnsTrueForExplicitBinding(): void
     {
@@ -323,10 +294,6 @@ final class ContainerTest extends TestCase
     {
         self::assertFalse($this->container->has('Zephyrus\NoSuchClass'));
     }
-
-    // ------------------------------------------------------------------
-    // Auto-wiring
-    // ------------------------------------------------------------------
 
     public function testAutoWireClassWithNoConstructor(): void
     {
@@ -588,9 +555,6 @@ final class ContainerTest extends TestCase
         );
     }
 
-    /**
-     * Asserts that auto-wiring $id is refused with the full variadic message for $param of kind $kind.
-     */
     private function assertAutoWireRefusesVariadic(string $id, string $param, string $kind): void
     {
         try {
@@ -605,9 +569,6 @@ final class ContainerTest extends TestCase
         }
     }
 
-    /**
-     * Runs $callback with a counting autoloader registered and returns the number of calls.
-     */
     private function countAutoloadCalls(callable $callback): int
     {
         $calls = 0;
@@ -636,16 +597,11 @@ final class ContainerTest extends TestCase
 
     public function testAutoWireThrowsContainerExceptionWhenInstantiationFails(): void
     {
-        // The container wraps the ReflectionException from newInstanceArgs() in ContainerException.
         $this->expectException(ContainerException::class);
         $this->expectExceptionMessageMatches('/Failed to construct/');
 
         $this->container->get(ProtectedConstructorService::class);
     }
-
-    // ------------------------------------------------------------------
-    // Circular dependency detection
-    // ------------------------------------------------------------------
 
     public function testCircularDependencyThrowsContainerException(): void
     {
@@ -659,10 +615,6 @@ final class ContainerTest extends TestCase
             );
         }
     }
-
-    // ------------------------------------------------------------------
-    // make(): always-fresh resolution
-    // ------------------------------------------------------------------
 
     public function testMakeReturnsFreshInstanceFromTransientBinding(): void
     {
@@ -678,8 +630,8 @@ final class ContainerTest extends TestCase
     {
         $this->container->singleton(SimpleService::class, fn() => new SimpleService());
 
-        $a = $this->container->get(SimpleService::class);  // caches
-        $b = $this->container->make(SimpleService::class); // bypasses cache
+        $a = $this->container->get(SimpleService::class);
+        $b = $this->container->make(SimpleService::class);
 
         self::assertNotSame($a, $b);
     }
@@ -697,10 +649,6 @@ final class ContainerTest extends TestCase
         $svc = $this->container->make(SimpleService::class);
         self::assertInstanceOf(SimpleService::class, $svc);
     }
-
-    // ------------------------------------------------------------------
-    // Re-registration (overwrite)
-    // ------------------------------------------------------------------
 
     public function testRebindingOverwritesPreviousBinding(): void
     {
@@ -726,7 +674,7 @@ final class ContainerTest extends TestCase
             $s->tag = 'old';
             return $s;
         });
-        $this->container->get(SimpleService::class); // resolve + cache
+        $this->container->get(SimpleService::class);
 
         $this->container->singleton(SimpleService::class, function () {
             $s = new SimpleService();
@@ -736,10 +684,6 @@ final class ContainerTest extends TestCase
 
         self::assertSame('new', $this->container->get(SimpleService::class)->tag);
     }
-
-    // ------------------------------------------------------------------
-    // Interface binding
-    // ------------------------------------------------------------------
 
     public function testBindingInterfaceToConcreteClass(): void
     {

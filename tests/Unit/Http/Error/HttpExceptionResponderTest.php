@@ -248,8 +248,6 @@ final class HttpExceptionResponderTest extends TestCase
         self::assertSame('runtime', $response->body);
     }
 
-    // ---- ValidationException → 422 -----------------------------------------
-
     public function testMapsValidationExceptionTo422PlainText(): void
     {
         $responder = new HttpExceptionResponder();
@@ -312,10 +310,6 @@ final class HttpExceptionResponderTest extends TestCase
         self::assertSame(422, $decoded['status']);
         self::assertSame(['Must be an integer.'], $decoded['errors']['age']);
     }
-
-    // -----------------------------------------------------------------
-    // Custom exception handler registry
-    // -----------------------------------------------------------------
 
     public function testCustomHandlerOverridesBuiltInMapping(): void
     {
@@ -385,13 +379,10 @@ final class HttpExceptionResponderTest extends TestCase
             fn (\Throwable $e, ?Request $r) => Response::text('caught runtime', 500),
         );
 
-        // LogicException extends \Exception, not RuntimeException → should NOT match
         $response = $responder->toResponse(new \LogicException('not a runtime'));
         self::assertSame(500, $response->status);
-        self::assertSame('Internal Server Error', $response->body); // built-in fallback
+        self::assertSame('Internal Server Error', $response->body);
 
-        // \InvalidArgumentException extends \LogicException → also NOT runtime
-        // But a custom subclass of RuntimeException should match
         $response2 = $responder->toResponse(new \UnexpectedValueException('is runtime'));
         self::assertSame(500, $response2->status);
         self::assertSame('caught runtime', $response2->body);
@@ -400,7 +391,6 @@ final class HttpExceptionResponderTest extends TestCase
     public function testNoCustomHandlerFallsToBuiltIn(): void
     {
         $responder = new HttpExceptionResponder();
-        // Register handler for a class that won't match
         $responder->registerHandler(
             \InvalidArgumentException::class,
             fn (\Throwable $e, ?Request $r) => Response::text('never called', 999),

@@ -84,14 +84,12 @@ final class PhpEngineTest extends TestCase
         $engine = new PhpEngine($this->viewsDir);
 
         self::assertFalse($engine->exists('nonexistent'));
-        self::assertFalse($engine->exists('hello.latte')); // Wrong extension
+        self::assertFalse($engine->exists('hello.latte'));
     }
 
     public function testCustomExtension(): void
     {
         $engine = new PhpEngine($this->viewsDir, '.latte');
-        // .latte templates can also be rendered as plain PHP includes.
-        // (Latte syntax won't be processed, but the file exists.)
         self::assertTrue($engine->exists('hello'));
     }
 
@@ -100,7 +98,6 @@ final class PhpEngineTest extends TestCase
         $engine = new PhpEngine($this->viewsDir);
         $output = $engine->render('hello', ['name' => '<script>xss</script>']);
 
-        // Our PHP template uses htmlspecialchars, so XSS is escaped.
         self::assertStringNotContainsString('<script>', $output);
         self::assertStringContainsString('&lt;script&gt;', $output);
     }
@@ -109,7 +106,6 @@ final class PhpEngineTest extends TestCase
     {
         $engine = new PhpEngine($this->viewsDir);
 
-        // Render with different args should not leak state.
         $first = $engine->render('hello', ['name' => 'Alice']);
         $second = $engine->render('hello', ['name' => 'Bob']);
 
@@ -152,10 +148,6 @@ final class PhpEngineTest extends TestCase
 
         self::assertSame('Hello, World!', $engine->render('hello', ['name' => 'World']));
     }
-
-    // ------------------------------------------------------------------
-    // Path containment: the page identifier is include()d
-    // ------------------------------------------------------------------
 
     public function testRefusesToRenderATemplateOutsideTheDirectory(): void
     {

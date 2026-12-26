@@ -166,7 +166,7 @@ final class FileTest extends TestCase
 
         self::assertTrue($copy->exists());
         self::assertSame('original content', $copy->read());
-        self::assertTrue($file->exists()); // Original still exists.
+        self::assertTrue($file->exists());
     }
 
     public function testCopyOfASourceHoldingANulByteIsNotFoundWithTheByteEscaped(): void
@@ -202,7 +202,7 @@ final class FileTest extends TestCase
 
         self::assertTrue($moved->exists());
         self::assertSame('movable', $moved->read());
-        self::assertFalse(file_exists($src)); // Original is gone.
+        self::assertFalse(file_exists($src));
     }
 
     public function testMoveRefusesAStreamWrapperDestinationAndKeepsTheSource(): void
@@ -284,7 +284,7 @@ final class FileTest extends TestCase
     public function testDeleteIsIdempotent(): void
     {
         $file = new File($this->tempDir . '/already-gone.txt');
-        $file->delete(); // Should not throw.
+        $file->delete();
         self::assertFalse($file->exists());
     }
 
@@ -401,10 +401,6 @@ final class FileTest extends TestCase
         self::assertTrue($file->isReadable());
         self::assertTrue($file->isWritable());
     }
-
-    // ------------------------------------------------------------------
-    // Permissions never exceed what the process umask allows
-    // ------------------------------------------------------------------
 
     public function testCreateAppliesRestrictivePermissionsUnderAPermissiveUmask(): void
     {
@@ -524,10 +520,6 @@ final class FileTest extends TestCase
         self::assertSame(0600, fileperms($path) & 0777);
         self::assertSame('new', (string) file_get_contents($path));
     }
-
-    // ------------------------------------------------------------------
-    // Replacing content never follows a symbolic link
-    // ------------------------------------------------------------------
 
     public function testWriteReplacesASymlinkInsteadOfClobberingItsTarget(): void
     {
@@ -873,10 +865,6 @@ final class FileTest extends TestCase
         }
     }
 
-    /**
-     * Fork a process that opens the FIFO `$fifo` for writing, which blocks until a reader opens it,
-     * then creates `$marker` once the open returns.
-     */
     private function forkFifoWriter(string $fifo, string $marker): int
     {
         $pid = pcntl_fork();
@@ -1626,9 +1614,6 @@ final class FileTest extends TestCase
         };
     }
 
-    /**
-     * Run as root, to give the directory and the file their owners; root is the writer.
-     */
     private function fileInSharedDirectory(int $directoryMode, int $directoryOwner, int $fileOwner): string
     {
         if (!function_exists('posix_geteuid') || posix_geteuid() !== 0) {
@@ -1646,10 +1631,6 @@ final class FileTest extends TestCase
         return $path;
     }
 
-    /**
-     * Run `$operation` with every file it writes capped at `$bytes`, every error reported, and
-     * an error handler that throws on any not silenced with @.
-     */
     private static function underFileSizeLimit(int $bytes, \Closure $operation): void
     {
         $toLimit = static fn (int|string $value): int => $value === 'unlimited' ? POSIX_RLIMIT_INFINITY : (int) $value;
@@ -1698,8 +1679,6 @@ final class FileTest extends TestCase
     }
 
     /**
-     * Fork a process that appends each of `$lines` to `$path`, then kills itself.
-     *
      * @param list<string> $lines
      */
     private function forkAppender(string $path, array $lines, float $lockWaitSeconds = 10.0): int
@@ -1735,10 +1714,6 @@ final class FileTest extends TestCase
         }
     }
 
-    /**
-     * Fork a process that appends to `$path`, writes the class and message of its exception to
-     * `$report` and its duration in seconds to `$report-elapsed`, then kills itself.
-     */
     private function forkReportingAppender(string $path, string $report, float $lockWaitSeconds = 10.0): int
     {
         $pid = pcntl_fork();
@@ -1783,10 +1758,6 @@ final class FileTest extends TestCase
         }
     }
 
-    /**
-     * Return once process `$pid` holds one more open handle on `$lockedPath` than this process
-     * does (the handle it opened to take the lock), has exited, or `$path` exists.
-     */
     private static function waitUntilBlockedOnALockOrDone(int $pid, string $path, string $lockedPath): void
     {
         $lockedPath = (string) realpath($lockedPath);
@@ -1815,10 +1786,6 @@ final class FileTest extends TestCase
         return $count;
     }
 
-    /**
-     * Fork a process that keeps replacing `$path`, by atomic rename, with a regular file
-     * and with a link to `$target`; it never writes through the link.
-     */
     private function forkPathSwapper(string $path, string $target): int
     {
         $parent = posix_getpid();
@@ -1843,11 +1810,7 @@ final class FileTest extends TestCase
         }
     }
 
-    /**
-     * Fork a process that keeps placing a link to the absent `$target` at `$path` whenever
-     * the path is free. PHP's symlink() follows a dangling link at its link name, so the
-     * link is made under a free side name and renamed into place.
-     */
+    /** PHP's symlink() follows a dangling link at its link name: the link is made aside, then renamed into place. */
     private function forkLinkPlanter(string $path, string $target): int
     {
         $parent = posix_getpid();

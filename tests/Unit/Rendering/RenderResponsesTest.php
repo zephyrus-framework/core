@@ -109,18 +109,12 @@ final class RenderResponsesTest extends TestCase
         self::assertSame(200, $html->status);
     }
 
-    /**
-     * Create a test controller that exposes the protected trait methods.
-     */
     private function createTestController(): TestRenderController
     {
         return new TestRenderController();
     }
 }
 
-/**
- * Concrete test controller that uses RenderResponses and exposes protected methods.
- */
 final class TestRenderController extends Controller
 {
     use RenderResponses;

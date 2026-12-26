@@ -12,10 +12,6 @@ use Zephyrus\Http\Response;
 
 final class ResponseTest extends TestCase
 {
-    // -------------------------------------------------------------------------
-    // Factory methods
-    // -------------------------------------------------------------------------
-
     public function testTextFactoryBuildsPlainTextResponse(): void
     {
         $response = Response::text('hello');
@@ -123,10 +119,6 @@ final class ResponseTest extends TestCase
         self::assertSame('', $response->body);
     }
 
-    // -------------------------------------------------------------------------
-    // Immutable mutation helpers
-    // -------------------------------------------------------------------------
-
     public function testWithHeaderReturnsNewResponseInstance(): void
     {
         $initial = Response::text('ok');
@@ -207,10 +199,6 @@ final class ResponseTest extends TestCase
         self::assertSame($initial->headers, $updated->headers);
     }
 
-    // -------------------------------------------------------------------------
-    // statusPhrase()
-    // -------------------------------------------------------------------------
-
     /** @return array<string, array{int, string}> */
     public static function provideCommonStatusCodes(): array
     {
@@ -258,10 +246,6 @@ final class ResponseTest extends TestCase
         self::assertSame('Unknown Status', $response->statusPhrase());
     }
 
-    // -------------------------------------------------------------------------
-    // toStatusLine()
-    // -------------------------------------------------------------------------
-
     public function testToStatusLineFormatsHttpVersionCodeAndPhrase(): void
     {
         $response = Response::text('ok');
@@ -296,10 +280,6 @@ final class ResponseTest extends TestCase
 
         self::assertSame('HTTP/1.1 999 Unknown Status', $response->toStatusLine());
     }
-
-    // -------------------------------------------------------------------------
-    // send(): body output (captured via output buffering, no headers needed)
-    // -------------------------------------------------------------------------
 
     public function testSendWritesBodyToOutputStream(): void
     {
@@ -369,10 +349,6 @@ final class ResponseTest extends TestCase
         self::assertSame($body, $output);
     }
 
-    // -------------------------------------------------------------------------
-    // toHeaderLines(): pure header-line builder (testable without SAPI)
-    // -------------------------------------------------------------------------
-
     public function testToHeaderLinesReturnsEmptyArrayWhenNoHeaders(): void
     {
         $response = Response::noContent();
@@ -417,10 +393,6 @@ final class ResponseTest extends TestCase
             $response->toHeaderLines(),
         );
     }
-
-    // -------------------------------------------------------------------------
-    // withCookie()
-    // -------------------------------------------------------------------------
 
     public function testTheCookieValueIsHiddenFromTheTraceOfARefusedCookie(): void
     {
@@ -888,12 +860,6 @@ final class ResponseTest extends TestCase
         ];
     }
 
-    // -------------------------------------------------------------------------
-    // send(): status code emission
-    //
-    // headers_list() is not visible under the CLI SAPI; headers are checked via toHeaderLines().
-    // -------------------------------------------------------------------------
-
     #[RunInSeparateProcess]
     public function testSendEmitsStatusCodeToSapi(): void
     {
@@ -973,9 +939,6 @@ final class ResponseTest extends TestCase
     }
 
     /**
-     * A request target must stay on this site: anything a browser could read as
-     * another origin, or a header break, falls back.
-     *
      * @return iterable<string, array{string, string}>
      */
     public static function localRedirectTargets(): iterable
@@ -1032,9 +995,6 @@ final class ResponseTest extends TestCase
     }
 
     /**
-     * A request parameter can arrive as an array (?next[]=x), so a non-string
-     * target must fall back rather than raise a TypeError on every such request.
-     *
      * @return iterable<string, array{mixed}>
      */
     public static function nonStringLocalRedirectTargets(): iterable
@@ -1172,10 +1132,6 @@ final class ResponseTest extends TestCase
         self::assertTrue($response->hasNonBlankHeader('Set-Cookie'));
         self::assertFalse(Response::noContent()->hasNonBlankHeader('Set-Cookie'));
     }
-
-    // -------------------------------------------------------------------------
-    // Header value validation
-    // -------------------------------------------------------------------------
 
     #[DataProvider('controlCharacterValues')]
     public function testWithHeaderRefusesControlCharacterInValue(string $value): void

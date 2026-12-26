@@ -14,8 +14,6 @@ use Zephyrus\Upload\FileUpload;
 
 final class RequestTest extends TestCase
 {
-    // fromArray: existing contract tests
-
     public function testFactoryNormalizesMethodAndHeaders(): void
     {
         $request = Request::fromArray(
@@ -201,8 +199,6 @@ final class RequestTest extends TestCase
         self::assertNull($request->file('missing'));
     }
 
-    // isJson + isSecure helpers
-
     public function testIsJsonReturnsTrueForJsonContentType(): void
     {
         $request = Request::fromArray(
@@ -275,7 +271,6 @@ final class RequestTest extends TestCase
             ],
         );
 
-        // Without trusted proxies, forwarded headers are ignored.
         self::assertSame('198.51.100.5', $request->clientIp());
     }
 
@@ -326,11 +321,8 @@ final class RequestTest extends TestCase
         self::assertSame('8.8.8.8', $request->clientIp());
     }
 
-    // fromGlobals: client IP behind trusted proxies (right to left walk)
-
     public function testFromGlobalsIgnoresForgedLeftmostForwardedForEntry(): void
     {
-        // The leftmost X-Forwarded-For entry is caller-controlled and must not win.
         $request = Request::fromGlobals(
             server: [
                 'REQUEST_METHOD'        => 'GET',
@@ -681,8 +673,6 @@ final class RequestTest extends TestCase
         self::assertSame('198.51.100.7', $request->clientIp());
     }
 
-    // fromGlobals: which forwarding headers may be read at all (trustedHeaders)
-
     public function testTrustedHeadersDefaultIsTheXForwardedFamilyOnly(): void
     {
         self::assertSame(
@@ -693,7 +683,6 @@ final class RequestTest extends TestCase
 
     public function testFromGlobalsIgnoresForgedForwardedHeaderWhenProxyManagesForwardedForOnly(): void
     {
-        // The proxy never writes Forwarded, so a Forwarded header here came from the caller.
         $request = Request::fromGlobals(
             server: [
                 'REQUEST_METHOD'       => 'GET',
@@ -794,7 +783,6 @@ final class RequestTest extends TestCase
 
     public function testFromGlobalsDoesNotFallBackToAnUntrustedChainHeader(): void
     {
-        // Forwarded yields no usable hop, and X-Forwarded-For is not allowlisted.
         $request = Request::fromGlobals(
             server: [
                 'REQUEST_METHOD'       => 'GET',
@@ -852,7 +840,6 @@ final class RequestTest extends TestCase
 
     public function testFromGlobalsIgnoresAnUnknownConfiguredHeaderName(): void
     {
-        // An unknown name enables nothing and never throws; SecurityConfig rejects typos.
         $request = Request::fromGlobals(
             server: [
                 'REQUEST_METHOD'       => 'GET',
@@ -867,8 +854,6 @@ final class RequestTest extends TestCase
 
         self::assertSame('10.0.0.1', $request->clientIp());
     }
-
-    // fromGlobals: the same allowlist governs the URI
 
     public function testFromGlobalsIgnoresForwardedHostAndProtoOutsideTheAllowlist(): void
     {
@@ -925,8 +910,6 @@ final class RequestTest extends TestCase
         );
         self::assertSame('http://app.internal/x', $denied->uri()->full());
     }
-
-    // fromGlobals: URI construction
 
     #[DataProvider('forwardedPortsThatAreNotPortNumbers')]
     public function testFromGlobalsIgnoresForwardedPortThatIsNotAPortNumber(string $port): void
@@ -1104,8 +1087,6 @@ final class RequestTest extends TestCase
     }
 
     /**
-     * An empty last entry reads as no header, so the Host header and the server port apply.
-     *
      * @return iterable<string, array{array<string, string>, string}>
      */
     public static function xForwardedHeadersAndTheirLastEntry(): iterable
@@ -1160,7 +1141,6 @@ final class RequestTest extends TestCase
             ],
         );
 
-        // Without trusted proxies, forwarded proto/host are ignored.
         self::assertSame('http://app.internal/reports', $request->uri()->full());
         self::assertFalse($request->uri()->isSecure());
     }
@@ -1567,8 +1547,6 @@ final class RequestTest extends TestCase
         self::assertSame('GET', $request->method);
     }
 
-    // fromGlobals: header extraction
-
     public function testFromGlobalsExtractsHttpPrefixedHeaders(): void
     {
         $request = Request::fromGlobals(
@@ -1631,8 +1609,6 @@ final class RequestTest extends TestCase
 
         self::assertNull($request->headers()->get('content-type'));
     }
-
-    // fromGlobals: body parsing
 
     #[DataProvider('unparsableJsonBodies')]
     public function testFromGlobalsFlagsJsonBodyThatIsNotAnObject(string $raw): void
@@ -1892,8 +1868,6 @@ final class RequestTest extends TestCase
         self::assertSame([], $request->body()->all());
     }
 
-    // fromGlobals: method override
-
     public function testFromGlobalsMethodOverrideViaPostField(): void
     {
         $request = Request::fromGlobals(
@@ -1907,7 +1881,6 @@ final class RequestTest extends TestCase
         );
 
         self::assertSame('DELETE', $request->method);
-        // Override field stays in body (controller may inspect it)
         self::assertSame('DELETE', $request->body()->get('_method'));
     }
 
@@ -1955,7 +1928,6 @@ final class RequestTest extends TestCase
             post: ['_method' => 'PATCH'],
         );
 
-        // Header wins over body field
         self::assertSame('DELETE', $request->method);
     }
 
@@ -1988,8 +1960,6 @@ final class RequestTest extends TestCase
 
         self::assertSame('GET', $request->method);
     }
-
-    // fromGlobals: cookies
 
     public function testFromGlobalsCookiesAreAvailable(): void
     {
@@ -2211,8 +2181,6 @@ final class RequestTest extends TestCase
         self::assertSame('/tmp/a', $files[0]->tmpPath);
     }
 
-    // fromGlobals: query string
-
     public function testFromGlobalsPopulatesQueryFromGetArray(): void
     {
         $request = Request::fromGlobals(
@@ -2228,8 +2196,6 @@ final class RequestTest extends TestCase
         self::assertSame('2', $request->query('page'));
         self::assertNull($request->query('missing'));
     }
-
-    // fromGlobals: absolute REQUEST_URI (reverse proxy)
 
     #[DataProvider('absoluteRequestTargetsWithMixedCaseScheme')]
     public function testFromGlobalsIgnoresTheSchemeAndAuthorityOfAnAbsoluteTargetFromATrustedProxy(string $target, string $expected): void
@@ -2336,8 +2302,6 @@ final class RequestTest extends TestCase
         yield 'fragment is kept after the root path' => ['https://h#f', [], 'http://app.example.test/#f'];
     }
 
-    // fromGlobals: delete / patch with JSON body
-
     public function testFromGlobalsDeleteWithJsonBodyIsParsed(): void
     {
         $request = Request::fromGlobals(
@@ -2369,8 +2333,6 @@ final class RequestTest extends TestCase
         self::assertSame(true, $request->body()->get('active'));
         self::assertSame(4.5, $request->body()->get('score'));
     }
-
-    // getParameter / getParameters / getHeader convenience methods
 
     public function testGetParameterPrefersBodyOverQuery(): void
     {
@@ -2415,7 +2377,6 @@ final class RequestTest extends TestCase
 
         $params = $request->getParameters();
 
-        // Body overwrites query for shared keys (array_merge behavior)
         self::assertSame('Alice', $params['name']);
         self::assertSame('admin', $params['role']);
         self::assertSame('1', $params['page']);

@@ -631,8 +631,6 @@ final class RouteCacheTest extends TestCase
     }
 
     /**
-     * A controller whose parent, trait and interface live in lib/, and whose second parent lives outside the root.
-     *
      * @return array{ControllerTree, RouteCache, array<string, string>}
      */
     private function inheritingController(): array

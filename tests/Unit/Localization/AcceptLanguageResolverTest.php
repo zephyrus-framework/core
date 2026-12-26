@@ -35,8 +35,6 @@ final class AcceptLanguageResolverTest extends TestCase
         self::assertSame('zz', $this->resolver->resolve('', [], 'fr', 'zz'));
     }
 
-    // -- Empty / trivial inputs -----------------------------------------------
-
     public function testReturnsDefaultWhenHeaderIsEmpty(): void
     {
         self::assertSame('en', $this->resolver->resolve(''));
@@ -47,8 +45,6 @@ final class AcceptLanguageResolverTest extends TestCase
         self::assertSame('fr', $this->resolver->resolve('   ', defaultLocale: 'fr'));
     }
 
-    // -- No supported-locale filter (open accept-any mode) --------------------
-
     public function testReturnsFirstNormalizedLocaleWhenNoSupportedList(): void
     {
         self::assertSame('fr', $this->resolver->resolve('fr, en'));
@@ -56,7 +52,6 @@ final class AcceptLanguageResolverTest extends TestCase
 
     public function testNormalizesLocaleCase(): void
     {
-        // FR-ca → fr-CA (lang lowercase, region uppercase)
         self::assertSame('fr-CA', $this->resolver->resolve('FR-ca'));
     }
 
@@ -95,23 +90,18 @@ final class AcceptLanguageResolverTest extends TestCase
         self::assertSame('de', $this->resolver->resolve('', [], 'de', str_repeat('a', 36)));
     }
 
-    // -- Quality value ordering -----------------------------------------------
-
     public function testQValueOrderingPicksHighestQuality(): void
     {
-        // en has higher q, so it should win even though fr appears first
         self::assertSame('en', $this->resolver->resolve('fr;q=0.5, en;q=1.0'));
     }
 
     public function testImplicitQValueOfOneBeatsExplicitLowerQ(): void
     {
-        // fr has implicit q=1.0 so it beats de;q=0.9
         self::assertSame('fr', $this->resolver->resolve('de;q=0.9, fr'));
     }
 
     public function testMultipleCandidatesOrderedCorrectly(): void
     {
-        // fr;q=0.9 > de;q=0.8 > en;q=0.7
         self::assertSame('fr', $this->resolver->resolve('en;q=0.7, fr;q=0.9, de;q=0.8'));
     }
 
@@ -122,7 +112,6 @@ final class AcceptLanguageResolverTest extends TestCase
 
     public function testQValueAboveOneIsClampedToOne(): void
     {
-        // fr is clamped to q=1.0 and stays ahead of en;q=0.9.
         self::assertSame('fr', $this->resolver->resolve('fr;q=1.5, en;q=0.9'));
     }
 
@@ -138,7 +127,6 @@ final class AcceptLanguageResolverTest extends TestCase
 
     public function testDuplicateCandidatesAreDeDuplicatedAfterOrdering(): void
     {
-        // en appears twice; highest-q en still wins, duplicates are collapsed.
         self::assertSame('en', $this->resolver->resolve('en;q=0.7, fr;q=0.9, en;q=1.0'));
     }
 
@@ -183,11 +171,8 @@ final class AcceptLanguageResolverTest extends TestCase
         ));
     }
 
-    // -- Supported-locales filter ---------------------------------------------
-
     public function testFiltersToSupportedLocales(): void
     {
-        // de and es are not supported; fr is, so fr should win
         self::assertSame('fr', $this->resolver->resolve('de, es, fr', supportedLocales: ['en', 'fr']));
     }
 
@@ -241,11 +226,8 @@ final class AcceptLanguageResolverTest extends TestCase
         ));
     }
 
-    // -- Regional fallback (fr-CA → fr) ---------------------------------------
-
     public function testRegionalFallbackFromHeaderToBaseLanguage(): void
     {
-        // fr-CA is not in supported list; base language fr is → return fr
         self::assertSame('fr', $this->resolver->resolve('fr-CA', supportedLocales: ['en', 'fr']));
     }
 
@@ -256,15 +238,11 @@ final class AcceptLanguageResolverTest extends TestCase
 
     public function testRegionalFallbackNoSupportedListReturnsFull(): void
     {
-        // No supported list → regional locale returned as-is (normalized)
         self::assertSame('fr-CA', $this->resolver->resolve('fr-CA'));
     }
 
-    // -- Requested-locale override --------------------------------------------
-
     public function testRequestedLocaleOverridesHeader(): void
     {
-        // Even though header says en, explicit requestedLocale=fr wins
         self::assertSame('fr', $this->resolver->resolve('en', requestedLocale: 'fr'));
     }
 
@@ -275,7 +253,6 @@ final class AcceptLanguageResolverTest extends TestCase
 
     public function testRequestedLocaleRegionalFallbackInSupportedList(): void
     {
-        // requestedLocale=fr-CA, supported has fr but not fr-CA → return fr
         self::assertSame('fr', $this->resolver->resolve(
             acceptLanguageHeader: 'en',
             supportedLocales:     ['en', 'fr'],
@@ -285,7 +262,6 @@ final class AcceptLanguageResolverTest extends TestCase
 
     public function testRequestedLocaleNotInSupportedFallsToHeader(): void
     {
-        // requestedLocale=de, not supported; header has fr which is supported
         self::assertSame('fr', $this->resolver->resolve(
             acceptLanguageHeader: 'fr, en',
             supportedLocales:     ['en', 'fr'],
@@ -323,8 +299,6 @@ final class AcceptLanguageResolverTest extends TestCase
         ));
     }
 
-    // -- Default fallback chain -----------------------------------------------
-
     public function testDefaultFallbackWhenNothingMatches(): void
     {
         self::assertSame('en', $this->resolver->resolve(
@@ -343,11 +317,8 @@ final class AcceptLanguageResolverTest extends TestCase
         ));
     }
 
-    // -- Complex real-world header strings ------------------------------------
-
     public function testRealWorldBrowserHeader(): void
     {
-        // Typical browser: en-US first, then en, then wildcard
         self::assertSame('en', $this->resolver->resolve(
             acceptLanguageHeader: 'en-US,en;q=0.9,fr;q=0.8',
             supportedLocales:     ['en', 'fr'],
@@ -397,8 +368,6 @@ final class AcceptLanguageResolverTest extends TestCase
             defaultLocale:        'zh-Hant-TW',
         ));
     }
-
-    // -- Header parameters, weights and tags ------------------------------------
 
     public function testAnAllowlistEntryThatNormalizesToNothingIsDroppedBeforeTheFirstSupportedFallback(): void
     {
@@ -451,8 +420,6 @@ final class AcceptLanguageResolverTest extends TestCase
     {
         self::assertSame('en', $this->resolver->resolve('fr, fr, en', ['en', 'de'], 'de'));
     }
-
-    // -- Tag normalization --------------------------------------------------------
 
     public function testADefaultLocaleIsTrimmed(): void
     {

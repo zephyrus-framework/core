@@ -65,7 +65,7 @@ final class RouteCollection
     }
 
     /**
-     * Names the last added route (what Router::name() calls).
+     * Names the last added route.
      *
      * @throws \LogicException When the collection is empty.
      */
@@ -89,13 +89,11 @@ final class RouteCollection
     }
 
     /**
-     * Adds global middlewares the last added route skips, keeping the ones it already skips
-     * (what Router::withoutMiddleware() calls).
+     * Adds global middlewares the last added route skips, keeping the ones it already skips.
      *
      * @param array<int, string> $middlewares Global middleware classes or interfaces.
      * @throws \LogicException When the collection is empty.
-     * @throws RouteMiddlewareException When a class is not a middleware or would skip a framework security
-     *                                  middleware.
+     * @throws RouteMiddlewareException When a name is not a middleware or would skip a framework security one.
      */
     #[\NoDiscard]
     public function withLastRouteExcludedMiddlewares(array $middlewares): self
@@ -496,15 +494,10 @@ final class RouteCollection
     }
 
     /**
-     * Matches a method and path, or throws.
+     * Matches a method and path, or throws; static routes are tried first, and GET also serves HEAD.
+     * Control characters are refused only while $path still holds them: Request::path() has rewritten them.
      *
-     * Routes without a parameter are tried before parameterised ones, each group in registration
-     * order, and the first route matching both path and method wins. A 405 is raised only when a
-     * route matches the path but none accepts the method; a GET route also accepts HEAD.
-     * A control character is refused only while $path still holds it: Request::path() has already rewritten
-     * it, so RouteDispatcher::match() checks the raw target first.
-     *
-     * @throws RouteNotFoundException When no route matches, or the path is not valid UTF-8 or contains a control character.
+     * @throws RouteNotFoundException When no route matches, or the path is not valid UTF-8 or has a control character.
      * @throws MethodNotAllowedException When the path matches but no route accepts the method.
      * @throws RouteSignatureException When a route constraint is not a valid regular expression.
      */
@@ -560,16 +553,11 @@ final class RouteCollection
     }
 
     /**
-     * Matches one route against a normalized path, or returns null.
+     * Literals are compared raw: a guard on Request::path() sees what dispatches, and "%2F" never splits a segment.
+     * Values are decoded before their constraint is checked, or "%2E%2E" would pass one that forbids dots.
      *
-     * Literal segments are compared raw, never decoded, so a guard reading Request::path()
-     * sees the segments that dispatch. The path must not be decoded before splitting, or
-     * "/p%2Fq" would collide with "/p/q".
-     * Parameter values are decoded before their constraint is checked, or "%2E%2E" would
-     * pass a constraint that forbids dots.
-     *
-     * @param array{0: string, 1: RoutePathRefusal}|null $refusedValue Set to the parameter name and problem when every
-     *                                                       segment matches but a decoded value is refused.
+     * @param array{0: string, 1: RoutePathRefusal}|null $refusedValue Set to the parameter name and problem when
+     *                                               every segment matches but a decoded value is refused.
      * @return array<string, string>|null
      */
     private function extractParameters(Route $route, string $path, ?array &$refusedValue = null): ?array
@@ -623,11 +611,7 @@ final class RouteCollection
         return $parameters;
     }
 
-    /**
-     * Splits a normalized path into raw, still percent-encoded segments.
-     *
-     * @return array<int, string>
-     */
+    /** @return array<int, string> */
     private function segments(string $path): array
     {
         $normalized = $this->normalizePath($path);
@@ -639,13 +623,7 @@ final class RouteCollection
         return explode('/', ltrim($normalized, '/'));
     }
 
-    /**
-     * Why a value is refused: it is not valid UTF-8 or contains a control character (C0 or DEL), or null.
-     *
-     * No route constraint can admit such a value: invalid UTF-8 or NUL bound through PDO emulated
-     * prepares can segfault the worker on pdo_pgsql. Uses /u rather than mb_check_encoding(),
-     * so ext-mbstring is not required.
-     */
+    /** No constraint admits these: invalid UTF-8 or NUL bound through PDO emulated prepares can segfault pdo_pgsql. */
     private static function valueProblem(string $value): ?RoutePathRefusal
     {
         if (preg_match(Uri::CONTROL_CHARACTER_PATTERN, $value) === 1) {
@@ -660,12 +638,7 @@ final class RouteCollection
         return @preg_match('//u', $value) === 1;
     }
 
-    /**
-     * Why a path is refused, or null when it may be matched.
-     *
-     * The raw path is checked before "?" or "#", and before normalizePath(), because parse_url() rewrites
-     * control bytes to "_" rather than failing.
-     */
+    /** Checks the raw path: parse_url() rewrites control bytes to "_" instead of failing. */
     private static function pathRefusalReason(string $rawPath): ?RoutePathRefusal
     {
         $rawPath = self::pathBeforeQuery($rawPath);
@@ -686,11 +659,7 @@ final class RouteCollection
         return substr($path, 0, strcspn($path, '?#'));
     }
 
-    /**
-     * The routes in the order they are tried: static routes first, then parameterised ones.
-     *
-     * @return list<Route>
-     */
+    /** @return list<Route> */
     private function routesInMatchOrder(): array
     {
         if ($this->routesInMatchOrderCache !== null) {
@@ -722,13 +691,7 @@ final class RouteCollection
         return true;
     }
 
-    /**
-     * Reduces a request path to the form routes are matched against.
-     *
-     * A leading run of slashes is collapsed first, because parse_url() reads "//host/x" as
-     * an authority. A target parse_url() refuses is kept as written, up to "?" or "#"; a target
-     * without a path resolves to "/".
-     */
+    /** parse_url() reads a leading "//" as an authority, so that run is collapsed first. */
     private function normalizePath(string $path): string
     {
         if (str_starts_with($path, '//')) {
@@ -749,7 +712,6 @@ final class RouteCollection
             return $normalized === '/' ? '/' : $normalized;
         }
 
-        // Strict mode keeps the trailing slash, so /users/ and /users differ.
         $hasTrailingSlash = str_ends_with($parsedPath, '/') && strlen($parsedPath) > 1;
         $normalized = '/' . trim($parsedPath, '/');
 

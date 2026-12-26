@@ -7,24 +7,12 @@ namespace Zephyrus\Rendering;
 use Zephyrus\Exceptions\MessageValue;
 use Zephyrus\Exceptions\ZephyrusRuntimeException;
 
-/**
- * Thrown when template rendering fails.
- *
- * Covers missing templates, engine misconfiguration, and render-time errors.
- */
+/** Thrown when rendering fails: missing template, engine misconfiguration or render-time error. */
 final class RenderException extends ZephyrusRuntimeException
 {
-    /**
-     * The absolute path the page identifier resolved to, when there is one.
-     */
     private ?string $resolvedPath = null;
 
-    /**
-     * The template could not be found on disk.
-     *
-     * The message carries only the page identifier, so logs and error pages do
-     * not expose the filesystem layout. The path is available via resolvedPath().
-     */
+    /** A missing template; the message names the page only, never the server path. */
     public static function templateNotFound(string $page, string $resolvedPath): self
     {
         $exception = new self(sprintf('Template [%s] not found.', $page));
@@ -47,21 +35,13 @@ final class RenderException extends ZephyrusRuntimeException
         ));
     }
 
-    /**
-     * The absolute path the missing template resolved to, or null when none was recorded.
-     */
+    /** The server path tried for a missing template, or null for other failures. */
     public function resolvedPath(): ?string
     {
         return $this->resolvedPath;
     }
 
-    /**
-     * The template exists but rendering failed.
-     *
-     * The previous message is appended verbatim, so it may name a server path
-     * when the engine or PHP reports one. It is kept on purpose: a render failure
-     * without its cause cannot be diagnosed, unlike templateNotFound().
-     */
+    /** A failed render; the previous message is appended verbatim and may name a server path. */
     public static function renderFailed(string $page, \Throwable $previous): self
     {
         return new self(

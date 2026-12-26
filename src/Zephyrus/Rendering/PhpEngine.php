@@ -7,23 +7,10 @@ namespace Zephyrus\Rendering;
 use Zephyrus\FileSystem\SafePath;
 
 /**
- * Plain PHP template rendering engine.
+ * Renders plain `.php` templates: `render('users/show')` includes `{directory}/users/show.php`.
  *
- * Templates are `.php` files that receive variables via `extract()`. The page
- * identifier is a relative path without extension: `render('users/show')`
- * includes `{directory}/users/show.php`.
- *
- * ## This engine does not escape anything
- * A variable printed with a bare `<?= $value ?>` reaches the response as raw
- * HTML. Pass every value written into HTML through the global e() helper:
- *
- *   <p><?= e($user->displayName) ?></p>
- *
- * ## Path safety
- * The page identifier is `include`d, so it is untrusted. A page containing a
- * `..` segment or a null byte is refused, and the resolved file must sit under
- * the template directory after `realpath()`. `exists()` reports false for such
- * a page.
+ * Nothing is escaped: pass every value written into HTML through e().
+ * The page is untrusted: `..`, NUL bytes and files resolving outside the template directory are refused.
  */
 final class PhpEngine implements RenderEngine
 {
@@ -32,7 +19,7 @@ final class PhpEngine implements RenderEngine
 
     /**
      * @param string $directory Absolute path to the template directory.
-     * @param string $extension File extension including the leading dot (default '.php').
+     * @param string $extension With its leading dot.
      */
     public function __construct(string $directory, string $extension = '.php')
     {
@@ -60,13 +47,6 @@ final class PhpEngine implements RenderEngine
         return $this->resolvePath($page) !== null;
     }
 
-    /**
-     * Resolve a page identifier to a readable absolute file path contained
-     * within the template directory.
-     *
-     * @return string|null Null when the page traverses out of the directory,
-     *                     is unreadable, or does not exist.
-     */
     private function resolvePath(string $page): ?string
     {
         $path = SafePath::within($this->directory, $page . $this->extension);
@@ -74,21 +54,15 @@ final class PhpEngine implements RenderEngine
         return $path !== null && is_file($path) ? $path : null;
     }
 
-    /**
-     * The path a page identifier would resolve to, for error reporting only.
-     */
     private function candidatePath(string $page): string
     {
         return $this->directory . '/' . ltrim($page, '/\\') . $this->extension;
     }
 
     /**
-     * Extract variables and capture the template output. The static closure and
-     * the `$__path__`/`$__args__` names keep templates away from `$this` and
-     * protect locals from `extract()`.
+     * The static closure and the `$__path__`/`$__args__` names keep templates off `$this` and the locals safe.
      *
-     * @param string              $__path__ The absolute path to the template.
-     * @param array<string,mixed> $__args__ Template variables.
+     * @param array<string,mixed> $__args__
      */
     private function capture(string $__path__, array $__args__): string
     {

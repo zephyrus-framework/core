@@ -9,9 +9,9 @@ use Latte\Loaders\FileLoader;
 use Zephyrus\FileSystem\SafePath;
 
 /**
- * Latte loader that resolves `@namespace/name` templates and delegates every other name to the file loader.
+ * Latte loader for `@namespace/name` templates; every other name goes to the file loader.
  *
- * A namespaced name is looked up under `{views}/vendor/{namespace}/` first, then under the namespace directory.
+ * `{views}/vendor/{namespace}/` is searched before the namespace directory.
  *
  * @internal
  */
@@ -31,17 +31,12 @@ final class NamespacedLoader implements Loader
         $this->overrideRoot = rtrim($viewsDirectory, '/\\') . '/vendor';
     }
 
-    /**
-     * Declare a namespace; the name and directory are validated by the caller.
-     */
+    /** Declares a namespace; the caller validates the name and directory. */
     public function declare(string $namespace, string $directory): void
     {
         $this->directories[$namespace] = rtrim($directory, '/\\');
     }
 
-    /**
-     * Whether the namespace has been declared.
-     */
     public function isDeclared(string $namespace): bool
     {
         return isset($this->directories[$namespace]);
@@ -90,9 +85,6 @@ final class NamespacedLoader implements Loader
         return ($this->directories[$namespace] ?? '') . '/' . ltrim($rest, '/\\') . $suffix;
     }
 
-    /**
-     * The source of a template, namespaced or not.
-     */
     public function getContent(string $name): string
     {
         return $this->files->getContent($this->locate($name));
@@ -108,9 +100,6 @@ final class NamespacedLoader implements Loader
             : $this->files->getReferredName($name, $referringName);
     }
 
-    /**
-     * The cache identity of a template: its resolved real path.
-     */
     public function getUniqueId(string $name): string
     {
         return $this->files->getUniqueId($this->locate($name));

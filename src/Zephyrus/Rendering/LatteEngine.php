@@ -13,28 +13,10 @@ use Zephyrus\FileSystem\SafePath;
 use Zephyrus\Formatting\Formatter;
 
 /**
- * Latte 3.x template rendering engine.
+ * Renders `.latte` templates: `render('users/show')` reads `{directory}/users/show.latte`.
  *
- * Templates use the `.latte` extension. The page identifier is a relative path
- * without extension: `render('users/show')` renders `{directory}/users/show.latte`.
- *
- * Filters added by registerFormatterFilters() are usable in templates, e.g. `{$price|money}`.
- *
- * Cache mode:
- *   - 'always' (default): compiled templates are written to the cache directory and
- *     recompiled when the source file changes.
- *   - 'never': nothing is cached, every render compiles in memory.
- * Any other value is refused at construction.
- *
- * A page of the form `@namespace/page` is read from a directory declared with addNamespace().
- *
- * ## Path safety
- * The page identifier is untrusted. A page containing a `..` segment or a null
- * byte is refused, and the resolved file must sit under the template directory,
- * or under the declared directory of its namespace, after `realpath()`. A declared
- * namespace therefore opens every `.latte` file under its directory to a page
- * identifier taken from user input: declare the views sub-directory of a package,
- * never its root.
+ * The page is untrusted: `..`, NUL bytes and files outside the template or namespace directory are refused.
+ * A namespace opens every `.latte` file under it to a page name: declare a package's views, never its root.
  */
 final class LatteEngine implements RenderEngine
 {
@@ -52,9 +34,9 @@ final class LatteEngine implements RenderEngine
 
     /**
      * @param string      $directory      Absolute path to the template directory.
-     * @param string      $cacheDirectory Absolute path to the cache directory for compiled templates.
-     * @param string      $cacheMode      Cache behaviour: 'always' or 'never'.
-     * @param Extension[] $extensions     Latte extensions to register.
+     * @param string $cacheDirectory Absolute path where compiled templates are written.
+     * @param string $cacheMode 'always' or 'never'.
+     * @param Extension[] $extensions
      */
     public function __construct(
         string $directory,
@@ -101,13 +83,8 @@ final class LatteEngine implements RenderEngine
     }
 
     /**
-     * Make the templates of a package reachable as `@namespace/page`.
-     *
-     * Only a LatteEngine has namespaces: check the engine type before calling this on a RenderEngine.
-     * The application overrides a template with a file of the same name under `{views}/vendor/{namespace}/`,
-     * consulted before the package directory. A relative name inside a template resolves against the
-     * directory of that file, so an override does not see its package siblings: in a package template,
-     * include its siblings as `@namespace/name.latte`.
+     * Makes the templates of a package reachable as `@namespace/page`.
+     * A file under `{views}/vendor/{namespace}/` overrides the package template of the same name.
      *
      * @param string $namespace Lowercase letters, digits, `_` and `-`, starting with a letter or a digit.
      * @param string $directory Absolute path to the existing views directory of the package, not its root.
@@ -150,10 +127,8 @@ final class LatteEngine implements RenderEngine
     }
 
     /**
-     * Register the built-in and custom Formatter methods as Latte filters.
-     *
-     * A Closure is called on every filter use, so a formatter replaced later is honoured. The custom
-     * filter names are read from the formatter it returns at registration time.
+     * Registers the Formatter methods as Latte filters; a Closure is called on every filter use.
+     * Custom formatter names are read at registration.
      *
      * @param Formatter|Closure(): Formatter $formatter
      */
@@ -170,21 +145,12 @@ final class LatteEngine implements RenderEngine
         }
     }
 
-    /**
-     * Access the underlying Latte engine for advanced configuration.
-     */
     public function getLatteEngine(): Engine
     {
         return $this->latte;
     }
 
-    /**
-     * Resolve a page identifier to a readable file inside the template directory.
-     *
-     * @return string|null Null when the page traverses out of the directory,
-     *                     is unreadable, or does not exist.
-     * @throws RenderException When the page names an undeclared namespace.
-     */
+    /** @throws RenderException When the page names an undeclared namespace. */
     private function resolvePath(string $page): ?string
     {
         if (NamespacedLoader::isNamespaced($page)) {
@@ -196,9 +162,6 @@ final class LatteEngine implements RenderEngine
         return $path !== null && is_file($path) ? $path : null;
     }
 
-    /**
-     * The path a page identifier would resolve to, for error reporting only.
-     */
     private function candidatePath(string $page): string
     {
         if (NamespacedLoader::isNamespaced($page)) {
@@ -213,9 +176,6 @@ final class LatteEngine implements RenderEngine
         return preg_match('#\A(?:[/\\\\]|[A-Za-z]:[/\\\\])#', $path) === 1;
     }
 
-    /**
-     * Apply the cache mode.
-     */
     private function configureCache(string $cacheDirectory, string $cacheMode): void
     {
         if ($cacheMode === 'never') {

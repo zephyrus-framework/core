@@ -24,8 +24,8 @@
         },
         "Assignment": {
             "ignore": [
-                "Zephyrus\\Routing\\RouteSignature::buildBaseUrl::183", // the elseif body only appends an empty string
-                "Zephyrus\\Routing\\RouteSignature::buildBaseUrl::197", // the elseif body only appends an empty string
+                "Zephyrus\\Routing\\RouteSignature::buildBaseUrl::180", // the elseif body only appends an empty string
+                "Zephyrus\\Routing\\RouteSignature::buildBaseUrl::194", // the elseif body only appends an empty string
             ],
         },
         "Break_": {
@@ -48,7 +48,7 @@
         "CastFloat": {
             "ignore": [
                 "Zephyrus\\Formatting\\Formatter::filesize::387", // float parameter coerces an int
-                "Zephyrus\\Routing\\HandlerResolver::tryFloat::371", // reflection invoke is weak-mode
+                "Zephyrus\\Routing\\HandlerResolver::tryFloat::333", // reflection invoke is weak-mode
             ],
         },
         "CastInt": {
@@ -61,7 +61,7 @@
                 "Zephyrus\\Http\\Uri::__construct::41", // casts are redundant with each other
                 "Zephyrus\\Http\\Uri::decompose::76", // casts are redundant with each other
                 "Zephyrus\\Http\\Uri::isPortNumber::105", // casts are redundant with each other
-                "Zephyrus\\Routing\\RouteSignature::validationFailure::126", // clamped or overridden by the caller
+                "Zephyrus\\Routing\\RouteSignature::validationFailure::123", // clamped or overridden by the caller
                 "Zephyrus\\Security\\AllowedHostsMiddleware::portNumber::233", // digits only, above 5 digits exceeds 65535
                 "Zephyrus\\Validation\\Rules::cardNumberLuhn::1326", // Luhn arithmetic is unchanged mod 10
                 "Zephyrus\\Validation\\Rules::port::605", // digit-only values compare the same
@@ -79,10 +79,10 @@
                 "Zephyrus\\Http\\Request::normalizeFileUploads::1068", // an array key casts a numeric string itself
                 "Zephyrus\\Http\\Request::readBody::611", // php://input always yields a string
                 "Zephyrus\\Http\\Request::readBody::622", // php://input always yields a string
-                "Zephyrus\\Routing\\Route::assertNoQueryOrFragmentMark::188", // only matters if PCRE fails
-                "Zephyrus\\Routing\\RouteCollection::constrainedParameterHistogram::278", // PHP normalises array keys
-                "Zephyrus\\Routing\\RouteCollection::parameterHistogram::259", // PHP normalises array keys
-                "Zephyrus\\Routing\\RouteUrlGenerator::extractPlaceholderNames::92", // route names are unique and non-numeric
+                "Zephyrus\\Routing\\Route::assertNoQueryOrFragmentMark::155", // only matters if PCRE fails
+                "Zephyrus\\Routing\\RouteCollection::constrainedParameterHistogram::276", // PHP normalises array keys
+                "Zephyrus\\Routing\\RouteCollection::parameterHistogram::257", // PHP normalises array keys
+                "Zephyrus\\Routing\\RouteUrlGenerator::extractPlaceholderNames::88", // route names are unique and non-numeric
                 "Zephyrus\\Security\\ContentSecurityPolicyMiddleware::warnOnUnsafeInline::159", // directive names are never integer keys
                 "Zephyrus\\Session\\DatabaseSessionHandler::supportsAdvisoryLocks::643", // PDO already returns a string
             ],
@@ -95,20 +95,20 @@
         },
         "Concat": {
             "ignore": [
-                "Zephyrus\\Routing\\RouteAttributeReader::joinPath::457", // Route::define normalises the path ends
-                "Zephyrus\\Routing\\RouteAttributeReader::joinPath::461", // Route::define normalises the path ends
-                "Zephyrus\\Routing\\Router::joinPath::679", // Route::define normalises the path ends
+                "Zephyrus\\Routing\\RouteAttributeReader::joinPath::435", // Route::define normalises the path ends
+                "Zephyrus\\Routing\\RouteAttributeReader::joinPath::439", // Route::define normalises the path ends
+                "Zephyrus\\Routing\\Router::joinPath::645", // Route::define normalises the path ends
                 "Zephyrus\\Session\\SessionManager::cookieSameSite::123", // SessionConfig refuses other SameSite values
             ],
         },
         "ConcatOperandRemoval": {
             "ignore": [
-                "Zephyrus\\Routing\\RouteAttributeReader::joinPath::457", // Route::define() roots the path; also hides the bare '/', which RouteDiscoveryTest::testAControllerDeclaringARouteMethodThatIsNotATokenIsRefused kills
-                "Zephyrus\\Routing\\RouteAttributeReader::joinPath::461", // Route::define() roots the path; also hides the bare '/', which RouteAttributeReaderTest::testARouteAtTheRootOfARootedControllerIsTheRootPathItself kills
-                "Zephyrus\\Routing\\RouteAttributeReader::joinPath::464", // Route::define() roots the path; also hides the other operand removals, which RouteAttributeReaderTest::testRootPrefixPrependedToAllRoutes kills
-                "Zephyrus\\Routing\\Router::joinPath::679", // Route::define() roots the path; also hides the bare '/', which HttpKernelWiringTest::testResourceRoutesCoverCrudOperations kills
-                "Zephyrus\\Routing\\Router::joinPath::686", // Route::define() roots the path; also hides the other operand removals, which HttpKernelWiringTest::testGroupedRoutesAreDispatchedWithPrefixedPaths kills
-                "Zephyrus\\Routing\\Router::resource::409", // Route::define() roots the path; also hides the bare '/', which HttpKernelWiringTest::testResourceRoutesCoverCrudOperations kills
+                "Zephyrus\\Routing\\RouteAttributeReader::joinPath::435", // Route::define() roots the path; also hides the bare '/', which RouteDiscoveryTest::testAControllerDeclaringARouteMethodThatIsNotATokenIsRefused kills
+                "Zephyrus\\Routing\\RouteAttributeReader::joinPath::439", // Route::define() roots the path; also hides the bare '/', which RouteAttributeReaderTest::testARouteAtTheRootOfARootedControllerIsTheRootPathItself kills
+                "Zephyrus\\Routing\\RouteAttributeReader::joinPath::442", // Route::define() roots the path; also hides the other operand removals, which RouteAttributeReaderTest::testRootPrefixPrependedToAllRoutes kills
+                "Zephyrus\\Routing\\Router::joinPath::645", // Route::define() roots the path; also hides the bare '/', which HttpKernelWiringTest::testResourceRoutesCoverCrudOperations kills
+                "Zephyrus\\Routing\\Router::joinPath::652", // Route::define() roots the path; also hides the other operand removals, which HttpKernelWiringTest::testGroupedRoutesAreDispatchedWithPrefixedPaths kills
+                "Zephyrus\\Routing\\Router::resource::382", // Route::define() roots the path; also hides the bare '/', which HttpKernelWiringTest::testResourceRoutesCoverCrudOperations kills
                 "Zephyrus\\Session\\SessionManager::cookieSameSite::123", // SessionConfig refuses other SameSite values
                 "Zephyrus\\Upload\\Uploader::assertContainedDirectory::326", // ancestor check refuses the same escapes first
             ],
@@ -118,7 +118,7 @@
                 "Zephyrus\\Console\\Console::refuseOverlap::149", // a cache path never equals a .gitignore
                 "Zephyrus\\Container\\Container::autoWire::219", // a variadic is always the last parameter
                 "Zephyrus\\Container\\Container::autoWire::229", // PHP fills in the skipped defaults
-                "Zephyrus\\Routing\\RouteAttributeReader::routesOf::138", // methods come in declaring-class order
+                "Zephyrus\\Routing\\RouteAttributeReader::routesOf::131", // methods come in declaring-class order
             ],
         },
         "DecrementInteger": {
@@ -144,9 +144,9 @@
                 "Zephyrus\\Localization\\AcceptLanguageResolver::parseHeader::89", // only relative positions matter
                 "Zephyrus\\Localization\\AcceptLanguageResolver::parseHeader::101", // segment never matches q= on a valid tag
                 "Zephyrus\\Localization\\Translator::formatNumber::219", // `?? 0` to `?? -1` is clamped to 0 by max(); also hides the max(-1, ...) mutant, which testNumberPipeNeverTakesANegativePrecision kills
-                "Zephyrus\\Routing\\RouteSignature::assertValidAt::94", // clamped or overridden by the caller
-                "Zephyrus\\Routing\\RouteSignature::validationFailure::107", // clamped or overridden by the caller
-                "Zephyrus\\Routing\\RouteSignature::verifyAt::78", // clamped or overridden by the caller
+                "Zephyrus\\Routing\\RouteSignature::assertValidAt::91", // clamped or overridden by the caller
+                "Zephyrus\\Routing\\RouteSignature::validationFailure::104", // clamped or overridden by the caller
+                "Zephyrus\\Routing\\RouteSignature::verifyAt::75", // clamped or overridden by the caller
                 "Zephyrus\\Security\\AllowedHostsMiddleware::parseHost::262", // extra-colon hosts are refused by port or label
                 "Zephyrus\\Security\\Cryptography::hashFile::191", // chunk size does not change the digest
                 "Zephyrus\\Security\\Cryptography::randomHex::253", // only changes surplus random bytes drawn
@@ -172,7 +172,7 @@
         },
         "Foreach_": {
             "ignore": [
-                "Zephyrus\\Routing\\RouteCache::isUnderAny::384", // controller directory scan covers them
+                "Zephyrus\\Routing\\RouteCache::isUnderAny::368", // controller directory scan covers them
             ],
         },
         "FunctionCallRemoval": {
@@ -181,7 +181,7 @@
                 "Zephyrus\\Http\\SseEmitter::sendHeaders::34", // not killable in-process: the CLI SAPI drops header() and flush() is unobservable
                 "Zephyrus\\Http\\SseEmitter::sendHeaders::35", // not killable in-process: the CLI SAPI drops header() and flush() is unobservable
                 "Zephyrus\\Http\\SseEmitter::sendHeaders::36", // not killable in-process: the CLI SAPI drops header() and flush() is unobservable
-                "Zephyrus\\Routing\\RouteCollection::uniqueMiddlewares::243", // keys of an already sorted histogram
+                "Zephyrus\\Routing\\RouteCollection::uniqueMiddlewares::241", // keys of an already sorted histogram
             ],
         },
         "GreaterThan": {
@@ -194,9 +194,9 @@
                 "Zephyrus\\Http\\IpRange::containsIpv4MappedBlock::210", // refused earlier by the mapped address check
                 "Zephyrus\\Localization\\AcceptLanguageResolver::parseQuality::155", // same effective weight
                 "Zephyrus\\Localization\\AcceptLanguageResolver::resolveAcceptedLocale::208", // the empty tag is never accepted
-                "Zephyrus\\Routing\\HandlerResolver::routeParameterNames::214", // an empty segment never matches a placeholder
-                "Zephyrus\\Routing\\RouteCollection::isParameterSegment::795", // empty segments never match a placeholder
-                "Zephyrus\\Routing\\RouteCollection::normalizePath::753", // a bare / returns before the flag is read
+                "Zephyrus\\Routing\\HandlerResolver::routeParameterNames::184", // an empty segment never matches a placeholder
+                "Zephyrus\\Routing\\RouteCollection::isParameterSegment::757", // empty segments never match a placeholder
+                "Zephyrus\\Routing\\RouteCollection::normalizePath::715", // a bare / returns before the flag is read
                 "Zephyrus\\Security\\AllowedHostsMiddleware::matchesHost::187", // empty label check refuses it earlier
                 "Zephyrus\\Security\\AllowedHostsMiddleware::normalizeEntry::211", // a parsed entry had its port stripped
                 "Zephyrus\\Validation\\Rules::cardNumberLuhn::1329", // Luhn arithmetic is unchanged mod 10
@@ -235,8 +235,8 @@
                 "Zephyrus\\Http\\Request::parseQueryString::466", // a limit of 3 keeps element 0, the part before the first NUL; also hides the index 1, which the tests kill
                 "Zephyrus\\Http\\Request::readBody::618", // PHP_INT_MAX - 2 differs only within a byte of PHP_INT_MAX; also hides the + 2, which the tests kill
                 "Zephyrus\\Http\\Request::walkForwardedChain::828", // redundant with a later fallback
-                "Zephyrus\\Routing\\RouteCollection::controllerHistogram::296", // only the first element is read
-                "Zephyrus\\Routing\\RouteSignature::validationFailure::107", // clamped or overridden by the caller
+                "Zephyrus\\Routing\\RouteCollection::controllerHistogram::294", // only the first element is read
+                "Zephyrus\\Routing\\RouteSignature::validationFailure::104", // clamped or overridden by the caller
                 "Zephyrus\\Security\\AllowedHostsMiddleware::parseHost::262", // extra-colon hosts are refused by port or label
                 "Zephyrus\\Security\\Cryptography::hashFile::191", // chunk size does not change the digest
                 "Zephyrus\\Security\\Cryptography::randomString::221", // only changes surplus random bytes drawn; also hides the / 5 mutant, which testRandomStringHasCorrectLength kills
@@ -269,8 +269,8 @@
                 "Zephyrus\\Core\\HttpKernel::reportReadLimitBelowConfiguration::97", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
                 "Zephyrus\\Core\\HttpKernel::reportReadLimitBelowConfiguration::99", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
                 "Zephyrus\\Http\\Error\\HttpExceptionResponder::preferredFormat::178", // same weights, same final choice
-                "Zephyrus\\Rendering\\LatteEngine::configureCacheDirectory::242", // differs only on a mkdir race
-                "Zephyrus\\Routing\\RouteSignature::buildBaseUrl::196", // the elseif body only appends an empty string
+                "Zephyrus\\Rendering\\LatteEngine::configureCacheDirectory::202", // differs only on a mkdir race
+                "Zephyrus\\Routing\\RouteSignature::buildBaseUrl::193", // the elseif body only appends an empty string
                 "Zephyrus\\Upload\\Uploader::ensureDirectory::448", // differs only on a mkdir race
                 "Zephyrus\\Upload\\Uploader::storedExtension::425", // the last segment is always in the allowlist
                 "Zephyrus\\Validation\\Rules::contentRange::1663", // the end below the size implies the other two; also hides the outer mutant, which the end equal to the size kills
@@ -280,20 +280,20 @@
             "ignore": [
                 "Zephyrus\\Core\\HttpKernel::reportReadLimitBelowConfiguration::97", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
                 "Zephyrus\\Data\\Entity::parseDate::173", // date parse never gives errors without warnings
-                "Zephyrus\\Routing\\RouteSignature::buildBaseUrl::196", // the elseif body only appends an empty string
+                "Zephyrus\\Routing\\RouteSignature::buildBaseUrl::193", // the elseif body only appends an empty string
                 "Zephyrus\\Upload\\Uploader::assertContainedDirectory::326", // ancestor check refuses the same escapes first
             ],
         },
         "LogicalAndNegation": {
             "ignore": [
                 "Zephyrus\\Core\\HttpKernel::reportReadLimitBelowConfiguration::97", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
-                "Zephyrus\\Routing\\RouteSignature::buildBaseUrl::196", // the elseif body only appends an empty string
+                "Zephyrus\\Routing\\RouteSignature::buildBaseUrl::193", // the elseif body only appends an empty string
             ],
         },
         "LogicalNot": {
             "ignore": [
                 "Zephyrus\\Http\\BodySize::postMaxSize::51", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
-                "Zephyrus\\Routing\\RouteSignature::buildBaseUrl::196", // the elseif body only appends an empty string
+                "Zephyrus\\Routing\\RouteSignature::buildBaseUrl::193", // the elseif body only appends an empty string
             ],
         },
         "LogicalOr": {
@@ -346,8 +346,8 @@
                 "Zephyrus\\FileSystem\\Directory::delete::139", // only matters under open_basedir
                 "Zephyrus\\Formatting\\Formatter::percent::220", // ICU raises the max fraction digits
                 "Zephyrus\\Http\\SseEmitter::emit::20", // not killable in-process: the CLI SAPI drops header() and flush() is unobservable
-                "Zephyrus\\Rendering\\LatteEngine::configureCache::222", // loaded class hides the refresh in-process
-                "Zephyrus\\Rendering\\LatteEngine::configureCache::234", // loaded class hides the refresh in-process
+                "Zephyrus\\Rendering\\LatteEngine::configureCache::182", // loaded class hides the refresh in-process
+                "Zephyrus\\Rendering\\LatteEngine::configureCache::194", // loaded class hides the refresh in-process
             ],
         },
         "Modulus": {
@@ -377,7 +377,7 @@
         },
         "PregMatchRemoveCaret": {
             "ignore": [
-                "Zephyrus\\Routing\\HandlerResolver::tryInt::350", // round-trip check refuses the value anyway
+                "Zephyrus\\Routing\\HandlerResolver::tryInt::312", // round-trip check refuses the value anyway
                 "Zephyrus\\Validation\\Rules::base64Url::844", // strict decode and re-encode refuse the same
                 "Zephyrus\\Validation\\Rules::hostPort::1157", // value already starts with a bracket
                 "Zephyrus\\Validation\\Rules::rfc3339DateTime::379", // round-trip refuses what the regex refuses
@@ -386,7 +386,7 @@
         "PregMatchRemoveDollar": {
             "ignore": [
                 "Zephyrus\\Http\\Uri::isPortNumber::105", // the caller passes digits only
-                "Zephyrus\\Routing\\HandlerResolver::tryInt::350", // round-trip check refuses the value anyway
+                "Zephyrus\\Routing\\HandlerResolver::tryInt::312", // round-trip check refuses the value anyway
                 "Zephyrus\\Security\\AllowedHostsMiddleware::portNumber::233", // digits only, above 5 digits exceeds 65535
                 "Zephyrus\\Validation\\Rules::base64Url::844", // strict decode and re-encode refuse the same
                 "Zephyrus\\Validation\\Rules::rfc3339DateTime::379", // round-trip refuses what the regex refuses
@@ -397,7 +397,7 @@
                 "Zephyrus\\Data\\Database::shapeFollowsText::1230", // s only changes '.', which the pattern never uses; also hides dropping i, which DatabaseColumnTypeCacheTest::testAStatementLedByBlanksOrCommentsKeepsItsCachedShape kills
                 "Zephyrus\\Http\\BodySize::declared::99", // value is trimmed, D is inert
                 "Zephyrus\\Http\\Uri::isPortNumber::105", // the caller passes digits only
-                "Zephyrus\\Routing\\HandlerResolver::tryInt::350", // round-trip check refuses the value anyway
+                "Zephyrus\\Routing\\HandlerResolver::tryInt::312", // round-trip check refuses the value anyway
                 "Zephyrus\\Security\\AllowedHostsMiddleware::portNumber::233", // digits only, above 5 digits exceeds 65535
                 "Zephyrus\\Security\\ContentSecurityPolicy::normalizeBase64Token::147", // values are trimmed before the pattern
                 "Zephyrus\\Security\\ContentSecurityPolicy::normalizeDirectiveName::157", // values are trimmed before the pattern
@@ -447,13 +447,13 @@
                 "Zephyrus\\Localization\\AcceptLanguageResolver::parseHeader::85", // blank header parses to no entries
                 "Zephyrus\\Localization\\AcceptLanguageResolver::parseQuality::152", // same effective weight
                 "Zephyrus\\Localization\\Translator::interpolate::153", // no parameters leaves placeholders unchanged
-                "Zephyrus\\Routing\\RouteAttributeReader::joinPath::453", // Route::define normalises the path ends
-                "Zephyrus\\Routing\\RouteAttributeReader::joinPath::457", // Route::define normalises the path ends
-                "Zephyrus\\Routing\\RouteAttributeReader::joinPath::461", // Route::define normalises the path ends
-                "Zephyrus\\Routing\\RouteCache::isUnderAny::386", // controller directory scan covers them
-                "Zephyrus\\Routing\\RouteCache::load::174", // load() returns null silently on a missing file
-                "Zephyrus\\Routing\\Router::joinPath::675", // Route::define normalises the path ends
-                "Zephyrus\\Routing\\Router::joinPath::679", // Route::define normalises the path ends
+                "Zephyrus\\Routing\\RouteAttributeReader::joinPath::431", // Route::define normalises the path ends
+                "Zephyrus\\Routing\\RouteAttributeReader::joinPath::435", // Route::define normalises the path ends
+                "Zephyrus\\Routing\\RouteAttributeReader::joinPath::439", // Route::define normalises the path ends
+                "Zephyrus\\Routing\\RouteCache::isUnderAny::370", // controller directory scan covers them
+                "Zephyrus\\Routing\\RouteCache::load::168", // load() returns null silently on a missing file
+                "Zephyrus\\Routing\\Router::joinPath::641", // Route::define normalises the path ends
+                "Zephyrus\\Routing\\Router::joinPath::645", // Route::define normalises the path ends
                 "Zephyrus\\Security\\AllowedHostsMiddleware::parseEntry::197", // bad port is refused by the reason check
                 "Zephyrus\\Security\\AllowedHostsMiddleware::parseHost::248", // unclosed bracket falls through to null
                 "Zephyrus\\Security\\AllowedHostsMiddleware::parseHost::264", // extra-colon hosts are refused by port or label
@@ -496,10 +496,10 @@
                 "Zephyrus\\Data\\Database::markFailedLevel::895", // only the key existence is tested
                 "Zephyrus\\FileSystem\\Directory::deleteRecursive::195", // calls inside are suppressed
                 "Zephyrus\\Mailer\\Mailer::attachContent::242", // earlier checks refuse the same values
-                "Zephyrus\\Rendering\\LatteEngine::configureCache::222", // loaded class hides the refresh in-process
-                "Zephyrus\\Rendering\\LatteEngine::configureCache::234", // loaded class hides the refresh in-process
-                "Zephyrus\\Routing\\RouteAttributeReader::routesOf::168", // isset() is true for false too
-                "Zephyrus\\Routing\\RouteCache::isUnderAny::386", // controller directory scan covers them
+                "Zephyrus\\Rendering\\LatteEngine::configureCache::182", // loaded class hides the refresh in-process
+                "Zephyrus\\Rendering\\LatteEngine::configureCache::194", // loaded class hides the refresh in-process
+                "Zephyrus\\Routing\\RouteAttributeReader::routesOf::161", // isset() is true for false too
+                "Zephyrus\\Routing\\RouteCache::isUnderAny::370", // controller directory scan covers them
             ],
         },
         "UnwrapArrayFilter": {
@@ -510,10 +510,10 @@
         "UnwrapArrayMap": {
             "ignore": [
                 "Zephyrus\\Http\\Response::isCookieScope::286", // a later trim covers it
-                "Zephyrus\\Rendering\\NamespacedLoader::assertDeclared::143", // array_map callback coerces back to string
-                "Zephyrus\\Routing\\HandlerResolver::describeType::422", // type string equals the type name
-                "Zephyrus\\Routing\\HandlerResolver::describeType::426", // type string equals the type name
-                "Zephyrus\\Routing\\RouteUrlGenerator::extractPlaceholderNames::92", // route names are unique and non-numeric
+                "Zephyrus\\Rendering\\NamespacedLoader::assertDeclared::132", // array_map callback coerces back to string
+                "Zephyrus\\Routing\\HandlerResolver::describeType::383", // type string equals the type name
+                "Zephyrus\\Routing\\HandlerResolver::describeType::387", // type string equals the type name
+                "Zephyrus\\Routing\\RouteUrlGenerator::extractPlaceholderNames::88", // route names are unique and non-numeric
                 "Zephyrus\\Validation\\Rules::in::250", // implode casts like strval
             ],
         },
@@ -535,8 +535,8 @@
                 "Zephyrus\\Core\\DebugIntegration::installSecretMasking::391", // the merge below dedupes the list again
                 "Zephyrus\\Core\\KernelBuilder::assertRouteMiddlewaresAreRegistered::370", // Router already dedupes them
                 "Zephyrus\\Localization\\Translator::resolveLocaleChain::78", // a repeated locale hits the per-locale catalog cache and cannot change the result
-                "Zephyrus\\Routing\\RouteUrlGenerator::extractPlaceholderNames::92", // route names are unique and non-numeric
-                "Zephyrus\\Routing\\Router::group::255", // router re-expands and dedupes the middlewares
+                "Zephyrus\\Routing\\RouteUrlGenerator::extractPlaceholderNames::88", // route names are unique and non-numeric
+                "Zephyrus\\Routing\\Router::group::236", // router re-expands and dedupes the middlewares
             ],
         },
         "UnwrapArrayValues": {
@@ -563,17 +563,17 @@
                 "Zephyrus\\Http\\Request::uploadObjectsOf::1111", // files are already a list of uploads
                 "Zephyrus\\Localization\\Translator::resolveLocaleChain::78", // the chain is iterated and its first element keeps key 0
                 "Zephyrus\\Localization\\Translator::validPipeNames::308", // implode ignores keys
-                "Zephyrus\\Routing\\RouteCollection::allowedMethodsForPath::433", // sort reindexes the list
-                "Zephyrus\\Routing\\RouteCollection::match::549", // sort reindexes the list
-                "Zephyrus\\Routing\\RouteCollection::methods::138", // sort reindexes the list
-                "Zephyrus\\Routing\\RouteDispatcher::resolveRouteMiddlewares::102", // router dedupes the middlewares
-                "Zephyrus\\Routing\\RouteUrlGenerator::extractPlaceholderNames::92", // route names are unique and non-numeric
-                "Zephyrus\\Routing\\Router::assertNoMiddlewareGroup::294", // router re-expands and dedupes the middlewares
-                "Zephyrus\\Routing\\Router::group::239", // router re-expands and dedupes the middlewares
-                "Zephyrus\\Routing\\Router::group::255", // router re-expands and dedupes the middlewares
-                "Zephyrus\\Routing\\Router::middlewareGroup::136", // router re-expands and dedupes the middlewares
-                "Zephyrus\\Routing\\Router::withoutMiddleware::197", // router re-expands and dedupes the middlewares
-                "Zephyrus\\Routing\\Router::withoutMiddleware::202", // router re-expands and dedupes the middlewares
+                "Zephyrus\\Routing\\RouteCollection::allowedMethodsForPath::431", // sort reindexes the list
+                "Zephyrus\\Routing\\RouteCollection::match::542", // sort reindexes the list
+                "Zephyrus\\Routing\\RouteCollection::methods::136", // sort reindexes the list
+                "Zephyrus\\Routing\\RouteDispatcher::resolveRouteMiddlewares::93", // router dedupes the middlewares
+                "Zephyrus\\Routing\\RouteUrlGenerator::extractPlaceholderNames::88", // route names are unique and non-numeric
+                "Zephyrus\\Routing\\Router::assertNoMiddlewareGroup::275", // router re-expands and dedupes the middlewares
+                "Zephyrus\\Routing\\Router::group::220", // router re-expands and dedupes the middlewares
+                "Zephyrus\\Routing\\Router::group::236", // router re-expands and dedupes the middlewares
+                "Zephyrus\\Routing\\Router::middlewareGroup::130", // router re-expands and dedupes the middlewares
+                "Zephyrus\\Routing\\Router::withoutMiddleware::185", // router re-expands and dedupes the middlewares
+                "Zephyrus\\Routing\\Router::withoutMiddleware::190", // router re-expands and dedupes the middlewares
                 "Zephyrus\\Security\\ContentSecurityPolicy::normalizeDirectiveValues::198", // the list is already sequential
                 "Zephyrus\\Security\\ContentSecurityPolicyMiddleware::__construct::53", // only iterated
                 "Zephyrus\\Upload\\FileUpload::flattenPhpEntry::127", // a key in one list only yields nothing
@@ -594,8 +594,8 @@
                 "Zephyrus\\Core\\DebugIntegration::matchesSensitivePattern::597", // the pattern is unanchored, a leading dollar cannot change a match
                 "Zephyrus\\FileSystem\\SafePath::within::29", // realpath normalises separators
                 "Zephyrus\\Localization\\Translator::interpolate::167", // empty leading segment is skipped anyway
-                "Zephyrus\\Routing\\RouteCollection::normalizePath::735", // empty segments never match a placeholder
-                "Zephyrus\\Routing\\RouteCollection::segments::639", // empty segments never match a placeholder
+                "Zephyrus\\Routing\\RouteCollection::normalizePath::698", // empty segments never match a placeholder
+                "Zephyrus\\Routing\\RouteCollection::segments::623", // empty segments never match a placeholder
             ],
         },
         "UnwrapRtrim": {
@@ -603,7 +603,7 @@
                 "Zephyrus\\Core\\ApplicationBuilder::withLocalizationConfig::398", // the filesystem accepts a double slash
                 "Zephyrus\\Core\\Bootstrap\\ApplicationBootstrap::fromEnvironment::67", // getcwd() ends in a slash only at /
                 "Zephyrus\\FileSystem\\SafePath::within::23", // realpath normalises separators
-                "Zephyrus\\Rendering\\Asset::__construct::39", // realpath normalises a doubled separator
+                "Zephyrus\\Rendering\\Asset::__construct::27", // realpath normalises a doubled separator
                 "Zephyrus\\Rendering\\NamespacedLoader::__construct::31", // realpath normalises a doubled separator
                 "Zephyrus\\Upload\\Uploader::assertContainedAncestor::301", // realpath already strips the trailing slash
                 "Zephyrus\\Upload\\Uploader::assertContainedAncestor::307", // realpath already strips the trailing slash
@@ -651,9 +651,9 @@
                 "Zephyrus\\Localization\\AcceptLanguageResolver::parseHeader::84", // blank header parses to no entries
                 "Zephyrus\\Localization\\AcceptLanguageResolver::parseHeader::92", // a later trim covers it
                 "Zephyrus\\Localization\\AcceptLanguageResolver::parseHeader::98", // a later trim covers it
-                "Zephyrus\\Routing\\HandlerResolver::routeParameterNames::213", // an empty segment never matches a placeholder
-                "Zephyrus\\Routing\\Route::assertValidParameterNames::229", // empty braces are refused by Route
-                "Zephyrus\\Routing\\RouteAttributeReader::joinPath::449", // Route::define normalises the path ends
+                "Zephyrus\\Routing\\HandlerResolver::routeParameterNames::183", // an empty segment never matches a placeholder
+                "Zephyrus\\Routing\\Route::assertValidParameterNames::192", // empty braces are refused by Route
+                "Zephyrus\\Routing\\RouteAttributeReader::joinPath::427", // Route::define normalises the path ends
                 "Zephyrus\\Upload\\Uploader::sniffMimeType::213", // finfo already returns trimmed lowercase
                 "Zephyrus\\Validation\\Rules::acceptLanguage::1096", // blank string fails the regex anyway
             ],

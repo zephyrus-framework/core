@@ -4,20 +4,13 @@ declare(strict_types=1);
 
 namespace Zephyrus\Rendering;
 
-/**
- * Contract for template rendering engines.
- *
- * Implementations translate a page identifier (a relative path without
- * extension) and template variables into a rendered HTML string.
- */
+/** Renders a page, named by a relative path without extension, to a string. */
 interface RenderEngine
 {
     /**
-     * Render the given page with the provided template variables.
+     * Renders the page with the given variables.
      *
-     * @param string              $page The page identifier (e.g. 'users/show').
-     * @param array<string,mixed> $args Template variables.
-     * @return string The rendered output.
+     * @param array<string,mixed> $args
      * @throws RenderException If the page cannot be found or rendered.
      */
     public function render(string $page, array $args = []): string;

@@ -19,21 +19,10 @@ use Zephyrus\Routing\Exception\HandlerResolverException;
 use Zephyrus\Routing\Exception\RouteParameterException;
 
 /**
- * Resolves "ClassName@method" handler strings into Response values.
+ * Invokes a "ClassName@method" route handler, resolving its parameters, and returns its Response.
  *
- * Each controller parameter is resolved in this order:
- * - a Request type-hint receives the current request;
- * - a name matching a placeholder of the matched route takes the route value,
- *   never a request attribute, so a middleware cannot replace a constrained
- *   segment;
- * - a name matching a request attribute takes that attribute, cast to the
- *   declared type;
- * - otherwise the next unclaimed route parameter, by position;
- * - otherwise the declared default value;
- * - otherwise HandlerResolverException.
- *
- * The optional factory (class-string): object builds controllers. Without it,
- * controllers are instantiated with no constructor arguments.
+ * A parameter named like a route placeholder never takes a request attribute, so middleware cannot replace it.
+ * Without a factory, controllers are instantiated with no constructor arguments.
  */
 final class HandlerResolver
 {
@@ -53,13 +42,10 @@ final class HandlerResolver
     }
 
     /**
-     * Resolves and invokes the handler, returning the controller's Response.
-     *
-     * Matches the RouteDispatcher resolver signature (RouteMatch, Request): Response.
+     * Resolves and invokes the handler.
      *
      * @throws HandlerResolverException When the handler, class, method or a parameter cannot be resolved.
-     * @throws RouteParameterException When a route value or request attribute value cannot be cast to the
-     *                                 declared parameter type.
+     * @throws RouteParameterException When a route or request attribute value cannot be cast to its parameter type.
      */
     public function resolve(RouteMatch $match, Request $request): Response
     {
@@ -92,11 +78,7 @@ final class HandlerResolver
         return $response;
     }
 
-    /**
-     * Parses a "ClassName@method" string into [$class, $method].
-     *
-     * @return array{string, string}
-     */
+    /** @return array{string, string} */
     private function parseHandler(string $handler): array
     {
         if (!str_contains($handler, '@')) {
@@ -112,9 +94,6 @@ final class HandlerResolver
         return [$class, $method];
     }
 
-    /**
-     * Invokes $method on $controller, injecting arguments by type, name then position.
-     */
     private function invoke(
         object $controller,
         string $class,
@@ -130,7 +109,6 @@ final class HandlerResolver
 
         $args = [];
 
-        // Positional fallback draws only from this route's placeholders not already claimed by name.
         $positionalPool = $this->resolvePositionalPool($match, $request);
         $routeParameterNames = $this->routeParameterNames($match->route->path);
 
@@ -150,7 +128,6 @@ final class HandlerResolver
                 continue;
             }
 
-            // A value a middleware published on the request. Position is only a fallback.
             if (array_key_exists($name, $request->attributes)) {
                 $attrValue = $request->attributes[$name];
                 $args[] = $this->castToType($attrValue, $type, $class, $method, $name);
@@ -176,10 +153,7 @@ final class HandlerResolver
     }
 
     /**
-     * Builds the ordered pool the positional fallback draws from: the matched route's placeholders, in path order.
-     *
-     * Never the whole attribute bag, or middleware attributes would shift later parameters off their defaults.
-     * Values come from the match first, and from the attributes only for a placeholder the match does not carry.
+     * Only this route's placeholders: other middleware attributes would shift later parameters off their defaults.
      *
      * @return array<string, mixed>
      */
@@ -201,11 +175,7 @@ final class HandlerResolver
         return $pool;
     }
 
-    /**
-     * The placeholder names of a route path, in path order. A placeholder is a whole segment, as in RouteCollection.
-     *
-     * @return array<int, string>
-     */
+    /** @return array<int, string> */
     private function routeParameterNames(string $path): array
     {
         $names = [];
@@ -277,9 +247,8 @@ final class HandlerResolver
             );
         }
 
-        // Any other type is an intersection: no coercion applies, PHP enforces it at invoke().
+        // Intersections get no coercion (PHP enforces them at invoke()) and are never nullable.
         if (!$type instanceof ReflectionNamedType) {
-            // Intersections are non-nullable, so null is refused here.
             if ($value === null) {
                 throw new RouteParameterException(
                     $class,
@@ -311,9 +280,6 @@ final class HandlerResolver
         return $cast;
     }
 
-    /**
-     * Casts to a named type, or returns self::uncastable() when the value does not fit.
-     */
     private function tryCastToNamedType(mixed $value, ReflectionNamedType $type): mixed
     {
         if ($value === null) {
@@ -336,11 +302,7 @@ final class HandlerResolver
         return $marker;
     }
 
-    /**
-     * Converts to int, refusing digits PHP cannot represent.
-     *
-     * (int) saturates silently, so the canonical digits must survive a round trip: "007" passes, an out-of-range value fails.
-     */
+    /** (int) saturates silently, so the digits must survive a round trip. */
     private function tryInt(mixed $value): int|object
     {
         if (is_int($value)) {
@@ -417,7 +379,6 @@ final class HandlerResolver
             return $type->getName();
         }
 
-        // Recursive, because a DNF union nests an intersection.
         if ($type instanceof ReflectionUnionType) {
             return implode('|', array_map($this->describeType(...), $type->getTypes()));
         }

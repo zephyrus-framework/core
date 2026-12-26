@@ -39,16 +39,10 @@ final class Router
     }
 
     /**
-     * The router of the router: section. In production and staging, its routes are read from the cache written by
-     * vendor/bin/zephyrus cache:warm while that cache is usable; otherwise, and always in development and testing,
-     * the controllers are discovered, with one error_log line in production and staging. Either way, a route
-     * whose #[RequiresEnv] the environment does not meet is left out, on every call.
+     * The router of the router: section, read from the routes cache in production and staging when usable.
+     * A route whose #[RequiresEnv] the environment does not meet is left out.
      *
-     * Discovery refuses two routes of one name that can be registered together, a #[MiddlewareGroup] that
-     * router.middleware_groups does not declare, and a controller directory that is missing or holds no class.
-     *
-     * @param string $basePath Absolute path of the application root: relative router: paths are resolved against
-     *                         it, and the routes cache is checked against its config.yml.
+     * @param string $basePath Absolute path of the application root.
      * @throws \InvalidArgumentException When basePath is not an absolute path.
      * @throws ConfigurationException When the configuration has no router: section, a controller directory is
      *                                missing or holds no class of its namespace, or the cache leaves basePath.
@@ -140,7 +134,6 @@ final class Router
 
     /**
      * Registers a route; group names in $middlewares are expanded at this point.
-     * Routes without a parameter are tried first, parameterised ones in registration order.
      *
      * @param array<string, string> $constraints
      * @param array<int, string> $middlewares
@@ -172,13 +165,8 @@ final class Router
     }
 
     /**
-     * Skips the given global middlewares on the most recently added route.
-     *
-     * Only that last route is affected, even right after controller(), group(), resource() or
-     * discoverControllers(): pass excludedMiddlewares to group() or resource() for a batch, and use the
-     * attribute at class level for a whole controller. Each class may be a parent class or an interface.
-     * Route middlewares are not affected, and a 404 or 405 still runs every global middleware (see the
-     * WithoutMiddleware attribute).
+     * Skips the given global middlewares, or their subclasses and implementations, on the last added route only,
+     * even right after group() or resource(), which take excludedMiddlewares for a whole batch.
      *
      * @param class-string ...$middlewares Global middleware classes or interfaces.
      * @throws \LogicException When no route has been added yet.
@@ -203,15 +191,8 @@ final class Router
     }
 
     /**
-     * Registers routes under a URL prefix, with shared middlewares and an optional name prefix.
-     *
-     * $namePrefix applies only to named routes; unnamed routes stay unnamed:
-     *
-     *   $router = $router->group('/api/v1', fn($r) => $r
-     *       ->get('/users', 'UserController@index')->name('users.index'),
-     *       namePrefix: 'api.',
-     *   );
-     *   // findable as 'api.users.index'
+     * Registers routes under a URL prefix, with shared middlewares.
+     * $namePrefix applies only to named routes.
      *
      * @param callable(self): self $registrar
      * @param array<int, string> $middlewares
@@ -384,14 +365,6 @@ final class Router
     /**
      * Registers conventional CRUD routes for a resource controller; {id} accepts digits only.
      *
-     * Generated handlers:
-     * - GET    /resource           -> Controller@index
-     * - GET    /resource/{id}      -> Controller@show
-     * - POST   /resource           -> Controller@store
-     * - PUT    /resource/{id}      -> Controller@update
-     * - PATCH  /resource/{id}      -> Controller@patch
-     * - DELETE /resource/{id}      -> Controller@delete
-     *
      * @param array<int, string> $middlewares
      * @param array<int, string> $excludedMiddlewares Global middleware classes or interfaces every route skips.
      *
@@ -421,10 +394,7 @@ final class Router
     }
 
     /**
-     * Registers the routes declared with #[Route] attributes on a controller class.
-     *
-     * Handler strings are set to `ClassName@methodName`. Only public methods declared by the class
-     * itself are read; inherited methods are not.
+     * Registers the attribute routes of a controller class's own public methods; inherited ones are not read.
      *
      * @param class-string $className
      *
@@ -456,12 +426,8 @@ final class Router
     }
 
     /**
-     * Recursively registers the controllers under a directory that declare route attributes.
+     * Registers the attribute routes of the concrete classes under a PSR-4 directory; a missing directory is a no-op.
      *
-     * Class names are derived from the PSR-4 namespace prefix and each file path. Every
-     * candidate file is autoloaded. A missing directory returns the router unchanged.
-     *
-     * @param string $namespace PSR-4 namespace prefix of the directory.
      * @param string $directory Absolute path to the controllers directory.
      * @param class-string|null $parentClass Only register subclasses of this class.
      *

@@ -25,23 +25,17 @@ use Zephyrus\Routing\Exception\RouteAttributeException;
 use Zephyrus\Routing\Exception\RouteMiddlewareException;
 use Zephyrus\Routing\Exception\RouteSignatureException;
 
-/**
- * Discovers route definitions from PHP 8 attributes on controller methods.
- *
- * Each method decorated with one or more #[Route] attributes yields a Route
- * value object with the handler string set to `ClassName@methodName`.
- */
+/** Reads the routes a controller declares with attributes, with `ClassName@methodName` handlers. */
 final class RouteAttributeReader
 {
     /**
-     * Returns the routes declared by verb or route attributes on public methods declared by the class itself
-     * (inherited methods are not read). Returns none when a class-level #[RequiresEnv] fails, and skips a
-     * method whose #[RequiresEnv] fails.
+     * Returns the routes of the class's own public methods; inherited methods are not read.
+     * A failing #[RequiresEnv] leaves out the method, or the whole class.
      *
      * @param class-string $className
      * @return list<Route>
      * @throws RouteAttributeException When the class cannot be reflected or two routes share a name.
-     * @throws RouteSignatureException When a route placeholder is malformed, duplicated or reserved.
+     * @throws RouteSignatureException When a route method, path or placeholder is invalid.
      * @throws RouteMiddlewareException When a #[WithoutMiddleware] names a class the route may not skip.
      */
     public function read(string $className): array
@@ -59,15 +53,15 @@ final class RouteAttributeReader
     }
 
     /**
-     * Returns every route of the class, as read() would under any environment, each with the #[RequiresEnv] pairs
-     * of its class, the parents of its class and its method. No pair is evaluated, and no route name is compared.
+     * Returns every route of the class under any environment, each with its #[RequiresEnv] pairs.
+     * No pair is evaluated, and no route name is compared.
      *
      * @internal Read by RouteDiscovery.
      * @param class-string $className
      * @return list<DiscoveredRoute>
      * @throws RouteAttributeException When the class cannot be reflected or a #[RequiresEnv] names a variable that
      *                                 is never read as configuration.
-     * @throws RouteSignatureException When a route placeholder is malformed, duplicated or reserved.
+     * @throws RouteSignatureException When a route method, path or placeholder is invalid.
      * @throws RouteMiddlewareException When a #[WithoutMiddleware] names a class the route may not skip.
      */
     public function readWithRequirements(string $className): array
@@ -80,8 +74,7 @@ final class RouteAttributeReader
     }
 
     /**
-     * Whether the environment holds every (variable, value) pair, each read with EnvironmentVariable::read(): the
-     * one evaluation of #[RequiresEnv], shared by attribute discovery and the routes cache.
+     * Whether the environment holds every (variable, value) pair.
      *
      * @internal
      * @param list<array{string, string}> $requirements
@@ -239,9 +232,6 @@ final class RouteAttributeReader
     }
 
     /**
-     * Collect middleware names from #[Middleware] and #[MiddlewareGroup] attributes
-     * on the given class AND all its parent classes (parent-first order).
-     *
      * @param ReflectionClass<object> $reflection
      * @return list<string>
      */
@@ -260,8 +250,6 @@ final class RouteAttributeReader
     }
 
     /**
-     * Collects the #[WithoutMiddleware] classes of the class and its parents, parent-first.
-     *
      * @param ReflectionClass<object> $reflection
      * @return list<string>
      */
@@ -341,12 +329,7 @@ final class RouteAttributeReader
         return $middlewares;
     }
 
-    /**
-     * Walks the class hierarchy (parent-first) collecting #[Root] prefixes,
-     * then appends the current class prefix. Returns the combined prefix string.
-     *
-     * @param ReflectionClass<object> $reflection
-     */
+    /** @param ReflectionClass<object> $reflection */
     private function resolveRootPrefix(ReflectionClass $reflection): string
     {
         $segments = [];
@@ -379,8 +362,6 @@ final class RouteAttributeReader
     }
 
     /**
-     * The #[RequiresEnv] pairs of the class and its parents, the class first.
-     *
      * @param ReflectionClass<object> $reflection
      * @return list<array{string, string}>
      */
@@ -417,7 +398,6 @@ final class RouteAttributeReader
     {
         foreach ($requirements as [$variable]) {
             try {
-                // Checks the name only: the value read is discarded.
                 EnvironmentVariable::read($variable);
             } catch (\InvalidArgumentException $e) {
                 throw RouteAttributeException::unreadableRequirement($className, $e);
@@ -426,8 +406,6 @@ final class RouteAttributeReader
     }
 
     /**
-     * The #[MiddlewareGroup] names of the class and its parents, parent-first.
-     *
      * @param ReflectionClass<object> $reflection
      * @return list<string>
      */

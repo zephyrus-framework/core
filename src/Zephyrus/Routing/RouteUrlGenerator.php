@@ -24,11 +24,7 @@ final readonly class RouteUrlGenerator
     }
 
     /**
-     * Builds the URL of a named route.
-     *
-     * Placeholder values are rawurlencoded (a slash becomes %2F), query keys are
-     * sorted and encoded as RFC 3986, and leading "#" characters are stripped from
-     * the fragment before it is encoded.
+     * Builds the URL of a named route; placeholder values are rawurlencoded (a slash becomes %2F).
      *
      * @param array<string, scalar> $parameters
      * @param array<string, scalar|array<scalar>> $query
@@ -188,7 +184,7 @@ final readonly class RouteUrlGenerator
      * @param array<string, scalar|array<scalar>> $query
      *
      * @throws RouteUrlGenerationException When no RouteSignature is configured or generate() fails.
-     * @throws RouteSignatureException When $expiresAt is not after the current time.
+     * @throws RouteSignatureException When $expiresAt is not after $now (default: current time).
      */
     public function generateTemporarySignedUntil(
         string $routeName,

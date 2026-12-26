@@ -19,8 +19,7 @@ use Zephyrus\Routing\Exception\RouteSignatureException;
 /**
  * Resolves a request to a route and runs that route's middlewares and handler.
  *
- * Routing failures are thrown, not converted: HttpKernel renders them inside the
- * global pipeline so that error responses carry the global security headers.
+ * Routing failures are thrown: HttpKernel renders them with the global security headers.
  */
 final readonly class RouteDispatcher
 {
@@ -35,8 +34,6 @@ final readonly class RouteDispatcher
     private Closure $routeMiddlewareResolver;
 
     /**
-     * @param MiddlewarePipeline $pipeline Base pipeline the route middlewares are appended to
-     *   (KernelBuilder passes an empty one; HttpKernel runs the global middlewares).
      * @param callable(RouteMatch, Request): Response $resolver
      * @param callable(string): MiddlewareInterface|null $routeMiddlewareResolver
      */
@@ -53,11 +50,7 @@ final readonly class RouteDispatcher
     }
 
     /**
-     * Resolves the route for the given request, or throws.
-     *
-     * HttpKernel calls this before the global pipeline so that route parameters
-     * are already on the request, and defers the throw so a 404 or 405 still
-     * passes through the global middlewares.
+     * Resolves the route for the request, or throws.
      *
      * @throws RouteNotFoundException When no route matches the path.
      * @throws MethodNotAllowedException When the path matches but the method does not.
@@ -73,10 +66,8 @@ final readonly class RouteDispatcher
     }
 
     /**
-     * Runs an already-resolved route: its middlewares, then its handler.
-     *
-     * The request must already carry the route parameters as attributes (see match()).
-     * Through HttpKernel the full order is: global middlewares, route middlewares, handler.
+     * Runs a matched route's middlewares, then its handler.
+     * The request must already carry the route parameters as attributes, see Request::withMatchedRoute().
      *
      * @throws RouteMiddlewareException When a route middleware cannot be resolved.
      */

@@ -24,11 +24,7 @@ use Zephyrus\Routing\Exception\RouteMiddlewareException;
 use Zephyrus\Routing\Exception\RouteSignatureException;
 
 /**
- * Every route of the router: section with its #[RequiresEnv] pairs, written by vendor/bin/zephyrus cache:warm and
- * filtered for the environment on every load. Protected by owners and modes (see BootCache), and ignored once
- * config.yml, the router: section, a controller directory, or the file of a parent class, trait or interface of a
- * controller has changed. A constant of another class read by an attribute is not tracked: run cache:warm on every
- * build.
+ * The routes cache of the router: section, written by cache:warm and filtered for the environment on every load.
  *
  * @internal
  */
@@ -119,8 +115,6 @@ final readonly class RouteCache implements WarmableCache
     }
 
     /**
-     * The routes with their #[RequiresEnv] pairs and the files their controllers inherit from.
-     *
      * @param list<DiscoveredRoute> $routes
      * @return array{conditions: list<list<array{string, string}>>, routes: list<list<mixed>>, dependencies: list<string>}
      */
@@ -276,12 +270,7 @@ final readonly class RouteCache implements WarmableCache
         return false;
     }
 
-    /**
-     * The current fingerprint of everything the cached routes were read from, or '' when the payload names no
-     * dependency list or a controller directory is gone.
-     *
-     * @param array<mixed> $payload
-     */
+    /** @param array<mixed> $payload */
     private function fingerprint(array $payload): string
     {
         $dependencies = $payload['dependencies'] ?? null;
@@ -324,9 +313,6 @@ final readonly class RouteCache implements WarmableCache
     }
 
     /**
-     * The files outside the controller directories that declare a parent class, a trait or an interface of a
-     * controller.
-     *
      * @param list<DiscoveredRoute> $routes
      * @return list<string> Paths relative to the application root when under it.
      */
@@ -350,8 +336,6 @@ final readonly class RouteCache implements WarmableCache
     }
 
     /**
-     * The files of the class, its parents, every trait any of them uses and every interface it implements.
-     *
      * @param ReflectionClass<object> $class
      * @return list<string>
      */

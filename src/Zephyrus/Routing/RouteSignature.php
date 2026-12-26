@@ -9,12 +9,9 @@ use Zephyrus\Routing\Exception\RouteSignatureException;
 final readonly class RouteSignature
 {
     /**
-     * Refuses an empty secret: an empty HMAC key lets anyone recompute the signature from the URL.
+     * Refuses a blank secret, and uses any other as written: an empty HMAC key lets anyone recompute the signature.
      *
-     * Whitespace is trimmed for the emptiness test only; the secret is used verbatim, so an existing
-     * signature stays valid.
-     *
-     * @throws RouteSignatureException When the secret is empty or whitespace only.
+     * @throws RouteSignatureException
      */
     public function __construct(#[\SensitiveParameter] private string $secret)
     {

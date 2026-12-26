@@ -7,32 +7,20 @@ namespace Zephyrus\Rendering;
 use Zephyrus\FileSystem\SafePath;
 
 /**
- * Asset manager for cache-busted URL generation and file embedding.
+ * Builds cache-busted asset URLs and embeds asset files from the public directory.
  *
- * Appends a content-hash query parameter to asset paths, so changed assets are
- * refetched while unchanged ones can be cached indefinitely.
- *
- *   $asset = new Asset('/var/www/public');
- *   $asset->url('/css/app.css');    // "/css/app.css?v=a3f2b1c"
- *   $asset->embed('/img/logo.svg'); // "<svg>...</svg>"
- *
- * ## Path safety
- * embed() returns raw file bytes and is exposed to templates through the global
- * embed() helper, so the path is untrusted. A path containing a `..` segment or
- * a null byte is refused, and the resolved file must sit under the public
- * directory after `realpath()`. exists() reports false for such a path.
+ * The path is untrusted: `..`, NUL bytes and files resolving outside the public directory are refused.
  */
 final class Asset
 {
     private string $publicDirectory;
     private string $hashAlgo;
 
-    /** @var array<string, string> In-memory hash cache. */
+    /** @var array<string, string> */
     private array $hashCache = [];
 
     /**
      * @param string $publicDirectory Absolute path to the public assets directory.
-     * @param string $hashAlgo        Hash algorithm for cache-busting (default md5 for speed).
      */
     public function __construct(string $publicDirectory, string $hashAlgo = 'md5')
     {
@@ -41,10 +29,9 @@ final class Asset
     }
 
     /**
-     * Generate a cache-busted URL for an asset.
+     * Appends a content hash `v=` parameter; the path comes back unchanged when the file is missing or refused.
      *
-     * @param string $path The URL path relative to the public directory (e.g. '/css/app.css').
-     * @return string The path with a ?v=hash query parameter, or the original path if the file is missing.
+     * @param string $path Relative to the public directory, e.g. '/css/app.css'.
      */
     public function url(string $path): string
     {
@@ -57,12 +44,7 @@ final class Asset
         return $path . $separator . 'v=' . $hash;
     }
 
-    /**
-     * Embed an asset's content inline (e.g. SVGs, small CSS/JS snippets).
-     *
-     * @param string $path The URL path relative to the public directory.
-     * @return string The file contents, or an empty string if the file is missing.
-     */
+    /** Returns the file's raw contents, unescaped, or '' when it is missing or refused. */
     public function embed(string $path): string
     {
         $filePath = $this->resolve($path);
@@ -74,19 +56,12 @@ final class Asset
         return $content !== false ? $content : '';
     }
 
-    /**
-     * Check whether an asset exists.
-     */
+    /** Whether the asset exists; false for a refused path. */
     public function exists(string $path): bool
     {
         return $this->resolve($path) !== null;
     }
 
-    /**
-     * Resolve a URL path to an absolute filesystem path.
-     *
-     * @return string|null The absolute path, or null if the file doesn't exist.
-     */
     private function resolve(string $path): ?string
     {
         // parse_url() returns false on malformed input: SafePath then judges the raw path.
@@ -97,11 +72,6 @@ final class Asset
         return $filePath !== null && is_file($filePath) ? $filePath : null;
     }
 
-    /**
-     * Compute the content hash for cache-busting.
-     *
-     * Result is cached in memory for the duration of the request.
-     */
     private function computeHash(string $path): ?string
     {
         if (isset($this->hashCache[$path])) {

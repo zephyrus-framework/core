@@ -7,12 +7,7 @@ namespace Zephyrus\Routing\Exception;
 use Zephyrus\Exceptions\MessageValue;
 use Zephyrus\Exceptions\ZephyrusRuntimeException;
 
-/**
- * Thrown when a route parameter cannot be coerced to the type declared on the
- * controller method (e.g. "abc" for int $id).
- *
- * HttpExceptionResponder maps it to 404 Not Found.
- */
+/** Thrown when a route value or request attribute cannot be cast to the handler parameter's type. */
 final class RouteParameterException extends ZephyrusRuntimeException
 {
     public function __construct(

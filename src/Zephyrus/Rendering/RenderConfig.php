@@ -8,23 +8,9 @@ use Zephyrus\Core\Config\ConfigKeys;
 use Zephyrus\Core\Config\ConfigSection;
 use Zephyrus\Core\Config\ConfigurationException;
 
-/**
- * Configuration section for the rendering engine.
- *
- * YAML example, the values shown are the defaults:
- *
- *   render:
- *     engine: latte          # 'latte' or 'php'
- *     directory: app/Views   # relative to project root or absolute
- *     cache: cache/latte     # Latte cache directory
- *     mode: always           # 'always' or 'never'
- *     extension: .php        # file extension for PhpEngine
- *
- * Any other key is refused.
- */
+/** The `render:` configuration section. */
 final class RenderConfig extends ConfigSection
 {
-    /** Accepted keys per property; any other key is refused. */
     private const array SPELLINGS = [
         'engine' => ['engine'],
         'directory' => ['directory'],
@@ -61,11 +47,9 @@ final class RenderConfig extends ConfigSection
     }
 
     /**
-     * Build a RenderEngine instance from this configuration.
+     * Builds the engine this section names.
      *
-     * @param string|null $basePath Project root directory used to resolve
-     *                              relative directory/cache paths. If null,
-     *                              the directory and cache values must be absolute.
+     * @param string|null $basePath Resolves relative directory and cache paths; null leaves them as written.
      */
     public function createEngine(?string $basePath = null): RenderEngine
     {

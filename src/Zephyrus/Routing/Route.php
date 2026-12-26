@@ -17,40 +17,21 @@ use Zephyrus\Security\SecureHeadersMiddleware;
 
 final readonly class Route
 {
-    /**
-     * Grammar every route placeholder name must satisfy, enforced at registration.
-     *
-     * It keeps numeric names (renumbered by array_merge()) out of both matching and URL generation,
-     * and any name RouteUrlGenerator would leave unsubstituted, since it only replaces {[a-zA-Z0-9_]+}.
-     */
+    /** A placeholder name is never numeric (array_merge() renumbers those) and is always substituted in URLs. */
     public const PARAMETER_NAME_PATTERN = '/^[A-Za-z_][A-Za-z0-9_]*$/D';
     private const string METHOD_PATTERN = '/^[!#$%&\'*\-+.^_`|~0-9A-Za-z]+$/D';
 
     private const string WHOLE_PLACEHOLDER_PATTERN = '/^\{[^{}]+\}$/D';
     private const string PLACEHOLDER_PATTERN = '/\{[^{}]+\}/';
 
-    /**
-     * Parameter names the framework publishes itself, which a URL segment must not supply.
-     *
-     * "client_ip" is read by Request::clientIp() as a fallback source for the client address.
-     * Names under the "_zephyrus" prefix are refused too.
-     */
+    /** Reserved like the "_zephyrus" prefix: a URL segment must not supply what Request::clientIp() reads. */
     public const RESERVED_PARAMETER_NAMES = ['client_ip'];
 
-    /** Prefix reserved for framework-published attributes. */
     private const RESERVED_PARAMETER_PREFIX = '_zephyrus';
 
-    /**
-     * Constraint for an identifier segment: ASCII letters, digits, underscore and hyphen.
-     *
-     * An unconstrained placeholder accepts any valid UTF-8 value without "/" or NUL,
-     * so narrow segments should use it:
-     *
-     *   $router->get('/docs/{slug}', 'DocController@show', ['slug' => Route::SAFE_SLUG]);
-     */
+    /** Constraint for an identifier; without one, a placeholder accepts any UTF-8 without "/" or control characters. */
     public const SAFE_SLUG = '[A-Za-z0-9_-]+';
 
-    /** Global middlewares a route may never skip; excluding one of them or a parent is refused. */
     private const UNSKIPPABLE_MIDDLEWARES = [
         ForceHttpsMiddleware::class,
         AllowedHostsMiddleware::class,
@@ -71,12 +52,8 @@ final readonly class Route
      * @param array<string, string> $constraints
      * @param array<int, string> $middlewares
      * @param array<int, string> $excludedMiddlewares Global middleware classes or interfaces to skip.
-     * @throws RouteSignatureException When the method is not an RFC 9110 token, a path holds "?" or "#" outside braces,
-     *                                  a placeholder is optional, malformed,
-     *                                  duplicated or reserved, a placeholder shares its segment with text, or a segment
-     *                                  wrapped in braces is not a valid placeholder.
-     * @throws RouteMiddlewareException When an excluded class is not a middleware or would skip a framework
-     *                                  security middleware.
+     * @throws RouteSignatureException When the method, the path or a placeholder is invalid.
+     * @throws RouteMiddlewareException When an excluded name is not a middleware or would skip a security one.
      */
     public function __construct(
         public string $method,
@@ -100,7 +77,7 @@ final readonly class Route
      * Resolves excluded middleware names to their class names, refusing any that may not be skipped.
      *
      * @param array<int, string> $middlewares
-     * @param string $subject Route or group label used in the refusal message, such as Route "GET /x".
+     * @param string $subject Route or group label for the refusal.
      * @return list<class-string<MiddlewareInterface>>
      * @throws RouteMiddlewareException
      *
@@ -132,8 +109,7 @@ final readonly class Route
     }
 
     /**
-     * Whether skippableMiddlewares() would accept the name: a middleware class that is not, and
-     * is not a parent of, a framework security middleware.
+     * Whether skippableMiddlewares() would accept the name.
      *
      * @internal Read by Router only.
      */
@@ -144,12 +120,7 @@ final readonly class Route
         return $declared !== null && self::protectingSecurityMiddleware($declared) === null;
     }
 
-    /**
-     * The declared name of a middleware class, or null when the class does not exist, is not a middleware or
-     * is named in a case that differs from its declaration.
-     *
-     * @return class-string<MiddlewareInterface>|null
-     */
+    /** @return class-string<MiddlewareInterface>|null */
     private static function declaredMiddleware(string $name): ?string
     {
         if (!is_a($name, MiddlewareInterface::class, true)) {
@@ -178,11 +149,7 @@ final readonly class Route
         return null;
     }
 
-    /**
-     * Refuses a path whose first "?" or "#" outside braces cuts the request path: the route would only match its prefix.
-     *
-     * @throws RouteSignatureException
-     */
+    /** @throws RouteSignatureException */
     private static function assertNoQueryOrFragmentMark(string $path): void
     {
         $masked = (string) preg_replace_callback(
@@ -217,11 +184,7 @@ final readonly class Route
             ));
     }
 
-    /**
-     * Validates every placeholder in a route path: each must fill a whole segment, with a valid, unique name.
-     *
-     * @throws RouteSignatureException
-     */
+    /** @throws RouteSignatureException */
     private static function assertValidParameterNames(string $path): void
     {
         $seen = [];
@@ -278,12 +241,7 @@ final readonly class Route
         }
     }
 
-    /**
-     * A segment that is not one whole placeholder is a literal, unless it holds a placeholder next to text or is
-     * wrapped in braces without being a placeholder. A brace that closes no placeholder inside text stays literal.
-     *
-     * @throws RouteSignatureException
-     */
+    /** @throws RouteSignatureException */
     private static function assertLiteralSegment(string $path, string $segment): void
     {
         $remainder = preg_replace(self::PLACEHOLDER_PATTERN, '', $segment);
@@ -337,14 +295,10 @@ final readonly class Route
      *
      * @param array<string, string> $constraints
      * @param array<int, string> $middlewares
-     * @param array<int, string> $excludedMiddlewares Global middleware classes or interfaces to skip.
+     * @param array<int, string> $excludedMiddlewares
      *
-     * @throws RouteSignatureException When the method is not an RFC 9110 token, a path holds "?" or "#" outside braces,
-     *                                  a placeholder is optional, malformed,
-     *                                  duplicated or reserved, a placeholder shares its segment with text, or a segment
-     *                                  wrapped in braces is not a valid placeholder.
-     * @throws RouteMiddlewareException When an excluded class is not a middleware or would skip a framework
-     *                                  security middleware.
+     * @throws RouteSignatureException When the method, the path or a placeholder is invalid.
+     * @throws RouteMiddlewareException When an excluded name is not a middleware or would skip a security one.
      */
     public static function define(
         string $method,

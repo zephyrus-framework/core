@@ -15,8 +15,7 @@ use Zephyrus\Routing\Exception\RouteMiddlewareException;
 use Zephyrus\Routing\Exception\RouteSignatureException;
 
 /**
- * Discovers every route of the router: section with its #[RequiresEnv] pairs: the list the routes cache holds, and
- * the one Router::fromConfiguration() filters for the current environment.
+ * Discovers every route of the router: section with its #[RequiresEnv] pairs.
  *
  * @internal
  */
@@ -169,8 +168,6 @@ final readonly class RouteDiscovery
     }
 
     /**
-     * Two routes can be registered together unless one variable is required at a different value by each.
-     *
      * @param list<array{string, string}> $first
      * @param list<array{string, string}> $second
      */

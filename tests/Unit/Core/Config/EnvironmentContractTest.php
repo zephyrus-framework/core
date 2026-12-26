@@ -7,14 +7,8 @@ namespace Zephyrus\Tests\Unit\Core\Config;
 use PHPUnit\Framework\TestCase;
 use Zephyrus\Core\Config\EnvironmentContract;
 
-/**
- * Boot-time environment contract: an unrecognised value must refuse to boot,
- * and declaring no rules must change nothing.
- */
 final class EnvironmentContractTest extends TestCase
 {
-    // -- Non-breakage: declaring nothing ------------------------------------
-
     public function testAContractWithNoRulesIsAlwaysSatisfied(): void
     {
         $contract = EnvironmentContract::create();
@@ -44,8 +38,6 @@ final class EnvironmentContractTest extends TestCase
         $contract->enforce($values);
     }
 
-    // -- requireSet -----------------------------------------------------------
-
     public function testRequireSetRejectsMissingAndBlankValues(): void
     {
         $contract = EnvironmentContract::create()->requireSet('DATABASE_URL');
@@ -56,14 +48,11 @@ final class EnvironmentContractTest extends TestCase
         self::assertSame([], $contract->violations(['DATABASE_URL' => 'postgres://x']));
     }
 
-    // -- requireOneOf ---------------------------------------------------------
-
     public function testRequireOneOfRejectsAnUnrecognisedValue(): void
     {
         $contract = EnvironmentContract::create()
             ->requireOneOf('APP_ENV', ['dev', 'staging', 'production']);
 
-        // 'prod' is not 'production': it must refuse, not fall back.
         $violations = $contract->violations(['APP_ENV' => 'prod']);
 
         self::assertCount(1, $violations);
@@ -83,7 +72,6 @@ final class EnvironmentContractTest extends TestCase
     {
         $contract = EnvironmentContract::create()->requireOneOf('MODE', ['WEB', 'API']);
 
-        // Normalisation is the default so that readers of the value agree.
         self::assertSame([], $contract->violations(['MODE' => 'web']));
         self::assertSame([], $contract->violations(['MODE' => '  WEB  ']));
         self::assertSame([], $contract->violations(['MODE' => 'Api']));
@@ -109,8 +97,6 @@ final class EnvironmentContractTest extends TestCase
         self::assertStringContainsString('WEB, API', $violations[0]);
     }
 
-    // -- requireBase64Bytes ---------------------------------------------------
-
     public function testRequireBase64BytesAcceptsAKeyOfTheExactLength(): void
     {
         $contract = EnvironmentContract::create()->requireBase64Bytes('ENCRYPTION_KEY', 32);
@@ -133,10 +119,6 @@ final class EnvironmentContractTest extends TestCase
         self::assertStringContainsString('decodes to 16 byte(s); exactly 32 are required', $short[0]);
     }
 
-    /**
-     * The reason must identify the variable and the decoded length, and must
-     * never leak the secret or any prefix of it.
-     */
     public function testABadSecretIsReportedWithoutEverEchoingItsValue(): void
     {
         $secret = base64_encode(str_repeat('S', 16));
@@ -153,8 +135,6 @@ final class EnvironmentContractTest extends TestCase
         self::assertStringNotContainsString(substr($secret, 0, 6), $joined);
     }
 
-    // -- Several rules --------------------------------------------------------
-
     public function testEveryViolationIsReportedNotJustTheFirst(): void
     {
         $contract = EnvironmentContract::create()
@@ -164,7 +144,6 @@ final class EnvironmentContractTest extends TestCase
 
         $violations = $contract->violations(['APP_ENV' => 'prod']);
 
-        // All problems surface in one restart, not one per deploy cycle.
         self::assertCount(3, $violations);
     }
 
@@ -177,8 +156,6 @@ final class EnvironmentContractTest extends TestCase
         self::assertCount(2, $extended->violations([]));
     }
 
-    // -- Canonicalisation -----------------------------------------------------
-
     public function testCanonicaliseWritesBackTheAllowlistLiteralNotTheInput(): void
     {
         unset($_ENV['CONTRACT_TEST_MODE'], $_SERVER['CONTRACT_TEST_MODE']);
@@ -188,7 +165,6 @@ final class EnvironmentContractTest extends TestCase
             ->requireOneOf('CONTRACT_TEST_MODE', ['WEB', 'API'], canonicalise: true)
             ->enforce(['CONTRACT_TEST_MODE' => '  web ']);
 
-        // Writes the allowlist literal, never the caller's input.
         self::assertSame('WEB', $_ENV['CONTRACT_TEST_MODE']);
         self::assertSame('WEB', getenv('CONTRACT_TEST_MODE'));
 
@@ -284,11 +260,6 @@ final class EnvironmentContractTest extends TestCase
         self::assertFalse(getenv('CONTRACT_TEST_PLAIN'));
     }
 
-    // -- The refusal payload --------------------------------------------------
-
-    /**
-     * During a refusal this response is the whole site, so it must forbid framing and sniffing.
-     */
     public function testRefusalResponseIs500WithAnEmptyBodyAndSecurityHeaders(): void
     {
         $refusal = EnvironmentContract::refusalResponse();
@@ -381,8 +352,6 @@ final class EnvironmentContractTest extends TestCase
         );
     }
 
-    // -- The real CLI path, in a subprocess -----------------------------------
-
     public function testCliEntryPointBootsWhenTheContractIsSatisfied(): void
     {
         $result = $this->runEntryPoint([
@@ -408,7 +377,6 @@ final class EnvironmentContractTest extends TestCase
         self::assertSame(EnvironmentContract::EXIT_CONFIG, $result['exit']);
         self::assertStringContainsString('Refusing to boot', $result['stderr']);
         self::assertStringContainsString('APP_ENV="prod"', $result['stderr']);
-        // Nothing was served: the process died instead of booting.
         self::assertStringNotContainsString('BOOTED', $result['stdout']);
     }
 
@@ -445,7 +413,6 @@ final class EnvironmentContractTest extends TestCase
 
     public function testCliEntryPointDeclaringNothingBootsWhateverTheEnvironment(): void
     {
-        // With no rules declared, the same entry point boots with the refused values.
         $result = $this->runEntryPoint([
             'CONTRACT_EMPTY' => '1',
             'APP_ENV' => 'prod',

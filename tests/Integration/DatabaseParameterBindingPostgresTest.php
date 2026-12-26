@@ -10,13 +10,6 @@ use PHPUnit\Framework\TestCase;
 use Zephyrus\Data\Binary;
 use Zephyrus\Data\Database;
 
-/**
- * Parameter types against a real PostgreSQL server, which rejects '' for a
- * boolean and reads a text parameter for a bytea column as a bytea literal.
- *
- * Runs only when ZEPHYRUS_TEST_PGSQL_DSN holds a PDO DSN carrying its own
- * credentials. Each test works in a throwaway schema it drops afterwards.
- */
 final class DatabaseParameterBindingPostgresTest extends TestCase
 {
     private string $schema;

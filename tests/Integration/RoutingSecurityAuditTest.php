@@ -15,11 +15,6 @@ use Zephyrus\Routing\Router;
 use Zephyrus\Security\AuthGuardMiddleware;
 use Zephyrus\Security\RequestAttributeGuard;
 
-/**
- * Routing security invariants, run through the real HttpKernel pipeline: an encoded
- * path cannot bypass a path guard, a route parameter cannot satisfy an attribute guard,
- * and a route constraint governs the value the handler receives.
- */
 final class RoutingSecurityAuditTest extends TestCase
 {
     private function get(string $target, array $headers = []): Request
@@ -44,9 +39,6 @@ final class RoutingSecurityAuditTest extends TestCase
         );
     }
 
-    /**
-     * A path-prefix guard applied as global middleware.
-     */
     private function guardedKernel(): HttpKernel
     {
         return KernelBuilder::create()
@@ -72,9 +64,6 @@ final class RoutingSecurityAuditTest extends TestCase
         ];
     }
 
-    /**
-     * Encoded variants of a guarded prefix must be refused and never reach the handler.
-     */
     #[DataProvider('encodedAdminTargetProvider')]
     public function testAPercentEncodedPrefixCannotReachAGuardedRoute(string $target): void
     {
@@ -108,10 +97,6 @@ final class RoutingSecurityAuditTest extends TestCase
         self::assertSame('TAG:hello world', trim($response->body));
     }
 
-    /**
-     * RolePublishingMiddleware publishes "role" only with a session, so an anonymous
-     * caller keeps the route parameter.
-     */
     private function roleGuardedKernel(): HttpKernel
     {
         return KernelBuilder::create()
@@ -131,7 +116,6 @@ final class RoutingSecurityAuditTest extends TestCase
 
     public function testAGenuinelyPublishedAttributeStillSatisfiesTheGuard(): void
     {
-        // A value published by middleware still satisfies the guard.
         $kernel = KernelBuilder::create()
             ->withRouter((new Router())->get('/reports', AuditController::class . '@reportsPlain'))
             ->withMiddleware(new RolePublishingMiddleware())
@@ -182,7 +166,6 @@ final class RoutingSecurityAuditTest extends TestCase
 
     public function testAMiddlewareCanStillPublishAnAttributeThatIsNotARouteParameter(): void
     {
-        // A non-placeholder attribute still feeds the handler.
         $kernel = KernelBuilder::create()
             ->withRouter((new Router())->get('/tenant/report', AuditController::class . '@tenantReport'))
             ->withMiddleware(new HeaderAttributeOverrideMiddleware('X-Tenant', 'tenant'))
@@ -242,7 +225,6 @@ final class AuditController
     }
 }
 
-/** Refuses requests whose path() starts with the prefix. */
 final class PathPrefixGuardMiddleware implements MiddlewareInterface
 {
     public function __construct(private readonly string $prefix)
@@ -260,7 +242,6 @@ final class PathPrefixGuardMiddleware implements MiddlewareInterface
     }
 }
 
-/** Publishes "role" only when a session exists. */
 final class RolePublishingMiddleware implements MiddlewareInterface
 {
     public function process(Request $request, callable $next): Response
@@ -276,7 +257,6 @@ final class RolePublishingMiddleware implements MiddlewareInterface
     }
 }
 
-/** Writes a header value into an attribute, the way a real resolver would. */
 final class HeaderAttributeOverrideMiddleware implements MiddlewareInterface
 {
     public function __construct(

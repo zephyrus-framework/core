@@ -9,11 +9,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Zephyrus\Data\Database;
 
-/**
- * Statements outside the cached allow-list (FETCH, EXECUTE) must be described on every call.
- *
- * Skipped unless ZEPHYRUS_TEST_PGSQL_DSN holds a full pdo_pgsql DSN with its credentials.
- */
 final class DatabasePostgresFetchTest extends TestCase
 {
     private PDO $pdo;

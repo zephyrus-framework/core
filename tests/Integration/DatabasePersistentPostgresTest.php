@@ -10,11 +10,6 @@ use Zephyrus\Core\Config\DatabaseConfig;
 use Zephyrus\Data\Database;
 use Zephyrus\Data\DatabaseException;
 
-/**
- * A persistent connection from fromConfig() reaches the next caller with a reset session, never a shared one.
- *
- * Skipped unless ZEPHYRUS_TEST_PGSQL_DSN holds a full pdo_pgsql DSN with its credentials.
- */
 final class DatabasePersistentPostgresTest extends TestCase
 {
     private const string ROLE = 'zephyrus_persistent_probe';
@@ -210,7 +205,6 @@ final class DatabasePersistentPostgresTest extends TestCase
     }
 }
 
-/** A pgsql handle that fails when the PDO::pgsqlGetNotify() alias is called instead of getNotify(). */
 final class LegacyAliasRefusingPdo extends \Pdo\Pgsql
 {
     public function pgsqlGetNotify(int $fetchMode = PDO::FETCH_DEFAULT, int $timeoutMilliseconds = 0): array|false

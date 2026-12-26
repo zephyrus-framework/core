@@ -13,10 +13,6 @@ use Zephyrus\Data\PaginatedResult;
 use Zephyrus\Data\PaginationRequest;
 use Zephyrus\Data\SortRequest;
 
-// ---------------------------------------------------------------------------
-// Minimal concrete stub: exposes protected helpers as public for testing.
-// ---------------------------------------------------------------------------
-
 final class UserBroker extends Broker
 {
     public function findAll(): array
@@ -249,8 +245,6 @@ final class UserBroker extends Broker
     }
 }
 
-// ---------------------------------------------------------------------------
-
 final class BrokerTest extends TestCase
 {
     private UserBroker $broker;
@@ -265,8 +259,6 @@ final class BrokerTest extends TestCase
         );
         $this->broker = new UserBroker($this->db);
     }
-
-    // ── select ───────────────────────────────────────────────────────────────
 
     public function testSelectReturnsEmptyArrayOnNoRows(): void
     {
@@ -284,8 +276,6 @@ final class BrokerTest extends TestCase
         self::assertSame('Bob', $rows[1]->name);
     }
 
-    // ── selectOne ────────────────────────────────────────────────────────────
-
     public function testSelectOneReturnsNullOnNoMatch(): void
     {
         self::assertNull($this->broker->findById(999));
@@ -300,8 +290,6 @@ final class BrokerTest extends TestCase
         self::assertSame('Carol', $row->name);
         self::assertSame('carol@example.com', $row->email);
     }
-
-    // ── selectCount ──────────────────────────────────────────────────────────
 
     public function testSelectCountReturnsZeroOnEmpty(): void
     {
@@ -323,8 +311,6 @@ final class BrokerTest extends TestCase
 
         self::assertSame(2, $this->broker->countNamed('Eve'));
     }
-
-    // ── selectValue ──────────────────────────────────────────────────────────
 
     public function testSelectValueReturnsScalarValueFromFirstColumn(): void
     {
@@ -499,8 +485,6 @@ final class BrokerTest extends TestCase
         self::assertSame('a@example.com', $typed->firstItem()->email);
     }
 
-    // ── execute (insert/update/delete) ───────────────────────────────────────
-
     public function testInsertReturnsNewId(): void
     {
         $id1 = $this->broker->insert('Frank', 'frank@example.com');
@@ -537,8 +521,6 @@ final class BrokerTest extends TestCase
     {
         self::assertSame(0, $this->broker->delete(999));
     }
-
-    // ── transaction ──────────────────────────────────────────────────────────
 
     public function testTransactionInsertCommits(): void
     {

@@ -13,16 +13,6 @@ use ReflectionProperty;
 use Zephyrus\Core\Config\DatabaseConfig;
 use Zephyrus\Data\Database;
 
-/**
- * Tests the process-wide column shape cache of Database, layered over the per-instance memo.
- *
- * Guarded failure modes, each covered by a test:
- *   1. Caching converters instead of metadata: the cached shape must stay serializable.
- *   2. Sharing converters between instances on the same DSN: each instance applies its own registry.
- *   3. Keying on SQL text alone: a changed column count must re-resolve.
- *
- * A spy PDOStatement serves real SQLite rows, reports PostgreSQL native types and counts getColumnMeta() calls.
- */
 final class DatabaseSharedColumnMetadataTest extends TestCase
 {
     private const TWO_COLUMN_TABLE = 'CREATE TABLE records (id INTEGER PRIMARY KEY, price TEXT)';
@@ -55,8 +45,6 @@ final class DatabaseSharedColumnMetadataTest extends TestCase
         $callsAfterCold = MetaSpyStatement::$calls;
         self::assertSame(2, $callsAfterCold, 'A cold resolve must read both columns.');
 
-        // A brand new instance: its own per-instance memo is empty, so without
-        // the shared layer this would re-read every column from the backend.
         $warm = $this->makeDatabase('shared_hit', self::TWO_COLUMN_TABLE);
         $this->seedTwoColumnRow($warm);
         $warmRow = $warm->selectOne($sql);
@@ -87,12 +75,12 @@ final class DatabaseSharedColumnMetadataTest extends TestCase
     public function testWarmHitMatchesColdResolveAcrossBuiltinJsonAndNumericColumns(): void
     {
         MetaSpyStatement::$nativeTypeByName = [
-            'id'      => 'INT4',     // builtin, intval
-            'payload' => 'JSONB',    // builtin closure, json_decode
-            'price'   => 'NUMERIC',  // builtin, floatval
-            'flag'    => 'BOOL',     // builtin, boolval
-            'tags'    => '_TEXT',    // PostgreSQL array, dynamic closure
-            'label'   => 'TEXT',     // no converter at all
+            'id'      => 'INT4',
+            'payload' => 'JSONB',
+            'price'   => 'NUMERIC',
+            'flag'    => 'BOOL',
+            'tags'    => '_TEXT',
+            'label'   => 'TEXT',
         ];
         $sql = 'SELECT id, payload, price, flag, tags, label FROM records WHERE id = 1';
 
@@ -158,7 +146,6 @@ final class DatabaseSharedColumnMetadataTest extends TestCase
 
     public function testShapeRecordsEveryColumnIncludingOnesWithNoConverter(): void
     {
-        // A column without a converter must still be cached, or a converter registered later would read a shape missing it.
         MetaSpyStatement::$nativeTypeByName = ['id' => 'INT4', 'price' => 'TEXT'];
 
         $db = $this->makeDatabase('full_shape', self::TWO_COLUMN_TABLE);
@@ -173,7 +160,6 @@ final class DatabaseSharedColumnMetadataTest extends TestCase
 
     public function testTwoInstancesWithDifferentConversionsEachApplyTheirOwn(): void
     {
-        // The money guard: NUMERIC defaults to floatval, and an application overrides it so money never rounds through a float.
         MetaSpyStatement::$nativeTypeByName = ['price' => 'NUMERIC'];
         $sql = 'SELECT id, price FROM records WHERE id = 1';
 
@@ -203,7 +189,6 @@ final class DatabaseSharedColumnMetadataTest extends TestCase
 
     public function testConverterRegisteredOnlyByTheSecondInstanceStillApplies(): void
     {
-        // The first instance has no BYTEA converter: the shape must record every column, or the second converter never runs.
         MetaSpyStatement::$nativeTypeByName = ['price' => 'BYTEA'];
         $sql = 'SELECT id, price FROM records WHERE id = 1';
 
@@ -242,7 +227,6 @@ final class DatabaseSharedColumnMetadataTest extends TestCase
 
         $db->registerTypeConversion('NUMERIC', static fn (string $v): string => $v);
 
-        // A converter changes how a type converts, not the column type, so the cached shape stays valid.
         self::assertSame('7.00', $db->selectOne($sql)->price);
         self::assertSame(
             $callsAfterWarm,
@@ -253,7 +237,6 @@ final class DatabaseSharedColumnMetadataTest extends TestCase
 
     public function testColumnCountChangeForTheSameSqlInvalidatesTheShape(): void
     {
-        // Same SQL text and DSN, one extra column: a migration applied before a restart.
         $sql = 'SELECT * FROM records';
 
         MetaSpyStatement::$nativeTypeByName = ['id' => 'INT4', 'price' => 'NUMERIC'];
@@ -363,7 +346,6 @@ final class DatabaseSharedColumnMetadataTest extends TestCase
         );
         self::assertEquals($firstRow, $secondRow);
 
-        // The APCu hit refills the static, so later lookups skip shared memory.
         self::assertCount(1, self::sharedStore());
         self::assertSame($cachedShape, array_values(self::sharedStore())[0]);
     }
@@ -437,7 +419,6 @@ final class DatabaseSharedColumnMetadataTest extends TestCase
 
     public function testMalformedApcuEntryResolvesProperlyRatherThanSkippingConversions(): void
     {
-        // A rejected entry must mean "resolve again", never a shape without types, which would silently skip conversions.
         $this->requireApcu();
 
         MetaSpyStatement::$nativeTypeByName = ['id' => 'INT4', 'price' => 'NUMERIC'];
@@ -560,7 +541,6 @@ final class DatabaseSharedColumnMetadataTest extends TestCase
 
     public function testSharedStoreStaysBoundedUnderUnboundedDistinctSql(): void
     {
-        // The store is capped and resets wholesale, so dynamic SQL cannot grow it forever.
         MetaSpyStatement::$nativeTypeByName = ['id' => 'INT4', 'price' => 'NUMERIC'];
 
         $cap = (new ReflectionClass(Database::class))->getConstant('MAX_SHARED_COLUMN_SHAPES');
@@ -587,15 +567,13 @@ final class DatabaseSharedColumnMetadataTest extends TestCase
         $pdo->exec("INSERT INTO records (id, price) VALUES (1, 'abc')");
         $sql = 'SELECT id, price FROM records WHERE id = 1';
 
-        // Before the migration price is INT4, so the converter reads 'abc' as 0.
         MetaSpyStatement::$nativeTypeByName = ['price' => 'INT4'];
         self::assertSame(0, $this->makeDatabaseOn($pdo, '1')->selectOne($sql)->price);
 
-        // The migration turns price into TEXT. The same version keeps the old shape: the documented limit.
+        // The same version keeps the old shape: the documented limit.
         MetaSpyStatement::$nativeTypeByName = ['price' => 'TEXT'];
         self::assertSame(0, $this->makeDatabaseOn($pdo, '1')->selectOne($sql)->price);
 
-        // A new version resolves the column again.
         self::assertSame('abc', $this->makeDatabaseOn($pdo, '2')->selectOne($sql)->price);
     }
 
@@ -717,7 +695,6 @@ final class DatabaseSharedColumnMetadataTest extends TestCase
 
     public function testDirectlyInjectedPdoNeverTouchesTheSharedLayer(): void
     {
-        // A PDO injected through the constructor has no identity to key on, so it keeps the per-instance memo only.
         MetaSpyStatement::$nativeTypeByName = ['price' => 'NUMERIC'];
         $sql = 'SELECT id, price FROM records WHERE id = 1';
 
@@ -739,11 +716,6 @@ final class DatabaseSharedColumnMetadataTest extends TestCase
     private const MIXED_TABLE = 'CREATE TABLE records ('
         . 'id INTEGER PRIMARY KEY, payload TEXT, price TEXT, flag TEXT, tags TEXT, label TEXT)';
 
-    /**
-     * Open a Database through fromConfig() so it carries a DSN, backed by a
-     * fresh in-memory SQLite connection whose statements report PostgreSQL
-     * native types.
-     */
     private function makeDatabase(string $databaseName, string $ddl): Database
     {
         $config = DatabaseConfig::fromArray([
@@ -796,8 +768,6 @@ final class DatabaseSharedColumnMetadataTest extends TestCase
         return $pdo;
     }
 
-    // Writes never resolve column metadata, so seeding leaves the getColumnMeta() counter alone.
-
     private function seedTwoColumnRow(Database $db, string $price = '12.50'): void
     {
         $db->query('INSERT INTO records (id, price) VALUES (1, ?)', [$price]);
@@ -822,9 +792,6 @@ final class DatabaseSharedColumnMetadataTest extends TestCase
         return $store;
     }
 
-    /**
-     * Empties the process static only, as PHP does at request shutdown; APCu is kept.
-     */
     private static function clearProcessStaticOnly(): void
     {
         (new ReflectionProperty(Database::class, 'sharedColumnMetadata'))->setValue(null, []);
@@ -871,11 +838,6 @@ final class DatabaseSharedColumnMetadataTest extends TestCase
     }
 }
 
-/**
- * PDOStatement counting getColumnMeta() calls and forcing native types, so PostgreSQL converters run on SQLite rows.
- *
- * Distinct from DatabaseColumnTypeCacheTest's SpyStatement, which lives in the same namespace.
- */
 final class MetaSpyStatement extends PDOStatement
 {
     /** @var array<string, string> column name => forced native_type */
@@ -922,7 +884,6 @@ final class MetaSpyStatement extends PDOStatement
     }
 }
 
-/** Lets a test pretend APCu is switched off, and records the calls Database makes to it. */
 final class ApcuSpy
 {
     public static bool $disabled = false;
@@ -937,7 +898,7 @@ final class ApcuSpy
     }
 }
 
-// Shadows the global APCu functions for Zephyrus\Data, where only Database calls them; each passes through unless ApcuSpy::$disabled.
+// Shadows the global APCu functions for Zephyrus\Data; they pass through unless ApcuSpy::$disabled.
 namespace Zephyrus\Data;
 
 use Zephyrus\Tests\Unit\Data\ApcuSpy;

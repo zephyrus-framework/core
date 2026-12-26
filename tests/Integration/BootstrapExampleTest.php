@@ -15,20 +15,8 @@ use Zephyrus\Localization\Translator;
 use Zephyrus\Routing\Attribute\Route;
 use Zephyrus\Routing\Router;
 
-/**
- * Validates the bootstrap pattern demonstrated in public/index.php:
- *
- *   Request::fromGlobals() → KernelBuilder → HttpKernel::handle() → Response::send()
- *
- * Uses the same KernelBuilder + Controller + attribute routing pattern as
- * the real entry point to catch any regression that would break bootstrap.
- * All requests are built with Request::fromArray(), the equivalent of
- * fromGlobals() but injectable for deterministic testing.
- */
 final class BootstrapExampleTest extends TestCase
 {
-    // -- KernelBuilder + attribute-based routing (mirrors public/index.php) ---
-
     private function buildBootstrapKernel(): \Zephyrus\Core\HttpKernel
     {
         $router = (new Router())
@@ -50,8 +38,6 @@ final class BootstrapExampleTest extends TestCase
             })
             ->build();
     }
-
-    // -- Health endpoint ------------------------------------------------------
 
     public function testHealthEndpointReturnsOkJson(): void
     {
@@ -76,8 +62,6 @@ final class BootstrapExampleTest extends TestCase
         self::assertSame('Système en santé', $payload['message']);
     }
 
-    // -- Request-Id middleware stamps every response --------------------------
-
     public function testRequestIdMiddlewareStampsEveryResponse(): void
     {
         $kernel = $this->buildBootstrapKernel();
@@ -87,11 +71,8 @@ final class BootstrapExampleTest extends TestCase
 
         self::assertArrayHasKey('x-request-id', $r1->headers);
         self::assertArrayHasKey('x-request-id', $r2->headers);
-        // Each request gets its own unique ID.
         self::assertNotSame($r1->headers['x-request-id'], $r2->headers['x-request-id']);
     }
-
-    // -- Auth guard (before() hook) -------------------------------------------
 
     public function testUserEndpointReturns401WithoutApiKey(): void
     {
@@ -113,8 +94,6 @@ final class BootstrapExampleTest extends TestCase
         self::assertStringContainsString('"users"', $response->body);
     }
 
-    // -- after() hook stamps security header ----------------------------------
-
     public function testAfterHookAppendsXFrameOptionsHeader(): void
     {
         $kernel = $this->buildBootstrapKernel();
@@ -124,8 +103,6 @@ final class BootstrapExampleTest extends TestCase
 
         self::assertSame('DENY', $response->headers['x-frame-options']);
     }
-
-    // -- Route parameter injection (int $id) ----------------------------------
 
     public function testUserShowInjectsIntParameterFromPath(): void
     {
@@ -137,8 +114,6 @@ final class BootstrapExampleTest extends TestCase
         self::assertSame(200, $response->status);
         self::assertStringContainsString('"id":7', $response->body);
     }
-
-    // -- POST → redirect-after-POST pattern ----------------------------------
 
     public function testUserStoreReturns303Redirect(): void
     {
@@ -155,8 +130,6 @@ final class BootstrapExampleTest extends TestCase
         self::assertSame(303, $response->status);
         self::assertStringContainsString('/users/', $response->headers['location']);
     }
-
-    // -- Public controller: no auth guard ------------------------------------
 
     public function testArticleIndexRequiresNoAuth(): void
     {
@@ -176,8 +149,6 @@ final class BootstrapExampleTest extends TestCase
         self::assertStringContainsString('"slug":"hello-world"', $response->body);
     }
 
-    // -- Standard error handling ----------------------------------------------
-
     public function testUnknownRouteYields404(): void
     {
         $kernel   = $this->buildBootstrapKernel();
@@ -194,8 +165,6 @@ final class BootstrapExampleTest extends TestCase
         self::assertSame(405, $response->status);
         self::assertNotEmpty($response->headers['allow']);
     }
-
-    // -- Response::redirect() factory (standalone) ----------------------------
 
     public function testRedirectResponseHasLocationHeader(): void
     {
@@ -224,10 +193,6 @@ final class BootstrapExampleTest extends TestCase
         self::assertSame('post-complete', $response->headers['x-reason']);
     }
 }
-
-// ===========================================================================
-// Fixture controllers: mirrors public/index.php controllers exactly
-// ===========================================================================
 
 final class BootstrapHealthController extends Controller
 {
@@ -309,10 +274,6 @@ final class BootstrapArticleController extends Controller
         return $this->json(['slug' => $slug]);
     }
 }
-
-// ===========================================================================
-// Fixture middleware
-// ===========================================================================
 
 final class BootstrapRequestIdMiddleware implements MiddlewareInterface
 {

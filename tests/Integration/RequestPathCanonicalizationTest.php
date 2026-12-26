@@ -14,12 +14,7 @@ use Zephyrus\Security\CsrfConfig;
 use Zephyrus\Security\CsrfMiddleware;
 use Zephyrus\Security\CsrfTokenManagerInterface;
 
-/**
- * Routing, path-based checks (guards, CSRF exclusions) and uri()->path() must
- * all read the same canonical path, so a request cannot dispatch one route
- * while the checks inspect another. parse_url() reads a leading "//x" as an
- * authority, so leading slashes are collapsed before anything reads the path.
- */
+/** parse_url() reads a leading "//x" as an authority, so leading slashes are collapsed first. */
 final class RequestPathCanonicalizationTest extends TestCase
 {
     private function request(string $target, string $method = 'GET'): Request
@@ -38,7 +33,6 @@ final class RequestPathCanonicalizationTest extends TestCase
         );
     }
 
-    /** Answers with the route that actually dispatched. */
     private function routerKernel(): \Zephyrus\Core\HttpKernel
     {
         $router = (new Router())
@@ -51,8 +45,6 @@ final class RequestPathCanonicalizationTest extends TestCase
         return KernelBuilder::create()->withRouter($router)->build();
     }
 
-    // -- Leading double slash -------------------------------------------------
-
     public function testDoubleSlashPrefixNoLongerReachesTheProtectedRoute(): void
     {
         $request = $this->request('//x/admin/secret');
@@ -63,7 +55,6 @@ final class RequestPathCanonicalizationTest extends TestCase
         self::assertSame('/x/admin/secret', $request->path());
     }
 
-    /** A guard sees the path the router dispatches. */
     public function testAPathGuardNowSeesTheRouteThatWillDispatch(): void
     {
         foreach (['//admin', '//x/admin/secret', '/admin/secret'] as $target) {
@@ -75,15 +66,11 @@ final class RequestPathCanonicalizationTest extends TestCase
             self::assertSame($guardSees, $dispatches, $target);
         }
 
-        // "//admin" resolves to "/admin", so a guard blocks it.
         self::assertTrue(str_starts_with($this->request('//admin')->path(), '/admin'));
     }
 
     public function testCsrfExclusionCannotBeBypassedWithADoubleSlashPrefix(): void
     {
-        // Exclusions must be anchored (CsrfConfig rejects others). The exemption matches
-        // the canonical /webhooks/account/close, which is also the path the router
-        // dispatches, so the protected /account/close is never reached.
         $kernel = KernelBuilder::create()
             ->withRouter((new Router())->post('/account/close', PathCanonController::class . '@close'))
             ->withMiddleware(new CsrfMiddleware(
@@ -112,16 +99,12 @@ final class RequestPathCanonicalizationTest extends TestCase
             ))
             ->build();
 
-        // The exclusion still applies to the real path.
         $excluded = $kernel->handle($this->request('/webhooks/stripe', 'POST'));
         self::assertSame(200, $excluded->status);
 
-        // And a protected route without a token is still refused.
         $protected = $kernel->handle($this->request('/account/close', 'POST'));
         self::assertSame(403, $protected->status);
     }
-
-    // -- Determinism ----------------------------------------------------------
 
     /**
      * @return array<string, array{0: string, 1: string}>
@@ -134,7 +117,6 @@ final class RequestPathCanonicalizationTest extends TestCase
             'triple slash'             => ['///x/admin', '/x/admin'],
             'bare double slash'        => ['//', '/'],
             'double slash with query'  => ['//x/admin?q=1', '/x/admin'],
-            // Already canonical: unchanged.
             'ordinary path'            => ['/admin/secret', '/admin/secret'],
             'root'                     => ['/', '/'],
             'trailing slash'           => ['/users/', '/users/'],
@@ -150,7 +132,6 @@ final class RequestPathCanonicalizationTest extends TestCase
         $path = $this->request($target)->path();
 
         self::assertSame($expected, $path);
-        // A failed parse must not become an empty path, which would mean the root.
         self::assertNotSame('', $path);
     }
 
@@ -159,11 +140,8 @@ final class RequestPathCanonicalizationTest extends TestCase
     {
         $request = $this->request($target);
 
-        // Both paths must agree.
         self::assertSame($request->uri()->path(), $request->path(), $target);
     }
-
-    // -- Routing on canonical paths -------------------------------------------
 
     public function testOrdinaryRoutingIsUnchanged(): void
     {
@@ -173,13 +151,11 @@ final class RequestPathCanonicalizationTest extends TestCase
         self::assertSame('ADMIN', trim($kernel->handle($this->request('/admin'))->body));
         self::assertSame('ROOT', trim($kernel->handle($this->request('/'))->body));
         self::assertSame('USERS-SLASH', trim($kernel->handle($this->request('/users/'))->body));
-        // A query string still does not affect which route matches.
         self::assertSame('ADMIN', trim($kernel->handle($this->request('/admin?page=2'))->body));
     }
 
     public function testFromArrayCanonicalisesTheSameWayAsFromGlobals(): void
     {
-        // Both entry points must agree.
         self::assertSame(
             $this->request('//x/admin/secret')->path(),
             Request::fromArray('GET', '//x/admin/secret')->path(),
@@ -189,15 +165,12 @@ final class RequestPathCanonicalizationTest extends TestCase
 
     public function testAbsoluteFormTargetsAreLeftAlone(): void
     {
-        // Nothing to collapse here: the "//" after the scheme must survive.
         $request = Request::fromArray('GET', 'http://example.com/admin/secret');
 
         self::assertSame('/admin/secret', $request->path());
         self::assertSame('example.com', $request->uri()->host());
         self::assertSame('http', $request->uri()->scheme());
     }
-
-    // -- Every construction path must agree ----------------------------------
 
     /**
      * @return array<string, array{0: string, 1: string}>
@@ -216,7 +189,6 @@ final class RequestPathCanonicalizationTest extends TestCase
         ];
     }
 
-    /** fromArray() given an absolute URL canonicalises the path like the other entry points. */
     #[DataProvider('absoluteUrlProvider')]
     public function testAbsoluteUrlsAreCanonicalizedToo(string $url, string $expected): void
     {
@@ -224,7 +196,6 @@ final class RequestPathCanonicalizationTest extends TestCase
 
         self::assertSame($expected, $request->path());
         self::assertSame($request->uri()->path(), $request->path());
-        // The scheme/authority separator must survive the collapse.
         self::assertSame('h', $request->uri()->host());
     }
 
@@ -242,7 +213,6 @@ final class RequestPathCanonicalizationTest extends TestCase
         ];
     }
 
-    /** fromGlobals, fromArray with an origin-form target and fromArray with the equivalent absolute URL agree. */
     #[DataProvider('equivalentTargetProvider')]
     public function testAllThreeConstructionPathsAgree(string $target): void
     {
@@ -256,8 +226,6 @@ final class RequestPathCanonicalizationTest extends TestCase
 
     public function testWithClonesPreserveTheCanonicalPath(): void
     {
-        // The with*() clones re-enter the constructor with a Uri object, so
-        // they must not reintroduce a raw path.
         $request = Request::fromArray('GET', 'https://h//x/admin/secret')
             ->withAttribute('id', '42')
             ->withAttributes(['role' => 'admin']);
@@ -269,8 +237,6 @@ final class RequestPathCanonicalizationTest extends TestCase
 
     public function testAQueryValueContainingASchemeIsNotMistakenForAnAbsoluteUrl(): void
     {
-        // "//" only separates a scheme from an authority when it follows a
-        // scheme at the START of the string.
         $request = Request::fromArray('GET', '//x/redirect?to=http://elsewhere.test/p');
 
         self::assertSame('/x/redirect', $request->path());
@@ -279,17 +245,12 @@ final class RequestPathCanonicalizationTest extends TestCase
 
     public function testAHandRolledRequestIsCanonicalizedByTheConstructor(): void
     {
-        // Direct construction, bypassing both named constructors.
         $request = new Request(method: 'GET', uri: new \Zephyrus\Http\Uri('https://h//x/admin/secret'));
 
         self::assertSame('/x/admin/secret', $request->path());
         self::assertSame('/x/admin/secret', $request->uri()->path());
     }
 }
-
-// ===========================================================================
-// Fixtures
-// ===========================================================================
 
 final class PathCanonController
 {

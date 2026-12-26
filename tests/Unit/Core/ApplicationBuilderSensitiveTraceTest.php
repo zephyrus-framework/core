@@ -12,9 +12,6 @@ use Zephyrus\Core\Bootstrap\ApplicationBootstrap;
 use Zephyrus\Core\Config\Configuration;
 use Zephyrus\Core\Config\ConfigurationException;
 
-/**
- * Debug renderers print the arguments of every frame, so the configuration's secrets must not be readable there.
- */
 final class ApplicationBuilderSensitiveTraceTest extends TestCase
 {
     private const string PASSWORD = 's3cret-pw';
@@ -94,11 +91,7 @@ final class ApplicationBuilderSensitiveTraceTest extends TestCase
         self::fail('expected an exception');
     }
 
-    /**
-     * The framework frames of the trace whose arguments print the secret.
-     *
-     * @return list<string>
-     */
+    /** @return list<string> */
     private static function framesPrinting(Throwable $e, string $secret): array
     {
         $printing = [];

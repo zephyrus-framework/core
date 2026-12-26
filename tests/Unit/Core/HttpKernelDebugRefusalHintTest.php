@@ -17,11 +17,7 @@ use Zephyrus\Http\Request;
 use Zephyrus\Http\Response;
 use Zephyrus\Routing\Router;
 
-/**
- * The 500 log line says why the debugger refused the client, when debug is on.
- *
- * Every case runs in its own process: Debugger::enable() installs global handlers.
- */
+/** Each case runs in its own process: Debugger::enable() installs global handlers. */
 final class HttpKernelDebugRefusalHintTest extends TestCase
 {
     private const string LOG_PREFIX = 'Zephyrus: unhandled exception, answered with a 500';

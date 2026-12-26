@@ -18,10 +18,6 @@ use Zephyrus\Routing\Router;
 use Zephyrus\Security\SecureHeadersConfig;
 use Zephyrus\Security\SecureHeadersMiddleware;
 
-/**
- * ExceptionEvent is observation only: reporters see the error that the pipeline
- * converts into a 500, and cannot change the response.
- */
 final class HttpKernelExceptionEventTest extends TestCase
 {
     private string $errorLogFile = '';
@@ -43,31 +39,23 @@ final class HttpKernelExceptionEventTest extends TestCase
         @unlink($this->errorLogFile);
     }
 
-    // -- Opting into nothing must change nothing ----------------------------
-
-    /**
-     * The response is identical with no dispatcher, with unrelated listeners and
-     * with an ExceptionEvent listener, on every error path.
-     */
     public function testResponsesAreIdenticalWhetherOrNotAListenerIsRegistered(): void
     {
         $paths = [
-            ['GET', '/missing'],      // routing failure, 404
-            ['POST', '/only-get'],    // routing failure, 405
-            ['GET', '/boom'],         // handler failure, 500
+            ['GET', '/missing'],
+            ['POST', '/only-get'],
+            ['GET', '/boom'],
         ];
 
         $withoutDispatcher = $this->buildKernel(null);
 
         $unrelatedEvents = new EventDispatcher();
         $unrelatedEvents->addListener(ResponseEvent::class, static function (ResponseEvent $e): void {
-            // Registered, but not for ExceptionEvent.
         });
         $withUnrelatedListener = $this->buildKernel($unrelatedEvents);
 
         $reportingEvents = new EventDispatcher();
         $reportingEvents->addListener(ExceptionEvent::class, static function (ExceptionEvent $e): void {
-            // A well-behaved reporter: observes, changes nothing.
         });
         $withReporter = $this->buildKernel($reportingEvents);
 
@@ -100,14 +88,11 @@ final class HttpKernelExceptionEventTest extends TestCase
 
     public function testKernelWithoutEventDispatcherStillHandlesErrors(): void
     {
-        // A null dispatcher fires nothing, as with RequestEvent and ResponseEvent.
         $kernel = $this->buildKernel(null);
 
         self::assertSame(404, $kernel->handle(Request::fromArray('GET', '/missing'))->status);
         self::assertSame(500, $kernel->handle(Request::fromArray('GET', '/boom'))->status);
     }
-
-    // -- What a listener receives --------------------------------------------
 
     public function testListenerReceivesTheThrowableAndTheRequest(): void
     {
@@ -176,15 +161,12 @@ final class HttpKernelExceptionEventTest extends TestCase
         $response = $kernel->handle(Request::fromArray('GET', '/missing'));
 
         self::assertSame(500, $response->status);
-        // Two throwables, two events: the routing failure, then the responder's own
-        // failure, so a broken error template is not swallowed.
+        // The routing failure, then the failure of the responder itself.
         self::assertCount(2, $seen);
         self::assertSame(ExceptionEvent::SOURCE_ROUTING, $seen[0]['source']);
         self::assertSame(ExceptionEvent::SOURCE_RESPONDER, $seen[1]['source']);
         self::assertSame('the 404 template is missing', $seen[1]['exception']->getMessage());
     }
-
-    // -- Exactly once, and no looping ----------------------------------------
 
     public function testEventFiresExactlyOncePerThrowable(): void
     {
@@ -210,12 +192,9 @@ final class HttpKernelExceptionEventTest extends TestCase
         $response = $kernel->handle(Request::fromArray('GET', '/missing'));
 
         self::assertSame(500, $response->status);
-        // A backstop that re-entered the pipeline would make both counts climb.
         self::assertSame(1, $middleware->calls);
         self::assertCount(1, $seen);
     }
-
-    // -- A broken listener must not take down the response -------------------
 
     public function testListenerThatThrowsDoesNotTakeDownTheResponse(): void
     {
@@ -233,7 +212,6 @@ final class HttpKernelExceptionEventTest extends TestCase
         $response = $kernel->handle(Request::fromArray('GET', '/boom'));
 
         self::assertSame(500, $response->status);
-        // A broken reporter does not touch the response headers.
         self::assertSame('SAMEORIGIN', $response->headers['x-frame-options']);
         self::assertSame('nosniff', $response->headers['x-content-type-options']);
     }
@@ -257,11 +235,6 @@ final class HttpKernelExceptionEventTest extends TestCase
         self::assertSame('SAMEORIGIN', $response->headers['x-frame-options']);
     }
 
-    /**
-     * A throwing reporter must not suppress the reporters registered after it.
-     *
-     * Nothing a listener throws changes the response, and the next request is unaffected.
-     */
     public function testAThrowingListenerNoLongerCancelsTheRemainingListeners(): void
     {
         $reached = 0;
@@ -279,20 +252,14 @@ final class HttpKernelExceptionEventTest extends TestCase
         $kernel->handle(Request::fromArray('GET', '/boom'));
         $kernel->handle(Request::fromArray('GET', '/boom'));
 
-        // The low-priority reporter runs on each request.
         self::assertSame(2, $reached);
 
-        // Isolation holds on subsequent requests too.
         self::assertSame(500, $kernel->handle(Request::fromArray('GET', '/boom'))->status);
         self::assertSame(3, $reached);
     }
 
-    // -- The event cannot influence the response -----------------------------
-
     public function testListenerHasNoWayToReplaceTheResponse(): void
     {
-        // Replacement belongs to withExceptionHandler() and ResponseEvent; a
-        // setResponse() here would first need a precedence decision.
         self::assertFalse(
             method_exists(ExceptionEvent::class, 'setResponse'),
             'ExceptionEvent must stay observation-only',
@@ -317,8 +284,6 @@ final class HttpKernelExceptionEventTest extends TestCase
         self::assertSame(500, $response->status);
         self::assertSame('yes', $response->headers['x-reported']);
     }
-
-    // -- Helpers --------------------------------------------------------------
 
     private function buildKernel(?EventDispatcher $events): \Zephyrus\Core\HttpKernel
     {
@@ -354,10 +319,6 @@ final class HttpKernelExceptionEventTest extends TestCase
         return $events;
     }
 }
-
-// ===========================================================================
-// Fixtures
-// ===========================================================================
 
 final class ExceptionEventController
 {

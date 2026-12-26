@@ -12,16 +12,6 @@ use Zephyrus\Event\EventDispatcher;
 use Zephyrus\Http\Request;
 use Zephyrus\Routing\Router;
 
-/**
- * The kernel swallows anything an ExceptionEvent listener throws, so a reporter
- * cannot turn a handled error response into a dead connection. That guarantee
- * is right, and it stays.
- *
- * What was wrong is that the catch block was EMPTY. An application whose error
- * reporter had been broken for weeks had no way to find out, from anywhere.
- * The failure is now written to the error log, which is where an operator can
- * see it and where it cannot reach the client.
- */
 final class HttpKernelListenerFailureLoggingTest extends TestCase
 {
     public function testAFailingExceptionListenerIsWrittenToTheErrorLog(): void
@@ -31,7 +21,6 @@ final class HttpKernelListenerFailureLoggingTest extends TestCase
             throw new RuntimeException('the reporter is broken');
         });
 
-        // An empty router: the routing failure is enough to fire the seam.
         $kernel = KernelBuilder::create()
             ->withRouter(new Router())
             ->withEventDispatcher($events)
@@ -52,7 +41,6 @@ final class HttpKernelListenerFailureLoggingTest extends TestCase
             @unlink($logFile);
         }
 
-        // The response still survives: that is the guarantee the kernel makes.
         self::assertSame(404, $response->status);
 
         self::assertStringContainsString('an ExceptionEvent listener failed', $written);
@@ -64,10 +52,8 @@ final class HttpKernelListenerFailureLoggingTest extends TestCase
     {
         $events = new EventDispatcher();
         $events->addListener(ExceptionEvent::class, static function (): void {
-            // A well-behaved reporter.
         });
 
-        // An empty router: the routing failure is enough to fire the seam.
         $kernel = KernelBuilder::create()
             ->withRouter(new Router())
             ->withEventDispatcher($events)

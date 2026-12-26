@@ -135,7 +135,6 @@ final class LocalizationConfigTest extends TestCase
             'jsonLocalePaths' => ['/base/locales', '/override/locales'],
         ]);
 
-        // Takes last non-empty path
         self::assertSame('/override/locales', $config->localePath);
     }
 
@@ -504,8 +503,6 @@ final class LocalizationConfigTest extends TestCase
 
         self::assertNull($config->localePath);
     }
-
-    // ─── Date/Time Format Defaults ────────────────────────────────────
 
     public function testFromArrayDefaultDateTimeFormats(): void
     {

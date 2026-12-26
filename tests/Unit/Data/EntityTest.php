@@ -19,10 +19,6 @@ use stdClass;
 use Zephyrus\Data\Entity;
 use Zephyrus\Data\JsonIgnore;
 
-// ---------------------------------------------------------------------------
-// Test fixtures
-// ---------------------------------------------------------------------------
-
 enum UserRole: string
 {
     case Admin = 'admin';
@@ -240,10 +236,6 @@ class SkippedColumnsEntity extends Entity
     public string $last = 'd';
     private string $secret = 's';
 }
-
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
 
 final class EntityTest extends TestCase
 {
@@ -602,7 +594,6 @@ final class EntityTest extends TestCase
 
     public function testGetRawDataNullForNew(): void
     {
-        // An entity created via new (not build) has null rawData.
         $entity = new class extends Entity {
             public int $id = 1;
         };
@@ -660,9 +651,9 @@ final class EntityTest extends TestCase
     {
         $row = new stdClass();
         $row->id = '99';
-        $row->name = 42;       // int coerced to string
-        $row->active = '';     // empty string coerced to false
-        $row->score = '3';    // string coerced to float
+        $row->name = 42;
+        $row->active = '';
+        $row->score = '3';
 
         $entity = SimpleEntity::build($row);
 
@@ -672,11 +663,6 @@ final class EntityTest extends TestCase
         $this->assertSame(3.0, $entity->score);
     }
 
-    // ── partial rows and reserved names ──────────────────────────────────────
-
-    /**
-     * A partial SELECT leaves unselected typed properties uninitialized, so serialization must skip them.
-     */
     public function testJsonSerializeSkipsPropertiesAPartialRowNeverAssigned(): void
     {
         $row = new stdClass();
@@ -704,10 +690,6 @@ final class EntityTest extends TestCase
         );
     }
 
-    /**
-     * A column named rawData must not throw: the base class's private slot is visible from Entity's
-     * scope but not from the subclass reflection.
-     */
     public function testBuildIgnoresARowColumnNamedRawDataInsteadOfThrowing(): void
     {
         $row = new stdClass();
@@ -719,14 +701,9 @@ final class EntityTest extends TestCase
 
         $this->assertSame(3, $entity->id);
         $this->assertSame('Alice', $entity->name);
-        // The row itself is still reachable, unchanged.
         $this->assertSame($row, $entity->getRawData());
     }
 
-    /**
-     * rawData is reserved: a subclass declaring a public $rawData shadows the private slot, so the
-     * column is skipped rather than raising a TypeError.
-     */
     public function testBuildSkipsAReservedRawDataPropertyInsteadOfFatalling(): void
     {
         $row = new stdClass();
@@ -739,9 +716,6 @@ final class EntityTest extends TestCase
         $this->assertSame($row, $entity->getRawData());
     }
 
-    /**
-     * A private property declared on the subclass stays skipped: it is invisible from Entity's scope.
-     */
     public function testBuildSkipsAPrivatePropertyDeclaredOnTheSubclass(): void
     {
         $row = new stdClass();
@@ -786,9 +760,6 @@ final class EntityTest extends TestCase
         }
     }
 
-    /**
-     * The enum coercion error must not echo the raw database value, since messages reach logs and error pages.
-     */
     public function testEnumCoercionFailureDoesNotEchoTheDatabaseValue(): void
     {
         $row = new stdClass();

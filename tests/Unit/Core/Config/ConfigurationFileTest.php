@@ -80,7 +80,6 @@ final class ConfigurationFileTest extends TestCase
 
     public function testResolvesEnvTagWithFallback(): void
     {
-        // Env variable not set, should use fallback
         unset($_ENV['TEST_DB_HOST'], $_SERVER['TEST_DB_HOST']);
 
         $file = new ConfigurationFile($this->fixturesDir . '/test-config-env.yml');
@@ -96,7 +95,6 @@ final class ConfigurationFileTest extends TestCase
         $_ENV['TEST_DB_NAME'] = 'env_database';
 
         try {
-            // Force re-parse by creating a new instance
             $file = new ConfigurationFile($this->fixturesDir . '/test-config-env.yml');
             $db = $file->read('database');
 

@@ -187,9 +187,6 @@ final class ConfigurationExceptionTest extends TestCase
         );
     }
 
-    /**
-     * The message names the file, not its path: boot-time errors can reach logs and bluescreens.
-     */
     public function testFileNotFoundKeepsTheServerPathOutOfTheMessage(): void
     {
         $e = ConfigurationException::fileNotFound('/srv/app/config/missing.yml');
@@ -200,9 +197,6 @@ final class ConfigurationExceptionTest extends TestCase
         self::assertSame('/srv/app/config/missing.yml', $e->path());
     }
 
-    /**
-     * Same rule as the file-not-found case: the server path stays out of the message.
-     */
     public function testLoadFailedKeepsTheServerPathOutOfTheMessage(): void
     {
         $previous = new \RuntimeException('boom');
@@ -280,9 +274,6 @@ final class ConfigurationExceptionTest extends TestCase
         self::assertSame('/srv/app/config/config.yml', $e->path());
     }
 
-    /**
-     * The message names the file only (loading runs before error handling exists); the path is on path().
-     */
     public function testInvalidFormatKeepsTheServerPathOutOfTheMessage(): void
     {
         $e = ConfigurationException::invalidFormat('/srv/app/config/config.php');
@@ -301,9 +292,6 @@ final class ConfigurationExceptionTest extends TestCase
         self::assertStringNotContainsString('/srv/app/config/', $e->getMessage());
     }
 
-    /**
-     * A factory without a path returns null, which is distinct from an empty path.
-     */
     public function testPathIsNullForAFactoryThatCarriesNoPath(): void
     {
         self::assertNull(ConfigurationException::invalidPath('Config path must not be empty.')->path());

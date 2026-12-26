@@ -18,9 +18,6 @@ use Zephyrus\Data\DatabaseException;
 use Zephyrus\Session\DatabaseSessionHandler;
 use Zephyrus\Session\SessionException;
 
-/**
- * Tests DatabaseSessionHandler against an in-memory SQLite database.
- */
 final class DatabaseSessionHandlerTest extends TestCase
 {
     private const SCHEMA = 'CREATE TABLE session (session_id VARCHAR PRIMARY KEY, access INTEGER NOT NULL, expire INTEGER NOT NULL DEFAULT 0, data TEXT NOT NULL DEFAULT "")';
@@ -213,9 +210,6 @@ final class DatabaseSessionHandlerTest extends TestCase
         self::assertTrue($this->handler->write('43e880c2447ca10d3092d51d258c050c', 'updated'));
     }
 
-    /**
-     * PHP enforces strict mode only when the handler implements validateId(); otherwise it adopts client-supplied ids.
-     */
     public function testHandlerImplementsTheInterfaceStrictModeRequires(): void
     {
         self::assertInstanceOf(\SessionUpdateTimestampHandlerInterface::class, $this->handler);
@@ -242,7 +236,6 @@ final class DatabaseSessionHandlerTest extends TestCase
 
     public function testValidateIdRejectsAnIdThatDoesNotAlreadyExist(): void
     {
-        // Rejecting an unknown id makes PHP generate a fresh one instead of adopting the client's.
         self::assertFalse($this->handler->validateId('c0ffee00c0ffee00c0ffee00c0ffee00'));
         self::assertSame(
             0,
@@ -279,7 +272,6 @@ final class DatabaseSessionHandlerTest extends TestCase
     #[DataProvider('malformedIdProvider')]
     public function testMalformedIdsAreRejectedEverywhere(string $id): void
     {
-        // A malformed id must never reach the PRIMARY KEY column.
         self::assertFalse($this->handler->validateId($id));
         self::assertFalse($this->handler->write($id, 'payload'));
         self::assertSame('', $this->handler->read($id));
@@ -308,7 +300,6 @@ final class DatabaseSessionHandlerTest extends TestCase
         ];
     }
 
-    /** A debug page renders the arguments of every frame and the variables a closure captures. */
     #[DataProvider('callbacksTakingTheId')]
     #[RunInSeparateProcess]
     #[PreserveGlobalState(false)]
@@ -356,11 +347,7 @@ final class DatabaseSessionHandlerTest extends TestCase
         self::assertStringNotContainsString($secret, $dump);
     }
 
-    /**
-     * Store a session whose payload holds a fresh secret and resume it, so the handler holds its id and payload.
-     *
-     * @return array{string, string, string} The id, the secret and the payload.
-     */
+    /** @return array{string, string, string} The id, the secret and the payload. */
     private function resumedSessionWithASecret(Database $database, DatabaseSessionHandler $handler): array
     {
         $id = $handler->create_sid();
@@ -602,9 +589,7 @@ final class DatabaseSessionHandlerTest extends TestCase
         );
         self::assertSame('original payload', $this->handler->read('43e880c2447ca10d3092d51d258c050c'));
 
-        // PHP calls updateTimestamp instead of write() when the session did not
-        // change, which is most requests, and passes the CURRENT data. The
-        // payload in storage must survive untouched.
+        // PHP calls updateTimestamp() instead of write() when the payload is unchanged.
         self::assertTrue($this->handler->updateTimestamp('43e880c2447ca10d3092d51d258c050c', 'ignored replacement'));
 
         $row = $this->database->selectOne(
@@ -617,9 +602,6 @@ final class DatabaseSessionHandlerTest extends TestCase
         self::assertGreaterThan($access + 200, (int) $row->expire);
     }
 
-    /**
-     * A row deleted on purpose (logout, password reset) must not be recreated by a request still in flight.
-     */
     public function testUpdateTimestampNeverRecreatesARowThatIsNoLongerThere(): void
     {
         self::assertSame('', $this->handler->read('43e880c2447ca10d3092d51d258c050c'));
@@ -638,11 +620,6 @@ final class DatabaseSessionHandlerTest extends TestCase
         self::assertSame(0, $this->database->count('SELECT COUNT(*) FROM session', []));
     }
 
-    /**
-     * write() is a single atomic upsert: a competing insert of the same new id must not make it fail.
-     *
-     * RacingPdo inserts the competing row just before the write statement runs, so the interleaving is deterministic.
-     */
     public function testWriteSurvivesAConcurrentInsertOfTheSameNewSessionId(): void
     {
         $pdo = new RacingPdo('sqlite::memory:');
@@ -661,9 +638,6 @@ final class DatabaseSessionHandlerTest extends TestCase
         self::assertSame(1, $database->count('SELECT COUNT(*) FROM session WHERE session_id = ?', ['b7c1f0a94e2d8135c6a0f4e79b23d581']));
     }
 
-    /**
-     * A write from a request that read the session before a logout must not revive the deleted row.
-     */
     public function testWriteDoesNotResurrectASessionDeletedWhileTheRequestWasInFlight(): void
     {
         $this->handler->read('43e880c2447ca10d3092d51d258c050c');
@@ -691,7 +665,6 @@ final class DatabaseSessionHandlerTest extends TestCase
 
         $this->database->execute('DELETE FROM session WHERE session_id = ?', ['43e880c2447ca10d3092d51d258c050c']);
 
-        // PHP calls updateTimestamp() instead of write() when the payload is unchanged, the common case.
         self::assertFalse($this->handler->updateTimestamp('43e880c2447ca10d3092d51d258c050c', 'user_id|i:1;'));
 
         self::assertSame(
@@ -806,9 +779,6 @@ final class DatabaseSessionHandlerTest extends TestCase
         self::assertSame('user_id|i:2;', $this->storedPayload('43e880c2447ca10d3092d51d258c050c'));
     }
 
-    /**
-     * Only a caller that skipped read() can write an id this handler never read; that write must not clobber the stored session.
-     */
     public function testWriteRefusesAnIdThisHandlerNeverReadSoTheStoredSessionSurvives(): void
     {
         $this->insertLiveSession($this->database);
@@ -905,9 +875,6 @@ final class DatabaseSessionHandlerTest extends TestCase
         );
     }
 
-    /**
-     * A failed read must not let write() overwrite the stored session with an empty payload.
-     */
     public function testAFailedReadStopsWriteFromOverwritingTheStoredSession(): void
     {
         [$pdo, $handler, $database] = $this->recordingHandler();
@@ -1014,11 +981,7 @@ final class DatabaseSessionHandlerTest extends TestCase
         self::assertFalse($handler->write('43e880c2447ca10d3092d51d258c050c', ''));
     }
 
-    /**
-     * A handler on a connection that reports the pgsql driver and records the lock statements.
-     *
-     * @return array{0: AdvisoryLockRecordingPdo, 1: DatabaseSessionHandler, 2: Database}
-     */
+    /** @return array{0: AdvisoryLockRecordingPdo, 1: DatabaseSessionHandler, 2: Database} */
     private function recordingHandler(): array
     {
         $pdo = new AdvisoryLockRecordingPdo('sqlite::memory:');
@@ -1047,9 +1010,6 @@ final class DatabaseSessionHandlerTest extends TestCase
         self::fail('read() was expected to fail');
     }
 
-    /**
-     * Expired rows are refused by validateId() without relying on PHP's GC, which may be disabled.
-     */
     public function testAnExpiredRowIsNotAdoptedEvenWhenGarbageCollectionNeverRan(): void
     {
         $this->insertExpiredSession();
@@ -1069,9 +1029,6 @@ final class DatabaseSessionHandlerTest extends TestCase
         );
     }
 
-    /**
-     * The current session.gc_maxlifetime applies, not the expiry stored at the last write.
-     */
     #[RunInSeparateProcess]
     public function testASessionIdleLongerThanTheCurrentLifetimeIsRefusedWhateverItsStoredExpiry(): void
     {
@@ -1098,9 +1055,7 @@ final class DatabaseSessionHandlerTest extends TestCase
         );
     }
 
-    /**
-     * "$" also matches before a trailing newline, which must not let such an id become a second primary key.
-     */
+    /** "$" also matches before a trailing newline. */
     public function testAnIdWithATrailingNewlineIsRejected(): void
     {
         $id = str_repeat('a', 32) . "\n";
@@ -1111,11 +1066,7 @@ final class DatabaseSessionHandlerTest extends TestCase
         self::assertSame(0, $this->database->count('SELECT COUNT(*) FROM session', []));
     }
 
-    /**
-     * The constructor turns on session.use_strict_mode, so PHP discards an unknown client-supplied id.
-     *
-     * Runs in a subprocess: session ini settings cannot change once output has begun.
-     */
+    /** Runs in a subprocess: session ini settings cannot change once output has begun. */
     public function testConstructingTheHandlerTurnsStrictModeOnSoAPlantedIdIsDiscarded(): void
     {
         $planted = str_repeat('a', 32);
@@ -1150,12 +1101,6 @@ final class DatabaseSessionHandlerTest extends TestCase
         self::assertNotSame('', $sessionId);
     }
 
-    /**
-     * The session is locked for the whole request, because write() stores the whole payload, so concurrent
-     * requests would overwrite each other's changes.
-     *
-     * Only the statements and their order are asserted here; DatabaseSessionHandlerPostgresTest covers the real lock.
-     */
     public function testAPostgresConnectionLocksTheSessionForTheWholeRequest(): void
     {
         [$pdo, $handler, $database] = $this->recordingHandler();
@@ -1204,10 +1149,6 @@ final class DatabaseSessionHandlerTest extends TestCase
         );
     }
 
-    /**
-     * A new session holds no lock, so a wrapper that never forwards close()
-     * cannot leak one per new session.
-     */
     public function testAReadThatFindsNoRowReleasesTheLock(): void
     {
         [$pdo, $handler] = $this->recordingHandler();
@@ -1227,9 +1168,7 @@ final class DatabaseSessionHandlerTest extends TestCase
         self::assertSame(['pg_try_advisory_lock', 'pg_advisory_unlock'], $pdo->advisoryCalls);
     }
 
-    /**
-     * Each lock statement gets its own savepoint, as a failure would abort the caller's whole transaction.
-     */
+    /** Each lock statement gets its own savepoint, as a failure would abort the caller's whole transaction. */
     public function testALockStatementInsideACallerTransactionRunsUnderItsOwnSavepoint(): void
     {
         [$pdo, $handler, $database] = $this->recordingHandler();
@@ -1311,9 +1250,7 @@ final class DatabaseSessionHandlerTest extends TestCase
         self::assertSame(['pg_try_advisory_lock', 'pg_advisory_unlock'], $pdo->advisoryCalls);
     }
 
-    /**
-     * pg_advisory_unlock() returning false means the lock sits on another pooled connection: warn and stop locking.
-     */
+    /** pg_advisory_unlock() returning false means the lock sits on another pooled connection: warn and stop locking. */
     public function testAnUnlockThatFindsNoLockWarnsAndStopsLocking(): void
     {
         [$pdo, $handler, $database] = $this->recordingHandler();
@@ -1651,9 +1588,6 @@ final class SessionPayloadObject
     }
 }
 
-/**
- * Inserts a competing row just before the handler's write statement, simulating a concurrent request.
- */
 final class RacingPdo extends \PDO
 {
     public bool $raced = false;
@@ -1673,7 +1607,6 @@ final class RacingPdo extends \PDO
     }
 }
 
-/** Counts prepared statements so a check-then-act shape is detectable. */
 final class CountingPdo extends \PDO
 {
     public int $prepared = 0;
@@ -1689,9 +1622,6 @@ final class CountingPdo extends \PDO
     }
 }
 
-/**
- * Reports the pgsql driver and records advisory-lock calls, rewritten so SQLite can run them.
- */
 final class AdvisoryLockRecordingPdo extends \PDO
 {
     public string $reportedDriver = 'pgsql';

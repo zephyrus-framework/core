@@ -20,10 +20,6 @@ use Zephyrus\Tests\Unit\Core\Cache\CacheDirectory;
 
 final class ConfigurationTest extends TestCase
 {
-    // -------------------------------------------------------------------------
-    // defaults() factory
-    // -------------------------------------------------------------------------
-
     public function testDefaultsCreatesFullTreeWithNullDatabase(): void
     {
         $config = Configuration::defaults();
@@ -47,10 +43,6 @@ final class ConfigurationTest extends TestCase
         self::assertNull($empty->database);
     }
 
-    // -------------------------------------------------------------------------
-    // Application section
-    // -------------------------------------------------------------------------
-
     public function testApplicationSectionIsHydrated(): void
     {
         $config = Configuration::fromArray([
@@ -68,10 +60,6 @@ final class ConfigurationTest extends TestCase
         self::assertSame(Environment::Production, $config->application->environment);
     }
 
-    // -------------------------------------------------------------------------
-    // Session section
-    // -------------------------------------------------------------------------
-
     public function testSessionSectionIsHydrated(): void
     {
         $config = Configuration::fromArray([
@@ -88,10 +76,6 @@ final class ConfigurationTest extends TestCase
 
         self::assertSame('PHPSESSID', $config->session->name);
     }
-
-    // -------------------------------------------------------------------------
-    // Security section
-    // -------------------------------------------------------------------------
 
     public function testSecuritySectionIsHydrated(): void
     {
@@ -119,10 +103,6 @@ final class ConfigurationTest extends TestCase
         self::assertFalse($config->security->csrfAutoHtml);
         self::assertSame([], $config->security->csrfExceptions);
     }
-
-    // -------------------------------------------------------------------------
-    // Localization section
-    // -------------------------------------------------------------------------
 
     public function testLocalizationSectionIsHydrated(): void
     {
@@ -154,10 +134,6 @@ final class ConfigurationTest extends TestCase
         self::assertNull($config->localization->currency);
     }
 
-    // -------------------------------------------------------------------------
-    // Database section
-    // -------------------------------------------------------------------------
-
     public function testDatabaseSectionIsHydratedWhenPresent(): void
     {
         $config = Configuration::fromArray([
@@ -178,10 +154,6 @@ final class ConfigurationTest extends TestCase
 
         self::assertNull($config->database);
     }
-
-    // -------------------------------------------------------------------------
-    // Full config array
-    // -------------------------------------------------------------------------
 
     public function testAllSectionsHydratedTogether(): void
     {
@@ -209,10 +181,6 @@ final class ConfigurationTest extends TestCase
         self::assertSame('mydb', $config->database->database);
         self::assertSame('s3cr3t', $config->database->password);
     }
-
-    // -------------------------------------------------------------------------
-    // Exception propagation
-    // -------------------------------------------------------------------------
 
     public function testInvalidSessionSectionPropagatesException(): void
     {
@@ -628,11 +596,6 @@ final class ConfigurationTest extends TestCase
         self::assertArrayHasKey('currency', $export['localization']);
     }
 
-    /**
-     * toArray() is what a debug panel or a config dump renders. It must not keep
-     * advertising a knob the framework removed: a reader seeing
-     * `emulate_prepares: false` would reasonably conclude it could be set to true.
-     */
     public function testToArrayNoLongerExportsTheRemovedEmulatePreparesKey(): void
     {
         $config = Configuration::fromArray([
@@ -1222,11 +1185,7 @@ final class ConfigurationTest extends TestCase
         }
     }
 
-    /**
-     * The framework frames of the trace whose arguments print the secret.
-     *
-     * @return list<string>
-     */
+    /** @return list<string> */
     private static function framesPrinting(\Throwable $e, string $secret): array
     {
         $printing = [];
@@ -1268,10 +1227,6 @@ final class ConfigurationTest extends TestCase
         self::assertSame($default, Configuration::fromOptionalFiles(["/x\0y/config.php"])->application->environment);
         self::assertSame($default, Configuration::fromOptionalYamlFiles(["/x\0y/config.yml"])->application->environment);
     }
-
-    // -------------------------------------------------------------------------
-    // Loader edges
-    // -------------------------------------------------------------------------
 
     public function testTheExportCarriesEveryBuiltInSettingUnderItsKeyWithSecretsRedacted(): void
     {
@@ -1484,9 +1439,6 @@ final class ConfigurationTest extends TestCase
 
 }
 
-/**
- * Minimal custom section used by the factory name tests.
- */
 final class FactoryNameSectionConfig extends ConfigSection
 {
 }

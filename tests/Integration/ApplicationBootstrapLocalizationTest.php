@@ -36,10 +36,6 @@ final class ApplicationBootstrapLocalizationTest extends TestCase
         self::assertStringContainsString('Hello ALICE \/ alice \/ Alice', $response->body);
     }
 
-    /**
-     * Proves that the full app bootstrap + Accept-Language header path resolves
-     * the locale correctly via transFromRequest(), with no explicit locale arg.
-     */
     public function testTransFromRequestResolvesLocaleFromAcceptLanguageHeader(): void
     {
         $app = ApplicationBuilder::create()
@@ -47,7 +43,6 @@ final class ApplicationBootstrapLocalizationTest extends TestCase
             ->withSupportedLocales(['en', 'fr'])
             ->build();
 
-        // Browser-style header: fr-CA preferred; regional fallback → fr (in supported list)
         $request = Request::fromArray(
             'GET',
             '/',
@@ -80,7 +75,6 @@ final class ApplicationBootstrapLocalizationTest extends TestCase
             ->withSupportedLocales(['en', 'fr'])
             ->build();
 
-        // Header says en, but cookie/URL locale override says fr
         $request = Request::fromArray(
             'GET',
             '/',

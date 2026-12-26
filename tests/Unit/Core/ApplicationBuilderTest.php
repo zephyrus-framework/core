@@ -230,8 +230,6 @@ final class ApplicationBuilderTest extends TestCase
 
     public function testWithConfigurationResolvesRelativeLocalePathWithBasePath(): void
     {
-        // The locale fixture directory is at tests/Fixtures/locales.
-        // Pass a relative path and a basePath that makes it resolve correctly.
         $fixturesDir = __DIR__ . '/../../Fixtures';
 
         $app = ApplicationBuilder::create()
@@ -444,8 +442,8 @@ final class ApplicationBuilderTest extends TestCase
             ->withFallbackLoaders([$base, $override], defaultLocale: 'en')
             ->build();
 
-        self::assertSame('Override', $app->trans('app.label'));    // second loader wins
-        self::assertSame('Only Base', $app->trans('app.only'));    // only in first loader
+        self::assertSame('Override', $app->trans('app.label'));
+        self::assertSame('Only Base', $app->trans('app.only'));
     }
 
     public function testWithJsonLocaleLayersMergesDirectoryCatalogsLastWins(): void

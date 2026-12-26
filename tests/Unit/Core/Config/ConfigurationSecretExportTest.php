@@ -9,16 +9,6 @@ use Zephyrus\Core\Config\ConfigSection;
 use Zephyrus\Core\Config\Configuration;
 use Zephyrus\Mailer\MailerConfig;
 
-/**
- * toArray() is what a debug panel or a config dump renders, and it used to
- * render the two most damaging values in the process verbatim: the application
- * encryption key and the database password. Every custom section handed back
- * its raw backing array on top of that, so a section holding an API token
- * exported the token.
- *
- * Combined with the debugger serving its output to any client that could
- * trigger a 500, that is the whole leak: one anonymous request, every secret.
- */
 final class ConfigurationSecretExportTest extends TestCase
 {
     private function configuration(): Configuration
@@ -29,10 +19,6 @@ final class ConfigurationSecretExportTest extends TestCase
         ]);
     }
 
-    /**
-     * The behavioural statement, independent of how redaction is spelled: an
-     * unqualified export must not carry a secret VALUE anywhere in it.
-     */
     public function testNoSecretValueSurvivesAnUnqualifiedExport(): void
     {
         $json = json_encode($this->configuration()->toArray(), JSON_THROW_ON_ERROR);
@@ -80,11 +66,6 @@ final class ConfigurationSecretExportTest extends TestCase
         self::assertSame('prod-db-password', $export['database']['password']);
     }
 
-    /**
-     * An unconfigured secret must keep reading as unconfigured. Masking a null
-     * would make a tier with NO encryption key look like a tier that has one,
-     * which is the opposite of what a diagnostic dump is for.
-     */
     public function testAnAbsentSecretIsLeftAloneRatherThanMasked(): void
     {
         $export = Configuration::fromArray([
@@ -127,11 +108,6 @@ final class ConfigurationSecretExportTest extends TestCase
         self::assertSame(['host' => 'example.test'], $section->toArray());
     }
 
-    /**
-     * The nested leaf is snake_case, so each dotted SEGMENT has to be
-     * normalized on its own; normalizing the whole string capitalises the leaf
-     * and the redaction silently misses.
-     */
     public function testASnakeCaseSecretLeafIsStillFound(): void
     {
         $section = new class(['api' => ['api_key' => 'live-key', 'base_url' => 'https://example.test']]) extends ConfigSection {

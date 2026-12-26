@@ -70,9 +70,7 @@ final class DatabaseActorTest extends TestCase
         }
     }
 
-    /**
-     * The refusal comes before any SQL, so a connection that only reports the PostgreSQL driver is enough.
-     */
+    /** The refusal comes before any SQL, so a connection that only reports the PostgreSQL driver is enough. */
     private function actor(): DatabaseActor
     {
         $pdo = new class ('sqlite::memory:') extends PDO {

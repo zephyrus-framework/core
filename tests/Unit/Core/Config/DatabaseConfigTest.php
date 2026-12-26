@@ -124,10 +124,6 @@ final class DatabaseConfigTest extends TestCase
         ]);
     }
 
-    /**
-     * The constructor validates charset as fromArray() does: it is interpolated
-     * into a SET statement at connect time.
-     */
     public function testThrowsForCharsetSmuggledThroughTheConstructor(): void
     {
         $this->expectException(ConfigurationException::class);
@@ -181,10 +177,6 @@ final class DatabaseConfigTest extends TestCase
         self::assertSame('pgsql', $config->driver);
     }
 
-    /**
-     * The removed setting turned PDO::ATTR_EMULATE_PREPARES on, a security downgrade.
-     * A file still carrying it must fail rather than boot without it.
-     */
     public function testFromArrayRejectsTheRemovedSnakeCaseEmulatePreparesKey(): void
     {
         $this->expectException(ConfigurationException::class);
@@ -209,9 +201,6 @@ final class DatabaseConfigTest extends TestCase
         ]);
     }
 
-    /**
-     * Rejected even at false: the key no longer exists, so a stale file must fail too.
-     */
     public function testFromArrayRejectsTheRemovedKeyEvenWhenSetToFalse(): void
     {
         $this->expectException(ConfigurationException::class);
@@ -224,9 +213,6 @@ final class DatabaseConfigTest extends TestCase
         ]);
     }
 
-    /**
-     * The message names the key, why it was removed and what to write instead.
-     */
     public function testTheRejectionNamesTheReasonAndTheRemedy(): void
     {
         try {
@@ -267,9 +253,6 @@ final class DatabaseConfigTest extends TestCase
         }
     }
 
-    /**
-     * The property is gone from the value object too, not only from the file format.
-     */
     public function testDatabaseConfigNoLongerCarriesAnEmulatePreparesProperty(): void
     {
         self::assertFalse(
@@ -327,7 +310,6 @@ final class DatabaseConfigTest extends TestCase
 
     public function testBlankSslModeCollapsesToNull(): void
     {
-        // A set-but-empty value counts as unset and must leave the DSN untouched.
         $config = DatabaseConfig::fromArray([
             'database' => 'db',
             'username' => 'u',
@@ -366,7 +348,6 @@ final class DatabaseConfigTest extends TestCase
 
     public function testThrowsForSslModeSmuggledThroughTheConstructor(): void
     {
-        // The value goes into the DSN verbatim, so the constructor validates it too.
         $this->expectException(ConfigurationException::class);
         $this->expectExceptionMessage('sslMode');
 
@@ -1356,11 +1337,7 @@ final class DatabaseConfigTest extends TestCase
         }
     }
 
-    /**
-     * The framework frames of the trace whose arguments print the secret.
-     *
-     * @return list<string>
-     */
+    /** @return list<string> */
     private static function framesPrinting(\Throwable $e, string $secret): array
     {
         $printing = [];

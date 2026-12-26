@@ -22,10 +22,6 @@ use Zephyrus\Routing\Router;
 
 final class HttpKernelEventsTest extends TestCase
 {
-    // -------------------------------------------------------------------------
-    // Baseline: no event dispatcher
-    // -------------------------------------------------------------------------
-
     public function testKernelWithoutEventsHandlesNormally(): void
     {
         $kernel = $this->makeKernelWithRoute('/ping', fn (): Response => Response::text('pong'));
@@ -35,10 +31,6 @@ final class HttpKernelEventsTest extends TestCase
         self::assertSame(200, $response->status);
         self::assertSame('pong', $response->body);
     }
-
-    // -------------------------------------------------------------------------
-    // RequestEvent: no short-circuit
-    // -------------------------------------------------------------------------
 
     public function testRequestEventListenerReceivesEvent(): void
     {
@@ -58,7 +50,6 @@ final class HttpKernelEventsTest extends TestCase
     {
         $events = new EventDispatcher();
         $events->addListener(RequestEvent::class, function (RequestEvent $e): void {
-            // Inspect but do not set a response → routing proceeds as normal.
         });
 
         $kernel = $this->makeKernelWithRoute('/resource', fn (): Response => Response::text('data'), $events);
@@ -69,10 +60,6 @@ final class HttpKernelEventsTest extends TestCase
         self::assertSame('data', $response->body);
     }
 
-    // -------------------------------------------------------------------------
-    // RequestEvent: short-circuit
-    // -------------------------------------------------------------------------
-
     public function testRequestEventShortCircuitBypasesRouting(): void
     {
         $events = new EventDispatcher();
@@ -80,7 +67,6 @@ final class HttpKernelEventsTest extends TestCase
             $e->setResponse(Response::text('maintenance', status: 503));
         });
 
-        // Even though a matching route exists, the short-circuit fires first.
         $kernel = $this->makeKernelWithRoute('/ping', fn (): Response => Response::text('pong'), $events);
 
         $response = $kernel->handle(Request::fromArray('GET', '/ping'));
@@ -94,12 +80,10 @@ final class HttpKernelEventsTest extends TestCase
         $secondCalled = false;
         $events = new EventDispatcher();
 
-        // High-priority listener short-circuits.
         $events->addListener(RequestEvent::class, function (RequestEvent $e): void {
             $e->setResponse(Response::text('blocked', status: 403));
         }, priority: 10);
 
-        // Lower-priority listener must NOT be called.
         $events->addListener(RequestEvent::class, function (RequestEvent $e) use (&$secondCalled): void {
             $secondCalled = true;
         }, priority: 0);
@@ -109,10 +93,6 @@ final class HttpKernelEventsTest extends TestCase
 
         self::assertFalse($secondCalled, 'Second listener should not run after short-circuit');
     }
-
-    // -------------------------------------------------------------------------
-    // ResponseEvent
-    // -------------------------------------------------------------------------
 
     public function testResponseEventListenerReceivesBuiltResponse(): void
     {
@@ -182,7 +162,6 @@ final class HttpKernelEventsTest extends TestCase
             $capturedStatus = $e->getResponse()->status;
         });
 
-        // Empty route collection → 404.
         $routes = new RouteCollection();
         $dispatcher = new RouteDispatcher(
             routes: $routes,
@@ -195,10 +174,6 @@ final class HttpKernelEventsTest extends TestCase
 
         self::assertSame(404, $capturedStatus);
     }
-
-    // -------------------------------------------------------------------------
-    // KernelBuilder integration
-    // -------------------------------------------------------------------------
 
     public function testWithEventDispatcherReturnsNewBuilderInstance(): void
     {
@@ -248,10 +223,6 @@ final class HttpKernelEventsTest extends TestCase
         self::assertSame('pong', $response->body);
     }
 
-    // -------------------------------------------------------------------------
-    // Helpers
-    // -------------------------------------------------------------------------
-
     private function makeKernelWithRoute(
         string $path,
         callable $handler,
@@ -269,10 +240,6 @@ final class HttpKernelEventsTest extends TestCase
         return new HttpKernel($dispatcher, new HttpExceptionResponder(), $events);
     }
 }
-
-// ---------------------------------------------------------------------------
-// Fixture controller: minimal, no base class required
-// ---------------------------------------------------------------------------
 
 final class HttpKernelEventsFixtureController
 {

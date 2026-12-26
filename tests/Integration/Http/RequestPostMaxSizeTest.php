@@ -7,10 +7,7 @@ namespace Zephyrus\Tests\Integration\Http;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-/**
- * Runs Request::fromGlobals() and the kernel under PHP's built-in server, which applies post_max_size as a web server
- * SAPI does. Each server starts once for the class, on first use.
- */
+/** PHP's built-in server applies post_max_size as a web server SAPI does. */
 final class RequestPostMaxSizeTest extends TestCase
 {
     private const int POST_MAX_SIZE = 65_536;
@@ -223,7 +220,7 @@ final class RequestPostMaxSizeTest extends TestCase
         return json_decode(substr($response, (int) strpos($response, "\r\n\r\n") + 4), true, 512, JSON_THROW_ON_ERROR);
     }
 
-    /** Writes to the socket; false when fwrite() fails, typically once the server has closed it past post_max_size. */
+    /** Returns false when fwrite() fails, typically once the server has closed the socket past post_max_size. */
     private static function write(mixed $socket, string $data): bool
     {
         $previous = set_error_handler(static function (int $errno, string $message, string $file = '', int $line = 0) use (&$previous): bool {
@@ -241,7 +238,6 @@ final class RequestPostMaxSizeTest extends TestCase
         }
     }
 
-    /** The port of the server running with this enable_post_data_reading, started on first use. */
     private static function port(string $enablePostDataReading): int
     {
         if (isset(self::$servers[$enablePostDataReading])) {

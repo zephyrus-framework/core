@@ -10,17 +10,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Zephyrus\Data\Database;
 
-/**
- * Verifies the column-metadata cache added to Database:
- *   - type conversions still produce identical types/values (no regression);
- *   - getColumnMeta() (and the PostgreSQL metadata round-trips it triggers)
- *     runs once per distinct query shape, then is served from cache.
- *
- * A spy PDOStatement drives a real SQLite result set for the row data while
- * (a) reporting PostgreSQL-style native types via getColumnMeta() so the real
- * converters are exercised, and (b) counting getColumnMeta() calls so the
- * caching behavior can be asserted.
- */
 final class DatabaseColumnTypeCacheTest extends TestCase
 {
     private Database $db;
@@ -36,16 +25,14 @@ final class DatabaseColumnTypeCacheTest extends TestCase
         $this->db->query(
             'CREATE TABLE records ('
             . 'id INTEGER PRIMARY KEY, '
-            . 'price TEXT, '           // reported as NUMERIC
-            . 'created TEXT, '         // reported as DATE
-            . 'ref TEXT, '            // reported as UUID (passthrough)
-            . 'payload TEXT, '         // reported as JSONB
-            . 'blob_col TEXT, '        // reported as BYTEA
-            . 'label TEXT)'           // reported as plain TEXT (no converter)
+            . 'price TEXT, '
+            . 'created TEXT, '
+            . 'ref TEXT, '
+            . 'payload TEXT, '
+            . 'blob_col TEXT, '
+            . 'label TEXT)'
         );
     }
-
-    // ── no regression: conversions still return correct types/values ─────────
 
     public function testBuiltinNumericConversionStillApplies(): void
     {
@@ -54,13 +41,11 @@ final class DatabaseColumnTypeCacheTest extends TestCase
 
         $row = $this->db->selectOne('SELECT id, price FROM records WHERE id = 1');
 
-        // Base framework maps NUMERIC → floatval; preserve that exactly.
         self::assertSame(12.5, $row->price);
     }
 
     public function testRegisteredDecimalAsStringPreservesPrecision(): void
     {
-        // Mirrors the money-precision override apps register: NUMERIC → string.
         $this->db->registerTypeConversion('NUMERIC', static fn (string $v): string => $v);
 
         SpyStatement::$nativeTypeByName = ['price' => 'NUMERIC'];
@@ -74,7 +59,6 @@ final class DatabaseColumnTypeCacheTest extends TestCase
 
     public function testRegisteredByteaConversionSanitizesValue(): void
     {
-        // A bytea-style sanitizer strips the PostgreSQL hex prefix.
         $this->db->registerTypeConversion('BYTEA', static fn (string $v): string => ltrim($v, '\\x'));
 
         SpyStatement::$nativeTypeByName = ['blob_col' => 'BYTEA'];
@@ -156,8 +140,6 @@ final class DatabaseColumnTypeCacheTest extends TestCase
         self::assertSame(20.0, $rows[1]->price);
     }
 
-    // ── caching: metadata resolution happens once per query shape ────────────
-
     public function testColumnMetaResolvedOncePerQueryShapeAcrossSelects(): void
     {
         SpyStatement::$nativeTypeByName = ['price' => 'NUMERIC'];
@@ -168,10 +150,8 @@ final class DatabaseColumnTypeCacheTest extends TestCase
         $this->db->select($sql);
         $callsAfterFirst = SpyStatement::$metaCalls;
 
-        // Two columns resolved on the first select.
         self::assertSame(2, $callsAfterFirst);
 
-        // Second identical select must NOT re-resolve: served from cache.
         $this->db->select($sql);
         $this->db->select($sql);
 
@@ -260,11 +240,10 @@ final class DatabaseColumnTypeCacheTest extends TestCase
         SpyStatement::$nativeTypeByName = ['price' => 'NUMERIC'];
         $this->db->query("INSERT INTO records (id, price) VALUES (1, '5.00')");
 
-        $this->db->select('SELECT id, price FROM records');       // 2 columns
-        $this->db->select('SELECT id FROM records');              // 1 column
+        $this->db->select('SELECT id, price FROM records');
+        $this->db->select('SELECT id FROM records');
         $afterDistinct = SpyStatement::$metaCalls;
 
-        // Re-running both should add nothing.
         $this->db->select('SELECT id, price FROM records');
         $this->db->select('SELECT id FROM records');
 
@@ -293,17 +272,14 @@ final class DatabaseColumnTypeCacheTest extends TestCase
 
         $sql = 'SELECT id, price FROM records WHERE id = 1';
 
-        // Prime the cache with the builtin NUMERIC → floatval resolution.
         $first = $this->db->selectOne($sql);
         self::assertSame(7.0, $first->price);
 
-        // Register a new NUMERIC converter after caching; it must take effect.
         $this->db->registerTypeConversion('NUMERIC', static fn (string $v): string => $v);
         $metaCallsBefore = SpyStatement::$metaCalls;
 
         $second = $this->db->selectOne($sql);
 
-        // Behavior changed (now a string) → cache was invalidated and re-resolved.
         self::assertSame('7.00', $second->price);
         self::assertGreaterThan(
             $metaCallsBefore,
@@ -313,12 +289,6 @@ final class DatabaseColumnTypeCacheTest extends TestCase
     }
 }
 
-/**
- * A PDOStatement that spies on getColumnMeta():
- *   - counts calls (to assert caching),
- *   - overrides the reported native_type per column name (to exercise the
- *     PostgreSQL converters against a SQLite-backed result set).
- */
 final class SpyStatement extends PDOStatement
 {
     /** @var array<string, string> column name → forced native_type */

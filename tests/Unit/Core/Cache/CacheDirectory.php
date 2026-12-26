@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Zephyrus\Tests\Unit\Core\Cache;
 
-/** A throwaway directory for boot cache tests, removed with everything under it. */
 final class CacheDirectory
 {
     public readonly string $path;

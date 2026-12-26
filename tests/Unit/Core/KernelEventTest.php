@@ -13,10 +13,6 @@ use Zephyrus\Http\Response;
 
 final class KernelEventTest extends TestCase
 {
-    // -------------------------------------------------------------------------
-    // KernelEvent base
-    // -------------------------------------------------------------------------
-
     public function testKernelEventExposesRequest(): void
     {
         $request = Request::fromArray('GET', '/test');
@@ -24,10 +20,6 @@ final class KernelEventTest extends TestCase
 
         self::assertSame($request, $event->getRequest());
     }
-
-    // -------------------------------------------------------------------------
-    // RequestEvent
-    // -------------------------------------------------------------------------
 
     public function testRequestEventHasNoResponseByDefault(): void
     {
@@ -65,10 +57,6 @@ final class KernelEventTest extends TestCase
 
         self::assertFalse($event->isPropagationStopped());
     }
-
-    // -------------------------------------------------------------------------
-    // ResponseEvent
-    // -------------------------------------------------------------------------
 
     public function testResponseEventExposesInitialResponse(): void
     {

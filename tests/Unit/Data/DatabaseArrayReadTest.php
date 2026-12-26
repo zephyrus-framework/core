@@ -31,11 +31,7 @@ final class DatabaseArrayReadTest extends TestCase
     }
 }
 
-/**
- * Answers a single text[] column named v, one row, with the literal given.
- * The native type is _TEXT, which is what pdo_pgsql reports for an array of
- * text, so the array conversion path is the one exercised.
- */
+/** pdo_pgsql reports _TEXT as the native type of a text[] column. */
 final class TextArrayPdo extends PDO
 {
     public function __construct(private readonly ?string $literal)

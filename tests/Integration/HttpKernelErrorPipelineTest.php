@@ -27,10 +27,6 @@ use Zephyrus\Security\SecureHeadersMiddleware;
 use Zephyrus\Session\SessionManager;
 use Zephyrus\Session\SessionMiddleware;
 
-/**
- * Error responses (404, 405, handler exceptions) must pass through the global middleware pipeline,
- * so security middlewares also decorate them.
- */
 final class HttpKernelErrorPipelineTest extends TestCase
 {
     protected function setUp(): void
@@ -46,8 +42,7 @@ final class HttpKernelErrorPipelineTest extends TestCase
         return [
             '404 no route matched'        => ['GET', '/does-not-exist', 404],
             '405 wrong method'            => ['POST', '/only-get', 405],
-            // Reaches the handler-side catch, not the routing failure: the route is unconstrained,
-            // so the segment hits the int parameter.
+            // The route is unconstrained, so the segment reaches the int parameter on the handler side.
             '404 parameter type mismatch' => ['GET', '/coerce/not-an-int', 404],
             '500 handler threw'           => ['GET', '/boom', 500],
         ];
@@ -152,7 +147,6 @@ final class HttpKernelErrorPipelineTest extends TestCase
 
         $kernel->handle(Request::fromArray('GET', '/missing'));
 
-        // The 404 is a return value, not an exception unwinding past the middleware.
         self::assertSame([404], $seen);
     }
 
@@ -199,8 +193,6 @@ final class HttpKernelErrorPipelineTest extends TestCase
 
         $kernel->handle(Request::fromArray('GET', '/users/42'));
 
-        // Route matching runs before the global pipeline, so route parameters are already on the request
-        // a global middleware sees.
         self::assertSame('42', $captured['id'] ?? null);
     }
 
@@ -238,9 +230,6 @@ final class HttpKernelErrorPipelineTest extends TestCase
         self::assertSame(['global-before', 'global-after'], ErrorPipelineTrace::entries());
     }
 
-    /**
-     * Route middlewares do not post-process a response built from a handler exception; only global middlewares do.
-     */
     public function testRouteMiddlewaresDoNotPostProcessAHandlerThrownError(): void
     {
         $router = (new Router())
@@ -298,7 +287,6 @@ final class HttpKernelErrorPipelineTest extends TestCase
 
         self::assertSame(500, $response->status);
         self::assertSame('Internal Server Error', $response->body);
-        // The backstop never re-enters the pipeline, so a middleware that always throws runs once.
         self::assertSame(1, $middleware->calls);
     }
 
@@ -317,10 +305,6 @@ final class HttpKernelErrorPipelineTest extends TestCase
         self::assertSame(1, $middleware->calls);
     }
 
-    /**
-     * Known gap, listed in the HttpKernel class docblock: the backstop response is not decorated
-     * when a global middleware throws.
-     */
     public function testBackstopResponseCarriesNoGlobalDecorations(): void
     {
         $kernel = KernelBuilder::create()
@@ -336,9 +320,6 @@ final class HttpKernelErrorPipelineTest extends TestCase
         self::assertArrayNotHasKey('x-frame-options', $response->headers);
     }
 
-    /**
-     * A registered exception handler that throws must not strip the security headers from error responses.
-     */
     public function testBrokenExceptionHandlerStillYieldsADecoratedResponse(): void
     {
         $kernel = KernelBuilder::create()
@@ -354,7 +335,6 @@ final class HttpKernelErrorPipelineTest extends TestCase
 
         self::assertSame(500, $response->status);
         self::assertSame('Internal Server Error', $response->body);
-        // A broken error template must still leave the response decorated.
         self::assertSame('SAMEORIGIN', $response->headers['x-frame-options']);
         self::assertSame('nosniff', $response->headers['x-content-type-options']);
     }
@@ -375,10 +355,6 @@ final class HttpKernelErrorPipelineTest extends TestCase
         self::assertSame('Not Found', $response->body);
     }
 
-    /**
-     * With unhandled exceptions rethrown, a handler that rethrows must let the exception through unchanged, so
-     * debuggers still render it.
-     */
     public function testAnExceptionHandlerThatRethrowsTheOriginalPropagatesOutOfHandle(): void
     {
         $original = new RuntimeException('let the debugger see this');
@@ -403,7 +379,6 @@ final class HttpKernelErrorPipelineTest extends TestCase
 
         self::assertInstanceOf(RuntimeException::class, $caught);
         self::assertSame('handler exploded', $caught->getMessage());
-        // The application sees its own exception, never an internal marker.
         self::assertNotInstanceOf(\Zephyrus\Core\KernelRethrowSignal::class, $caught);
         unset($original);
     }
@@ -424,9 +399,6 @@ final class HttpKernelErrorPipelineTest extends TestCase
         $kernel->handle(Request::fromArray('GET', '/missing'));
     }
 
-    /**
-     * The rethrow is wrapped in a signal: a bare rethrow would reach the backstop, which runs the responder again.
-     */
     public function testADeliberateRethrowInvokesTheHandlerOnceAndReportsOnce(): void
     {
         $handlerCalls = 0;
@@ -472,17 +444,12 @@ final class HttpKernelErrorPipelineTest extends TestCase
             )
             ->build();
 
-        // An uncaught throwable here would surface as a bare SAPI 500 with no headers.
         $response = $kernel->handle(Request::fromArray('GET', '/missing'));
 
         self::assertSame(500, $response->status);
         self::assertSame('SAMEORIGIN', $response->headers['x-frame-options']);
     }
 
-    /**
-     * Known gap, listed in the HttpKernel class docblock: a ResponseEvent listener runs after the pipeline,
-     * so replacing the response drops the decorations.
-     */
     public function testResponseEventReplacementDropsGlobalDecorations(): void
     {
         $events = new EventDispatcher();
@@ -502,10 +469,6 @@ final class HttpKernelErrorPipelineTest extends TestCase
         self::assertArrayNotHasKey('x-frame-options', $response->headers);
     }
 
-    /**
-     * A global middleware's $next() returns a 500 instead of letting a handler exception propagate,
-     * so "catch, report, rethrow" middlewares no longer see it.
-     */
     public function testGlobalMiddlewareNoLongerObservesAHandlerThrowable(): void
     {
         $observer = new ErrorPipelineCatchObserverMiddleware();
@@ -541,12 +504,6 @@ final class HttpKernelErrorPipelineTest extends TestCase
         self::assertSame('handled by backstop', $response->body);
     }
 
-    // Global middlewares also run on unmatched paths: connection checks (HTTPS, Host) answer first,
-    // while CSRF passes over them so the 404 or 405 stands.
-
-    /**
-     * An unmatched path answers 404, not a CSRF 403: there is no resource to authorise.
-     */
     public function testGlobalCsrfMiddlewareDoesNotGateAnUnmatchedRoute(): void
     {
         $router = (new Router())->post('/exists', ErrorPipelinePingController::class . '@ping');
@@ -562,7 +519,6 @@ final class HttpKernelErrorPipelineTest extends TestCase
 
         self::assertSame(404, $unsafe->status, 'a POST to a path that does not exist is a 404');
         self::assertSame(404, $safe->status);
-        // Declining to gate must not cost the 404 its decorations.
         self::assertSame('SAMEORIGIN', $unsafe->headers['x-frame-options']);
         self::assertSame('nosniff', $unsafe->headers['x-content-type-options']);
     }
@@ -579,7 +535,6 @@ final class HttpKernelErrorPipelineTest extends TestCase
         $missing = $kernel->handle(Request::fromArray('POST', '/exists'));
         $bad     = $kernel->handle(Request::fromArray('POST', '/exists', body: ['_csrf_token' => 'wrong']));
 
-        // CSRF still applies to matched routes.
         self::assertSame(403, $missing->status);
         self::assertSame(403, $bad->status);
     }
@@ -613,7 +568,6 @@ final class HttpKernelErrorPipelineTest extends TestCase
             ->withMiddleware(new CsrfMiddleware(new ErrorPipelineTokenManager(), new CsrfConfig()))
             ->build();
 
-        // No route matched the unsafe DELETE, so the answer is a 405, not a 403.
         $response = $kernel->handle(Request::fromArray('DELETE', '/only-get'));
 
         self::assertSame(405, $response->status);
@@ -636,7 +590,6 @@ final class HttpKernelErrorPipelineTest extends TestCase
         self::assertTrue($captured[Request::ATTRIBUTE_UNMATCHED_ROUTE] ?? null);
 
         $kernel->handle(Request::fromArray('GET', '/exists'));
-        // Only set on routing failures, never on a matched route.
         self::assertArrayNotHasKey(Request::ATTRIBUTE_UNMATCHED_ROUTE, $captured);
     }
 
@@ -670,11 +623,6 @@ final class HttpKernelErrorPipelineTest extends TestCase
         self::assertStringContainsString('Invalid Host header', $response->body);
     }
 
-    /**
-     * SessionMiddleware runs on an unmatched route, so a 404 starts a session.
-     *
-     * The SessionManager uses override storage so no real PHP session is spawned.
-     */
     public function testSessionMiddlewareRunsOnAnUnmatchedRoute(): void
     {
         $captured = [];
@@ -691,7 +639,6 @@ final class HttpKernelErrorPipelineTest extends TestCase
         $response = $kernel->handle(Request::fromArray('GET', '/no-such-path'));
 
         self::assertSame(404, $response->status);
-        // The session attribute is present, so SessionMiddleware ran on a request that matched no route.
         self::assertInstanceOf(SessionManager::class, $captured['session'] ?? null);
     }
 
@@ -730,7 +677,6 @@ final class HttpKernelErrorPipelineTest extends TestCase
 
         self::assertSame(503, $response->status);
         self::assertSame('maintenance', $response->body);
-        // Unchanged behaviour: a short-circuit returns before any dispatching.
         self::assertSame([], ErrorPipelineTrace::entries());
     }
 
@@ -751,7 +697,6 @@ final class HttpKernelErrorPipelineTest extends TestCase
 
         $kernel->handle(Request::fromArray('GET', '/missing'));
 
-        // The listener observes the fully decorated error response.
         self::assertSame('yes', $captured['x-global'] ?? null);
     }
 
@@ -874,9 +819,6 @@ final class ErrorPipelineHeaderMiddleware implements MiddlewareInterface
     }
 }
 
-/**
- * Shared execution recorder, so middlewares and the handler write to one trace.
- */
 final class ErrorPipelineTrace
 {
     /** @var list<string> */
@@ -899,10 +841,6 @@ final class ErrorPipelineTrace
     }
 }
 
-/**
- * Records "<label>-before" on the way in and "<label>-after" on the way out, so
- * a single trace shows the complete onion including the handler.
- */
 final class ErrorPipelineTraceMiddleware implements MiddlewareInterface
 {
     public function __construct(private readonly string $label)
@@ -919,10 +857,6 @@ final class ErrorPipelineTraceMiddleware implements MiddlewareInterface
     }
 }
 
-/**
- * The "unit of work / error reporting" middleware shape: catch, report, rethrow.
- * Records whether the throwable ever reached it.
- */
 final class ErrorPipelineCatchObserverMiddleware implements MiddlewareInterface
 {
     public bool $caught = false;
@@ -974,7 +908,6 @@ final class ErrorPipelineAttributeCaptorMiddleware implements MiddlewareInterfac
     }
 }
 
-/** Accepts exactly one token, so an absent token is invalid. */
 final class ErrorPipelineTokenManager implements CsrfTokenManagerInterface
 {
     public function getToken(): string

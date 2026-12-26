@@ -13,10 +13,6 @@ use Zephyrus\Routing\Route;
 use Zephyrus\Routing\RouteMatch;
 use Zephyrus\Routing\Router;
 
-/**
- * A handler identifies its route through Request::route(), whatever the URL
- * spelled, because path() keeps a trailing slash the router ignores.
- */
 final class RequestRouteIdentityTest extends TestCase
 {
     private function kernel(): HttpKernel
@@ -63,10 +59,6 @@ final class RequestRouteIdentityTest extends TestCase
         self::assertNull($viaParameters->route());
     }
 }
-
-// ===========================================================================
-// Fixtures
-// ===========================================================================
 
 final class RouteIdentityController
 {

@@ -223,18 +223,6 @@ final class ConfigSectionTest extends TestCase
         self::assertSame(465, $section->get('smtpConfig.mailPort'));
     }
 
-    // ── the fromArray() contract ─────────────────────────────────────────────
-
-    /**
-     * Configuration::fromArray() calls $className::fromArray() through a
-     * class-string<ConfigSection>, and ConfigSection never declared that method.
-     * A consumer registering a section class that omits it therefore got
-     * "Call to undefined method" at BOOT, in a codepath that runs before
-     * anything can report it.
-     *
-     * The base class now supplies the concrete default, which is the exact body
-     * every real subclass already writes.
-     */
     public function testASubclassThatOmitsFromArrayStillHydratesThroughConfiguration(): void
     {
         $config = Configuration::fromArray([
@@ -250,10 +238,6 @@ final class ConfigSectionTest extends TestCase
         self::assertSame(3, $section->getInt('retries'));
     }
 
-    /**
-     * new static(), not new self(): the instance must be the SUBCLASS, otherwise
-     * a section would come back as an unusable abstract-base instance.
-     */
     public function testTheDefaultFactoryReturnsTheSubclassAndNotTheBase(): void
     {
         $section = PlainSectionConfig::fromArray(['a' => 1]);
@@ -262,10 +246,6 @@ final class ConfigSectionTest extends TestCase
         self::assertSame(1, $section->get('a'));
     }
 
-    /**
-     * The default must not shadow a subclass that hydrates its own typed
-     * properties. It is a default, not a takeover.
-     */
     public function testASubclassOverrideStillWins(): void
     {
         $section = HydratingSectionConfig::fromArray(['name' => 'Overridden']);
@@ -274,11 +254,6 @@ final class ConfigSectionTest extends TestCase
         self::assertSame('Overridden', $section->name);
     }
 
-    /**
-     * The shape 17 test sites in this suite already rely on, and the reason an
-     * `abstract public static function` was rejected: it would have made every
-     * one of these a fatal at the class declaration.
-     */
     public function testAnAnonymousSubclassIsStillDirectlyInstantiable(): void
     {
         $section = new class(['key' => 'value']) extends ConfigSection {
@@ -346,18 +321,10 @@ final class ConfigSectionTest extends TestCase
     }
 }
 
-/**
- * A section class that declares NOTHING but the extends clause. Registering one
- * of these used to be a fatal at boot.
- */
 final class PlainSectionConfig extends ConfigSection
 {
 }
 
-/**
- * A section class that overrides the default to hydrate its own properties,
- * which is what MailerConfig and RenderConfig do.
- */
 final class HydratingSectionConfig extends ConfigSection
 {
     public string $name = '';

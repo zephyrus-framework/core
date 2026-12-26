@@ -16,10 +16,6 @@ use Zephyrus\Session\DatabaseSessionHandler;
 use Zephyrus\Session\SessionManager;
 use Zephyrus\Tests\Support\IsolatedSessionSavePath;
 
-/**
- * The configured idle timeout reaching storage through SessionManager::start(),
- * with no argument the application has to remember to pass.
- */
 final class SessionIdleTimeoutTest extends TestCase
 {
     use IsolatedSessionSavePath;
@@ -60,10 +56,6 @@ final class SessionIdleTimeoutTest extends TestCase
         self::assertSame('1234', ini_get('session.gc_maxlifetime'));
     }
 
-    /**
-     * PHP's files handler never checks a session's age on read, so there the
-     * timeout is only a garbage-collection age, which Debian and Ubuntu never run.
-     */
     #[RunInSeparateProcess]
     public function testStartWarnsInDebugWhenTheFilesHandlerCannotEnforceTheIdleTimeout(): void
     {

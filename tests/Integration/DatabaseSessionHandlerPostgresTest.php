@@ -13,14 +13,6 @@ use Zephyrus\Data\DatabaseException;
 use Zephyrus\Session\DatabaseSessionHandler;
 use Zephyrus\Session\SessionException;
 
-/**
- * DatabaseSessionHandler against a real PostgreSQL server, for the behaviour
- * SQLite cannot model: advisory locks, lock_timeout, aborted caller
- * transactions, and the row counts PostgreSQL reports for the session writes.
- *
- * Runs only when ZEPHYRUS_TEST_PGSQL_DSN holds a PDO DSN carrying its own
- * credentials. Each test works in a throwaway schema it drops afterwards.
- */
 final class DatabaseSessionHandlerPostgresTest extends TestCase
 {
     private string $dsn;
@@ -64,8 +56,6 @@ final class DatabaseSessionHandlerPostgresTest extends TestCase
         $this->database->pdo()->exec("DROP SCHEMA IF EXISTS {$this->schema} CASCADE");
         unset($this->database);
     }
-
-    // ── Caller transactions ───────────────────────────────────────────────────
 
     public function testReadInsideACallerTransactionTakesTheLock(): void
     {
@@ -196,8 +186,6 @@ final class DatabaseSessionHandlerPostgresTest extends TestCase
         self::assertLessThan(1.0, microtime(true) - $started);
     }
 
-    // ── A failed read ─────────────────────────────────────────────────────────
-
     public function testAFailedReadLeavesNoLockHeld(): void
     {
         $id = $this->seedSession('user_id|i:1;');
@@ -243,8 +231,6 @@ final class DatabaseSessionHandlerPostgresTest extends TestCase
         self::assertSame(0, $this->advisoryLocksHeld());
     }
 
-    // ── What the write methods report ─────────────────────────────────────────
-
     public function testWritesToASessionDeletedMidRequestReportFailureAndCreateNothing(): void
     {
         $id = $this->seedSession('user_id|i:1;');
@@ -277,8 +263,6 @@ final class DatabaseSessionHandlerPostgresTest extends TestCase
         self::assertTrue($handler->write($id, ''));
         self::assertNull($this->storedPayload($id));
     }
-
-    // ── Payload storage ───────────────────────────────────────────────────────
 
     public function testASessionHoldingAnObjectWithPrivateAndProtectedPropertiesRoundTrips(): void
     {
@@ -366,8 +350,6 @@ final class DatabaseSessionHandlerPostgresTest extends TestCase
         self::assertSame($stored, $this->handler()->read($id));
     }
 
-    // ── Waiting for a contended session ───────────────────────────────────────
-
     public function testAContendedReadWaitsForTheHolderOnOneBlockingStatement(): void
     {
         $id = $this->seedSession('user_id|i:1;');
@@ -429,8 +411,6 @@ final class DatabaseSessionHandlerPostgresTest extends TestCase
         self::assertSame('42s', $this->database->selectString("SELECT current_setting('lock_timeout')"));
     }
 
-    // ── A write based on a stale read ─────────────────────────────────────────
-
     /** Waits out the real lock delay: this is the production sequence, end to end. */
     public function testAHolderWritingAfterAReaderThatGaveUpOnTheLockIsRefused(): void
     {
@@ -479,12 +459,7 @@ final class DatabaseSessionHandlerPostgresTest extends TestCase
         self::assertSame('user_id|i:2;', $this->storedPayload($id));
     }
 
-    // ── An unlock on the wrong connection ─────────────────────────────────────
-
-    /**
-     * Dropping the lock behind the handler's back leaves its unlock on a
-     * connection without the lock, as a transaction-pooling proxy does.
-     */
+    /** Drops the lock behind the handler's back, as a transaction-pooling proxy does. */
     public function testAnUnlockOnAConnectionWithoutTheLockWarnsAndStopsLocking(): void
     {
         $id = $this->seedSession('user_id|i:1;');
@@ -593,8 +568,6 @@ final class DatabaseSessionHandlerPostgresTest extends TestCase
         self::assertSame(0, $this->advisoryLocksHeld());
     }
 
-    // ── Helpers ───────────────────────────────────────────────────────────────
-
     private function connect(): Database
     {
         return new Database(new PDO($this->dsn));
@@ -638,12 +611,7 @@ final class DatabaseSessionHandlerPostgresTest extends TestCase
         };
     }
 
-    /**
-     * Takes the session lock from a separate process and releases it after
-     * the given delay. Returns once the lock is held.
-     *
-     * @return resource
-     */
+    /** @return resource */
     private function holdSessionInAnotherProcess(string $id, int $holdMicroseconds)
     {
         $script = sprintf(
@@ -677,10 +645,7 @@ final class DatabaseSessionHandlerPostgresTest extends TestCase
         );
     }
 
-    /**
-     * Shadows the pg_catalog function of that name taking (int, int), on this
-     * connection only, with one raising what a revoked EXECUTE privilege raises.
-     */
+    /** Shadows the pg_catalog function on this connection only, raising what a revoked EXECUTE does. */
     private function failFunction(string $name): void
     {
         $this->database->pdo()->exec(
@@ -695,7 +660,6 @@ final class DatabaseSessionHandlerPostgresTest extends TestCase
     }
 }
 
-/** Counts the statements sent to the server. */
 final class StatementCountingPdo extends PDO
 {
     public int $statements = 0;

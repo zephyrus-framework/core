@@ -129,10 +129,7 @@ final class DebugIntegrationTest extends TestCase
         self::assertFalse(Debugger::$productionMode, 'Tracy must re-detect the client once productionMode was set by a debug-off boot.');
     }
 
-    /**
-     * Tracy writes dump() to STDOUT past output buffers, so a child process is observed.
-     * The sentinel proves the child ran to the end.
-     */
+    /** Tracy writes dump() to STDOUT past output buffers, so a child process is observed. */
     public function testDumpStaysSilentWhenDebugIsFalse(): void
     {
         $stdout = $this->runChildProcess(
@@ -369,9 +366,7 @@ final class DebugIntegrationTest extends TestCase
         self::assertStringNotContainsString($secret, $html, 'The bluescreen rendered a secret passed as a trace argument.');
     }
 
-    /**
-     * PHP stores the rendered trace in Exception::$string on the first string cast, with arguments cut to 15 characters.
-     */
+    /** PHP stores the rendered trace in Exception::$string on the first string cast, with arguments cut to 15 characters. */
     #[DataProvider('traceArgumentExceptionProvider')]
     #[RunInSeparateProcess]
     #[PreserveGlobalState(false)]
@@ -1331,20 +1326,13 @@ final class DebugIntegrationTest extends TestCase
         }
     }
 
-    /**
-     * A value that cannot appear in this file's source, since the bluescreen prints each frame's source line.
-     */
+    /** A value that cannot appear in this file's source, since the bluescreen prints each frame's source line. */
     private static function marker(string $label): string
     {
         return $label . '-' . bin2hex(random_bytes(8));
     }
 
-    /**
-     * Throws from a frame whose argument carries $config, so the bluescreen
-     * renders that argument as part of the stack trace.
-     *
-     * @param array<string, mixed> $config
-     */
+    /** @param array<string, mixed> $config */
     private function renderBlueScreenWithArgument(array $config): string
     {
         DebugIntegration::initialize(debug: true, serverApi: 'cli-server');

@@ -13,10 +13,6 @@ use Zephyrus\Http\Response;
 use Zephyrus\Routing\Router;
 use Zephyrus\Security\AllowedHostsMiddleware;
 
-/**
- * The URL a request routes on is assembled from the Host value, so a Host that
- * carries URL syntax must not be able to move the path or pass an allowlist.
- */
 final class RequestHostAllowlistTest extends TestCase
 {
     /** @return array<string, array{string}> */
@@ -170,10 +166,6 @@ final class RequestHostAllowlistTest extends TestCase
         self::assertSame($status, $kernel->handle($request)->status);
     }
 }
-
-// ===========================================================================
-// Fixtures
-// ===========================================================================
 
 final class HostAllowlistController
 {

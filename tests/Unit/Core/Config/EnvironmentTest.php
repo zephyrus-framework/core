@@ -9,8 +9,6 @@ use Zephyrus\Core\Config\Environment;
 
 final class EnvironmentTest extends TestCase
 {
-    // ── fromString() ─────────────────────────────────────────────────────────
-
     public function testFromStringProduction(): void
     {
         self::assertSame(Environment::Production, Environment::fromString('production'));
@@ -52,8 +50,6 @@ final class EnvironmentTest extends TestCase
         self::assertSame(Environment::Development, Environment::fromString('  dev  '));
         self::assertSame(Environment::Testing, Environment::fromString(' test '));
     }
-
-    // ── isProductionLike() ───────────────────────────────────────────────────
 
     public function testProductionIsProductionLike(): void
     {

@@ -535,7 +535,6 @@ final class SecurityConfigTest extends TestCase
 
     public function testTrustedHeadersMayBeExplicitlyEmpty(): void
     {
-        // An empty list is a real setting, not an absent key taking the default.
         $config = SecurityConfig::fromArray([
             'trustedHeaders' => [],
         ]);
@@ -554,7 +553,6 @@ final class SecurityConfigTest extends TestCase
 
     public function testThrowsForUnknownTrustedHeader(): void
     {
-        // A typo is rejected, never silently dropped.
         $this->expectException(ConfigurationException::class);
         $this->expectExceptionMessage('trustedHeaders');
 

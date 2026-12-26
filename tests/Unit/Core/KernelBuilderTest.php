@@ -21,8 +21,6 @@ use Zephyrus\Routing\Router;
 
 final class KernelBuilderTest extends TestCase
 {
-    // -- Factory / immutability -----------------------------------------------
-
     public function testCreateReturnsNewBuilder(): void
     {
         $builder = KernelBuilder::create();
@@ -96,8 +94,6 @@ final class KernelBuilderTest extends TestCase
         self::assertSame(1, $calls);
     }
 
-    // -- Build returns HttpKernel ---------------------------------------------
-
     public function testBuildReturnsHttpKernel(): void
     {
         $kernel = KernelBuilder::create()->build();
@@ -125,8 +121,6 @@ final class KernelBuilderTest extends TestCase
         self::assertSame(404, $response->status);
     }
 
-    // -- Immutability: original builder unaffected by withX calls ------------
-
     public function testOriginalBuilderUnaffectedByWithRouter(): void
     {
         $original = KernelBuilder::create();
@@ -134,7 +128,6 @@ final class KernelBuilderTest extends TestCase
         $router = (new Router())->get('/ping', 'PingController@index');
         $modified = $original->withRouter($router);
 
-        // Original builder still has no router → any request 404s.
         $kernel = $original->build();
         $response = $kernel->handle(Request::fromArray('GET', '/ping'));
 
@@ -148,13 +141,10 @@ final class KernelBuilderTest extends TestCase
         $k1 = $builder->build();
         $k2 = $builder->build();
 
-        // Each call produces a distinct HttpKernel instance.
         self::assertNotSame($k1, $k2);
         self::assertInstanceOf(HttpKernel::class, $k1);
         self::assertInstanceOf(HttpKernel::class, $k2);
     }
-
-    // -- Global middleware is applied -----------------------------------------
 
     public function testGlobalMiddlewareIsAppliedToResponse(): void
     {
@@ -187,8 +177,6 @@ final class KernelBuilderTest extends TestCase
         self::assertSame('b', $response->headers['x-second']);
     }
 
-    // -- Named route middleware -----------------------------------------------
-
     public function testNamedRouteMiddlewareIsApplied(): void
     {
         $router = (new Router())->get(
@@ -206,8 +194,6 @@ final class KernelBuilderTest extends TestCase
 
         self::assertSame('passed', $response->headers['x-auth']);
     }
-
-    // -- Controller factory ---------------------------------------------------
 
     public function testControllerFactoryIsInvokedOnDispatch(): void
     {
@@ -228,8 +214,6 @@ final class KernelBuilderTest extends TestCase
 
         self::assertSame(1, $calls);
     }
-
-    // -- Render engine --------------------------------------------------------
 
     public function testRenderEngineReachesAControllerBuiltByTheDefaultFactory(): void
     {
@@ -313,8 +297,6 @@ final class KernelBuilderTest extends TestCase
         self::assertCount(1, $reported);
         self::assertStringContainsString('No render engine', $reported[0]->getMessage());
     }
-
-    // -- Middleware lookup ----------------------------------------------------
 
     public function testHasGlobalMiddlewareSeesAGlobalRegistration(): void
     {
@@ -445,8 +427,6 @@ final class KernelBuilderTest extends TestCase
         }
     }
 
-    // -------------------------------------------------------------------------
-
     private function makeMiddleware(string $header, string $value): MiddlewareInterface
     {
         return new class($header, $value) implements MiddlewareInterface {
@@ -464,10 +444,6 @@ final class KernelBuilderTest extends TestCase
     }
 }
 
-// ---------------------------------------------------------------------------
-// Fixture middleware of a class distinct from the anonymous one built by makeMiddleware()
-// ---------------------------------------------------------------------------
-
 final class KernelBuilderOtherMiddleware implements MiddlewareInterface
 {
     public function process(Request $request, callable $next): Response
@@ -475,10 +451,6 @@ final class KernelBuilderOtherMiddleware implements MiddlewareInterface
         return $next($request);
     }
 }
-
-// ---------------------------------------------------------------------------
-// Fixture controller: minimal, no base class required
-// ---------------------------------------------------------------------------
 
 final class KernelBuilderFixtureController
 {

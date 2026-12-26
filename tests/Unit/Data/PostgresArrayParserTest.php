@@ -10,13 +10,7 @@ use Zephyrus\Data\PostgresArrayParser;
 
 final class PostgresArrayParserTest extends TestCase
 {
-    /**
-     * Every case is the text form pdo_pgsql returns for an array column, paired
-     * with the value it must decode to. A malformed literal must come back
-     * unchanged rather than silently truncated.
-     *
-     * @return iterable<string, array{string, mixed}>
-     */
+    /** @return iterable<string, array{string, mixed}> */
     public static function arrayLiterals(): iterable
     {
         yield 'plain elements' => ['{a,b}', ['a', 'b']];

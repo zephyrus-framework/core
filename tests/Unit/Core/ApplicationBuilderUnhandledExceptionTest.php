@@ -145,7 +145,6 @@ final class ApplicationBuilderUnhandledExceptionTest extends TestCase
         return ApplicationBuilder::fromConfiguration(self::configuration($debug))->withRouter(self::router());
     }
 
-    /** Builds as a web server SAPI would, where only a client the debugger admits gets the exception. */
     private static function servedOverHttp(ApplicationBuilder $builder, string $serverApi = 'fpm-fcgi'): ApplicationBuilder
     {
         (new ReflectionProperty(ApplicationBuilder::class, 'serverApi'))->setValue($builder, $serverApi);

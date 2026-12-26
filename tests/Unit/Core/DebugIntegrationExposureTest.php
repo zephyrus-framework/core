@@ -15,19 +15,7 @@ use Zephyrus\Core\Config\ConfigSection;
 use Zephyrus\Core\DebugIntegration;
 use Zephyrus\Http\Response;
 
-/**
- * The debugger must not render to a client that did not earn it.
- *
- * Tracy's Development mode renders the Bluescreen: the exception, the stack
- * trace WITH argument values, $_SERVER and $_ENV. DebugIntegration hardcoded
- * that mode, so enabling debug served every one of those to whichever client
- * managed to trigger a 500 -- an anonymous caller included, on a production
- * tier an operator had put in debug for ten minutes to diagnose an incident.
- *
- * Every case runs in its own process: Debugger::enable() installs global error
- * handlers and latches Debugger::$productionMode, so a second call in the same
- * process no longer recomputes anything.
- */
+/** Each case runs in its own process: Debugger::enable() installs global handlers and latches the mode. */
 final class DebugIntegrationExposureTest extends TestCase
 {
     #[RunInSeparateProcess]
@@ -48,9 +36,7 @@ final class DebugIntegrationExposureTest extends TestCase
     #[PreserveGlobalState(false)]
     public function testARemoteClientBehindAProxyDoesNotGetTheDebuggerRendered(): void
     {
-        // The shape of a Fly / load-balanced deployment: the peer is the proxy
-        // and the forwarded header is present, which is exactly when Tracy
-        // refuses to grant loopback automatically.
+        // Behind a proxy, Tracy does not grant loopback automatically.
         $_SERVER['REMOTE_ADDR'] = '198.51.100.9';
         $_SERVER['HTTP_X_FORWARDED_FOR'] = '203.0.113.77';
 
@@ -298,10 +284,6 @@ final class DebugIntegrationExposureTest extends TestCase
 
         DebugIntegration::initialize(debug: true);
 
-        // Tracy's own defaults cover the raw config array, where the SMTP
-        // password sits under the key 'password'. They do NOT cover the typed
-        // property hydrated beside it, so the same secret rendered twice and
-        // was masked once.
         self::assertContains('smtpPassword', Debugger::getBlueScreen()->keysToHide);
         self::assertContains('encryptionKey', Debugger::getBlueScreen()->keysToHide);
         self::assertContains('smtpPassword', Debugger::$keysToHide);
@@ -398,9 +380,6 @@ final class DebugIntegrationExposureTest extends TestCase
 
     public function testDebugFalseStillInitializesNothing(): void
     {
-        // Guards the one property that matters: with debug off, Tracy's
-        // enable() never runs, so it never flips display_errors or
-        // zend.exception_ignore_args behind the application's back.
         $before = ini_get('zend.exception_ignore_args');
 
         DebugIntegration::initialize(debug: false);

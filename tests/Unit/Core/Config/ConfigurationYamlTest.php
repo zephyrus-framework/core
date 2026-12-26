@@ -10,10 +10,6 @@ use Zephyrus\Core\Config\Configuration;
 use Zephyrus\Core\Config\ConfigurationException;
 use Zephyrus\Core\Config\Environment;
 
-/**
- * Tests for YAML-based configuration loading, !env tag resolution,
- * multi-file merging, and custom section registration.
- */
 final class ConfigurationYamlTest extends TestCase
 {
     private string $fixturesDir;
@@ -44,11 +40,8 @@ final class ConfigurationYamlTest extends TestCase
             $this->fixturesDir . '/test-config-override.yml',
         ]);
 
-        // Override: debug changed to false
         self::assertFalse($config->application->debug);
-        // Override: host changed
         self::assertSame('production-host', $config->database?->host);
-        // Retained from base: port unchanged
         self::assertSame(5432, $config->database?->port);
     }
 
@@ -151,9 +144,6 @@ final class ConfigurationYamlTest extends TestCase
     }
 }
 
-/**
- * Test custom section class.
- */
 final class CustomAppConfig extends ConfigSection
 {
     public static function fromArray(array $values): static

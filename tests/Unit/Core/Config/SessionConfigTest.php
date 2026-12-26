@@ -11,10 +11,6 @@ use Zephyrus\Core\Config\SessionConfig;
 
 final class SessionConfigTest extends TestCase
 {
-    // -------------------------------------------------------------------------
-    // Defaults
-    // -------------------------------------------------------------------------
-
     public function testBuildsWithDefaults(): void
     {
         $config = SessionConfig::fromArray([]);
@@ -26,10 +22,6 @@ final class SessionConfigTest extends TestCase
         self::assertSame('Lax',       $config->sameSite);
         self::assertSame('/',         $config->cookiePath);
     }
-
-    // -------------------------------------------------------------------------
-    // secure: the three states
-    // -------------------------------------------------------------------------
 
     public function testSecureDefaultsToAutoSoAnHttpsRequestGetsASecureCookie(): void
     {
@@ -72,10 +64,6 @@ final class SessionConfigTest extends TestCase
         self::assertFalse($config->secureAuto);
         self::assertFalse($config->resolveSecure(true));
     }
-
-    // -------------------------------------------------------------------------
-    // Combinations a browser would silently discard
-    // -------------------------------------------------------------------------
 
     public function testSameSiteNoneWithAnExplicitInsecureCookieIsRefused(): void
     {
@@ -133,10 +121,6 @@ final class SessionConfigTest extends TestCase
         new SessionConfig('__Host-SESSION', 0, true, true, 'Lax', '/app');
     }
 
-    // -------------------------------------------------------------------------
-    // Explicit camelCase keys
-    // -------------------------------------------------------------------------
-
     public function testAcceptsCamelCaseKeys(): void
     {
         $config = SessionConfig::fromArray([
@@ -156,10 +140,6 @@ final class SessionConfigTest extends TestCase
         self::assertSame('/app',    $config->cookiePath);
     }
 
-    // -------------------------------------------------------------------------
-    // snake_case key variants
-    // -------------------------------------------------------------------------
-
     public function testAcceptsSnakeCaseKeys(): void
     {
         $config = SessionConfig::fromArray([
@@ -172,10 +152,6 @@ final class SessionConfigTest extends TestCase
         self::assertSame('None',  $config->sameSite);
         self::assertSame('/api',  $config->cookiePath);
     }
-
-    // -------------------------------------------------------------------------
-    // sameSite valid values
-    // -------------------------------------------------------------------------
 
     #[DataProvider('sameSiteProvider')]
     public function testAcceptsValidSameSiteValues(string $value): void
@@ -194,10 +170,6 @@ final class SessionConfigTest extends TestCase
             'None'   => ['None'],
         ];
     }
-
-    // -------------------------------------------------------------------------
-    // Validation failures
-    // -------------------------------------------------------------------------
 
     public function testThrowsForInvalidSameSite(): void
     {
@@ -222,10 +194,6 @@ final class SessionConfigTest extends TestCase
 
         SessionConfig::fromArray(['lifetime' => -1]);
     }
-
-    // -------------------------------------------------------------------------
-    // idleTimeout
-    // -------------------------------------------------------------------------
 
     public function testIdleTimeoutIsUnsetByDefault(): void
     {
@@ -365,10 +333,6 @@ final class SessionConfigTest extends TestCase
 
         new SessionConfig('APP', 0, true, false, 'Lax', '/', idleTimeout: 0);
     }
-
-    // -------------------------------------------------------------------------
-    // Boolean flags are read strictly
-    // -------------------------------------------------------------------------
 
     /**
      * @return array<string, array{0: mixed}>

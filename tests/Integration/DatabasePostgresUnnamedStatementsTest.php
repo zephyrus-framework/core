@@ -10,11 +10,6 @@ use Zephyrus\Core\Config\DatabaseConfig;
 use Zephyrus\Data\Binary;
 use Zephyrus\Data\Database;
 
-/**
- * A Database built by fromConfig() sends every query as an unnamed statement with server-side bound parameters.
- *
- * Skipped unless ZEPHYRUS_TEST_PGSQL_DSN holds a full pdo_pgsql DSN with its credentials.
- */
 final class DatabasePostgresUnnamedStatementsTest extends TestCase
 {
     private Database $db;

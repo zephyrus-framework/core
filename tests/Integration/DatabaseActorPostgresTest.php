@@ -12,11 +12,6 @@ use Zephyrus\Data\Database;
 use Zephyrus\Data\DatabaseActor;
 use Zephyrus\Data\DatabaseActorException;
 
-/**
- * An actor published by DatabaseActor lives exactly as long as its transaction.
- *
- * Skipped unless ZEPHYRUS_TEST_PGSQL_DSN holds a full pdo_pgsql DSN with its credentials.
- */
 final class DatabaseActorPostgresTest extends TestCase
 {
     private const array NO_ACTOR = ['actor_id' => null, 'org_id' => null];
@@ -363,11 +358,7 @@ final class DatabaseActorPostgresTest extends TestCase
         }
     }
 
-    /**
-     * The actor as a policy reads it.
-     *
-     * @return array<string, mixed>
-     */
+    /** @return array<string, mixed> */
     private static function published(Database $db): array
     {
         return (array) $db->selectOne(
@@ -376,11 +367,7 @@ final class DatabaseActorPostgresTest extends TestCase
         );
     }
 
-    /**
-     * The settings as they are: NULL until something sets them on the connection.
-     *
-     * @return array<string, mixed>
-     */
+    /** @return array<string, mixed> */
     private static function rawSettings(Database $db): array
     {
         return (array) $db->selectOne(

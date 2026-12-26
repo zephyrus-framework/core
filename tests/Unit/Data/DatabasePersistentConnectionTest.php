@@ -258,10 +258,6 @@ final class DatabasePersistentConnectionTest extends TestCase
     }
 }
 
-/**
- * A SQLite connection that reports itself persistent and records the session statements sent to it, so the
- * reset on reuse runs without a server. A failing reset answers as a backend ended by the server does.
- */
 final class ReusedSessionPdo extends PDO
 {
     /** @var list<string> */

@@ -11,12 +11,7 @@ use PHPUnit\Framework\TestCase;
 use Zephyrus\Data\Database;
 use Zephyrus\Session\DatabaseSessionHandler;
 
-/**
- * DatabaseSessionHandler driven by PHP's session module with session.lazy_write on, over SQLite and, when
- * ZEPHYRUS_TEST_PGSQL_DSN is set, PostgreSQL.
- *
- * Each test runs in its own process, because a PHP session lasts as long as the process.
- */
+/** Each test runs in its own process, because a PHP session lasts as long as the process. */
 final class DatabaseSessionHandlerRealSessionTest extends TestCase
 {
     private Database $database;

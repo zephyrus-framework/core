@@ -9,10 +9,6 @@ use PHPUnit\Framework\TestCase;
 use Zephyrus\Session\SessionException;
 use Zephyrus\Session\SessionManager;
 
-/**
- * All tests use the override-storage constructor so no real PHP session is
- * started, making the suite fast and isolation-free.
- */
 final class SessionManagerTest extends TestCase
 {
     protected function tearDown(): void
@@ -20,14 +16,10 @@ final class SessionManagerTest extends TestCase
         unset($_SESSION);
     }
 
-    // ── factory helper ────────────────────────────────────────────────────────
-
     private function makeSession(array $initial = []): SessionManager
     {
         return new SessionManager($initial);
     }
-
-    // ── isStarted ─────────────────────────────────────────────────────────────
 
     public function testIsStartedReturnsTrueWithOverrideStorage(): void
     {
@@ -35,8 +27,6 @@ final class SessionManagerTest extends TestCase
 
         self::assertTrue($session->isStarted());
     }
-
-    // ── set / get ─────────────────────────────────────────────────────────────
 
     public function testSetAndGetReturnsStoredValue(): void
     {
@@ -70,8 +60,6 @@ final class SessionManagerTest extends TestCase
         self::assertSame('en', $session->get('locale'));
     }
 
-    // ── has ───────────────────────────────────────────────────────────────────
-
     public function testHasReturnsTrueForExistingKey(): void
     {
         $session = $this->makeSession(['x' => 42]);
@@ -91,11 +79,8 @@ final class SessionManagerTest extends TestCase
         $session = $this->makeSession();
         $session->set('nullable', null);
 
-        // Key exists even though the value is null.
         self::assertTrue($session->has('nullable'));
     }
-
-    // ── remove ────────────────────────────────────────────────────────────────
 
     public function testRemoveDeletesExistingKey(): void
     {
@@ -109,13 +94,10 @@ final class SessionManagerTest extends TestCase
     {
         $session = $this->makeSession();
 
-        // Must not throw.
         $session->remove('non_existent');
 
         self::assertFalse($session->has('non_existent'));
     }
-
-    // ── all ───────────────────────────────────────────────────────────────────
 
     public function testAllReturnsEmptyArrayWhenNoData(): void
     {
@@ -131,8 +113,6 @@ final class SessionManagerTest extends TestCase
 
         self::assertSame(['a' => 1, 'b' => 2, 'c' => 3], $session->all());
     }
-
-    // ── flash ─────────────────────────────────────────────────────────────────
 
     public function testFlashReturnsValueAndRemovesKey(): void
     {
@@ -160,29 +140,15 @@ final class SessionManagerTest extends TestCase
         self::assertSame('alice', $session->get('user'));
     }
 
-    // ── destroy ───────────────────────────────────────────────────────────────
-
     public function testDestroyEmptiesOverrideStorage(): void
     {
         $session = $this->makeSession(['a' => 1, 'b' => 2]);
         $session->destroy();
 
         self::assertSame([], $session->all());
-        self::assertTrue($session->isStarted()); // Still "started" (override mode)
+        self::assertTrue($session->isStarted());
     }
 
-    // ── regenerate rotates the simulated id in override mode ──────────────────
-
-    /**
-     * Replaces testRegenerateIsNoOpInOverrideMode, which pinned the no-op as
-     * intended behaviour.
-     *
-     * Override mode reported isStarted() = true while start(), setHandler() and
-     * regenerate() all did nothing, so a consumer test asserting "login rotates
-     * the session id" passed against an implementation that rotated nothing.
-     * That is the same shape as the ini-flag bug this repo already fixed once:
-     * a security-relevant step reads as done and is not.
-     */
     public function testRegenerateRotatesTheSimulatedIdInOverrideModeAndKeepsTheData(): void
     {
         $session = $this->makeSession(['key' => 'value']);
@@ -225,11 +191,6 @@ final class SessionManagerTest extends TestCase
         self::assertNotSame('', $session->id());
     }
 
-    /**
-     * Recorded, never registered: override mode opens no real PHP session, so
-     * there is nothing for PHP to call. Recording it is what lets a consumer
-     * test assert the wiring it just built.
-     */
     public function testSetHandlerRecordsTheHandlerInOverrideModeWithoutRegisteringIt(): void
     {
         $session = $this->makeSession();
@@ -242,21 +203,15 @@ final class SessionManagerTest extends TestCase
         self::assertSame($statusBefore, session_status(), 'no real session may have been opened');
     }
 
-    // ── start (no-op in override mode) ────────────────────────────────────────
-
     public function testStartIsNoOpInOverrideMode(): void
     {
         $session = $this->makeSession();
 
-        // Provide a default config without triggering session_start().
         $config = \Zephyrus\Core\Config\SessionConfig::fromArray([]);
         $session->start($config);
 
-        // Must survive without error.
         self::assertTrue($session->isStarted());
     }
-
-    // ── type variety ──────────────────────────────────────────────────────────
 
     public function testStoresAndReturnsDifferentTypes(): void
     {
@@ -310,8 +265,6 @@ final class SessionManagerTest extends TestCase
             self::assertSame('Session key must be a non-empty string. Got "".', $e->getMessage());
         }
     }
-
-    // ── writes without a started session ──────────────────────────────────────
 
     public function testSetThrowsWhenNoSessionIsStarted(): void
     {
@@ -465,7 +418,6 @@ final class SessionManagerTest extends TestCase
     }
 }
 
-/** Minimal handler used to prove setHandler() records without registering. */
 final class OverrideModeHandler implements \SessionHandlerInterface, \SessionIdInterface
 {
     public function open(string $path, string $name): bool { return true; }

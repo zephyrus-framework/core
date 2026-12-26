@@ -348,11 +348,7 @@ final class HttpKernelCutBodyTest extends TestCase
         );
     }
 
-    /**
-     * A form declaring 40 bytes of which 21 arrived.
-     *
-     * @param array<string, string> $server
-     */
+    /** @param array<string, string> $server */
     private static function formShortOfItsLength(array $server = []): Request
     {
         return Request::fromGlobals(

@@ -28,8 +28,6 @@ final class DatabaseTest extends TestCase
         $this->db->query('CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, email TEXT NOT NULL)');
     }
 
-    // ── construction & fromConfig() & pdo() ──────────────────────────────────
-
     public function testFromConfigUsesFactoryWithExpectedDsnAndOptions(): void
     {
         $config = DatabaseConfig::fromArray([
@@ -113,10 +111,6 @@ final class DatabaseTest extends TestCase
         self::assertFalse($captured[PDO::ATTR_EMULATE_PREPARES]);
     }
 
-    /**
-     * The constructor re-asserts native prepares, so a factory that ignores $options
-     * cannot bring back emulation.
-     */
     public function testAPdoFactoryCannotReintroduceEmulatedPrepares(): void
     {
         $config = DatabaseConfig::fromArray([
@@ -157,7 +151,6 @@ final class DatabaseTest extends TestCase
         self::assertContains(PDO::ATTR_EMULATE_PREPARES, $spy->attributeKeys);
     }
 
-    /** A pre-built PDO passed to the constructor is also forced onto native prepares. */
     public function testAnInjectedPdoIsForcedOntoNativePrepares(): void
     {
         $spy = new AttributeSpyPdo('sqlite::memory:');
@@ -170,7 +163,6 @@ final class DatabaseTest extends TestCase
 
     public function testTrickyParametersStillRoundTripOnNativePrepares(): void
     {
-        // Integer LIMIT, typed WHERE and NULL bindings run end to end through fromConfig().
         $config = DatabaseConfig::fromArray([
             'database' => 'zephyrus',
             'username' => 'app',
@@ -187,7 +179,6 @@ final class DatabaseTest extends TestCase
             },
         );
 
-        // The connection was built from options that pin emulation off.
         self::assertFalse($spy->constructorEmulateOption);
 
         $db->execute('CREATE TABLE items (id INTEGER PRIMARY KEY, qty INTEGER, note TEXT)');
@@ -195,18 +186,15 @@ final class DatabaseTest extends TestCase
         $db->execute('INSERT INTO items (id, qty, note) VALUES (?, ?, ?)', [2, 20, 'second']);
         $db->execute('INSERT INTO items (id, qty, note) VALUES (?, ?, ?)', [3, 30, null]);
 
-        // (a) integer LIMIT ?: bound as an integer, not a string.
         $limited = $db->select('SELECT id FROM items ORDER BY id LIMIT ?', [2]);
         self::assertCount(2, $limited);
         self::assertSame([1, 2], array_map(static fn ($r): int => (int) $r->id, $limited));
 
-        // (b) typed WHERE int_col = ? comparison against an integer column.
         $exact = $db->selectOne('SELECT id, qty FROM items WHERE qty = ?', [20]);
         self::assertNotNull($exact);
         self::assertSame(2, (int) $exact->id);
         self::assertSame(20, (int) $exact->qty);
 
-        // (c) NULL parameter: IS ? matches the NULL note, and = ? matches no row.
         $nullNotes = $db->select('SELECT id FROM items WHERE note IS ? ORDER BY id', [null]);
         self::assertCount(1, $nullNotes);
         self::assertSame(3, (int) $nullNotes[0]->id);
@@ -215,12 +203,8 @@ final class DatabaseTest extends TestCase
         self::assertCount(0, $noneEqualNull);
     }
 
-    // ── fromConfig(): opt-in TLS DSN parameters ──────────────────────────────
-
     public function testFromConfigOmitsSslParametersByDefault(): void
     {
-        // With neither key configured the DSN stays byte-for-byte what existing
-        // deployments use, so libpq keeps its own 'prefer' default.
         $config = DatabaseConfig::fromArray([
             'host' => 'db.internal',
             'port' => 5433,
@@ -238,7 +222,6 @@ final class DatabaseTest extends TestCase
 
     public function testFromConfigOmitsSslParametersForBlankConfiguredValues(): void
     {
-        // An empty value yields the untouched DSN, never a malformed 'sslmode='.
         $config = DatabaseConfig::fromArray([
             'database' => 'zephyrus',
             'username' => 'app',
@@ -329,7 +312,6 @@ final class DatabaseTest extends TestCase
 
     public function testSslDsnParametersCarryNoCredentials(): void
     {
-        // The DSN is echoed in failure messages and used as a cache key, so it must not carry the password.
         $config = DatabaseConfig::fromArray([
             'database' => 'zephyrus',
             'username' => 'zephyrus_app_role',
@@ -344,7 +326,6 @@ final class DatabaseTest extends TestCase
         self::assertStringNotContainsString('zephyrus_app_role', $dsn);
     }
 
-    /** Returns the DSN handed to the injected factory, without touching a real database. */
     private function captureDsn(DatabaseConfig $config): string
     {
         $captured = '';
@@ -417,8 +398,6 @@ final class DatabaseTest extends TestCase
             $this->db->pdo()->getAttribute(PDO::ATTR_DEFAULT_FETCH_MODE),
         );
     }
-
-    // ── query() ──────────────────────────────────────────────────────────────
 
     public function testQueryReturnsStatement(): void
     {
@@ -521,8 +500,6 @@ final class DatabaseTest extends TestCase
         $this->expectException(DatabaseException::class);
         $this->db->query('INVALID SQL STATEMENT');
     }
-
-    // ── convenience read/write helpers ──────────────────────────────────────
 
     public function testSelectReturnsAllRows(): void
     {
@@ -816,8 +793,6 @@ final class DatabaseTest extends TestCase
         self::assertTrue($this->db->exists('SELECT EXISTS(SELECT 1 FROM users WHERE email = ?)', ['eli@example.com']));
     }
 
-    // ── insertGetId() ────────────────────────────────────────────────────────
-
     public function testInsertGetIdReturnsFalseWhenReturningYieldsNoRow(): void
     {
         $this->db->query('INSERT INTO users (id, name, email) VALUES (?, ?, ?)', [1, 'Gina', 'gina@example.com']);
@@ -937,8 +912,6 @@ final class DatabaseTest extends TestCase
         $this->db->insertGetId("INSERT INTO users (name, email) VALUES ('a', 'b') RETURNING id\0", []);
     }
 
-    // ── lastInsertId() ───────────────────────────────────────────────────────
-
     public function testLastInsertIdAfterInsert(): void
     {
         $this->db->query('INSERT INTO users (name, email) VALUES (?, ?)', ['Carol', 'carol@example.com']);
@@ -972,8 +945,6 @@ final class DatabaseTest extends TestCase
 
         self::assertFalse($this->db->inTransaction());
     }
-
-    // ── transaction() ────────────────────────────────────────────────────────
 
     public function testTransactionCommitsOnSuccess(): void
     {
@@ -1032,8 +1003,6 @@ final class DatabaseTest extends TestCase
         self::assertSame('hello', $value);
     }
 
-    // ── query failures do not leak the statement ────────────────────────────
-
     public function testQueryFailureWithholdsTheStatementAndDriverTextByDefault(): void
     {
         $this->db->query('INSERT INTO users (id, name, email) VALUES (?, ?, ?)', [1, 'Jane Roe', 'jane@example.com']);
@@ -1046,7 +1015,6 @@ final class DatabaseTest extends TestCase
             self::assertStringNotContainsString('UNIQUE constraint failed', $e->getMessage());
             self::assertStringContainsString('Query failed', $e->getMessage());
 
-            // Still fully available to a caller that scrubs before logging.
             self::assertStringContainsString('INSERT INTO users', (string) $e->sql());
             self::assertStringContainsString('UNIQUE constraint failed', (string) $e->driverMessage());
         }
@@ -1247,12 +1215,7 @@ final class DatabaseTest extends TestCase
     }
 }
 
-/**
- * A SQLite PDO that records every PDO::ATTR_EMULATE_PREPARES value it is given,
- * from the constructor option or from setAttribute().
- *
- * pdo_sqlite does not implement the attribute, so getAttribute() cannot read it back.
- */
+/** pdo_sqlite does not implement ATTR_EMULATE_PREPARES, so the given values are recorded. */
 final class AttributeSpyPdo extends PDO
 {
     public bool $constructorEmulateOption = false;
@@ -1288,9 +1251,6 @@ final class AttributeSpyPdo extends PDO
     }
 }
 
-/**
- * A SQLite connection that reports the MySQL driver name, so the fallback to lastInsertId() can be reached.
- */
 final class OtherDriverPdo extends PDO
 {
     public function lastInsertId(?string $name = null): string|false
@@ -1304,9 +1264,6 @@ final class OtherDriverPdo extends PDO
     }
 }
 
-/**
- * A SQLite connection that reports the PostgreSQL driver name, so its rules run without a server.
- */
 final class DriverNamePdo extends PDO
 {
     public bool $lastInsertIdCalled = false;

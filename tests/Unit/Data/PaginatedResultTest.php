@@ -162,13 +162,7 @@ final class PaginatedResultTest extends TestCase
         self::assertSame(15, $request->perPage);
     }
 
-    /**
-     * PINS THE DOCUMENTED SHARP EDGE. $items holds raw stdClass rows, not entities,
-     * so #[JsonIgnore] is not consulted anywhere on this path and every selected
-     * column ships. This test exists so the warning in the class docblock is a
-     * proven statement rather than a claim; it passes today and must keep passing
-     * until the envelope is redesigned, at which point the docblock changes with it.
-     */
+    /** Pins a documented sharp edge: a raw row ships every column, as #[JsonIgnore] is not consulted. */
     public function testJsonEncodingTheEnvelopeEmitsEveryColumnOfARawRow(): void
     {
         $row = new \stdClass();

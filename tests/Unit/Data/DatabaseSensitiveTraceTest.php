@@ -12,10 +12,6 @@ use Zephyrus\Data\Broker;
 use Zephyrus\Data\Database;
 use Zephyrus\Data\DatabaseException;
 
-/**
- * Debug renderers print the arguments of every frame, so bound values and the
- * driver text must not be readable there.
- */
 final class DatabaseSensitiveTraceTest extends TestCase
 {
     private string|false $ignoreArgs;
@@ -87,8 +83,7 @@ final class DatabaseSensitiveTraceTest extends TestCase
     }
 
     /**
-     * Only the framework's own frames are inspected: the caller's frames hold
-     * whatever the caller passed.
+     * Only the framework's frames are inspected: the caller's hold whatever it passed.
      *
      * @param list<string> $needles
      */

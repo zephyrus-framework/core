@@ -6,9 +6,6 @@ namespace Zephyrus\Tests\Integration\Core;
 
 use PHPUnit\Framework\TestCase;
 
-/**
- * Logs an exception during a request to PHP's built-in server, where Tracy sees the request's headers and URL.
- */
 final class ErrorReportMaskingTest extends TestCase
 {
     private string $directory;

@@ -16,15 +16,6 @@ use Zephyrus\Http\Response;
 use Zephyrus\Security\ContentSecurityPolicy;
 use Zephyrus\Security\ContentSecurityPolicyMiddleware;
 
-/**
- * `environment: production` plus `debug: true` must not boot a live debugger.
- *
- * The framework already refuses to boot on an unwired security setting, and
- * EnvironmentContract already forces display_errors off because the image may
- * ship no php.ini. Two lines later, this combination booted silently and undid
- * both. isProductionLike() existed and was used only to compute a DEFAULT,
- * never as a guard.
- */
 final class ApplicationBuilderProductionDebugTest extends TestCase
 {
     protected function tearDown(): void
@@ -137,11 +128,6 @@ final class ApplicationBuilderProductionDebugTest extends TestCase
         }
     }
 
-    /**
-     * Forcing it off silently would trade one invisible failure for another,
-     * so the boot has to say so. The line names both settings and the escape
-     * hatch, and carries no value of any kind.
-     */
     public function testTheRefusalIsWrittenToTheErrorLogOnEveryBoot(): void
     {
         $logFile = tempnam(sys_get_temp_dir(), 'zephyrus-debug-guard-');
@@ -191,17 +177,11 @@ final class ApplicationBuilderProductionDebugTest extends TestCase
         self::assertStringNotContainsString('FORCED OFF', $written);
     }
 
-    /**
-     * The end-to-end shape of the leak: a production tier an operator has put
-     * in debug must not come out of build() with a live debugger attached.
-     */
     #[RunInSeparateProcess]
     #[PreserveGlobalState(false)]
     public function testBuildingAProductionAppWithDebugNeverEnablesTracy(): void
     {
-        // The guard logs, and in a child process error_log() would go to stderr
-        // and be read as a failure. Redirect it; testTheRefusalIsWritten...
-        // above is what asserts the content.
+        // A child process's error_log() goes to stderr and reads as a failure, so it is redirected.
         $logFile = tempnam(sys_get_temp_dir(), 'zephyrus-debug-guard-');
         self::assertIsString($logFile);
         $previousLog = ini_get('error_log');
@@ -219,10 +199,6 @@ final class ApplicationBuilderProductionDebugTest extends TestCase
         self::assertFalse(Debugger::isEnabled());
     }
 
-    /**
-     * Even the acknowledged case does not broadcast: DebugIntegration still
-     * runs Tracy in Detect mode, so a remote client is served nothing.
-     */
     #[RunInSeparateProcess]
     #[PreserveGlobalState(false)]
     public function testAnAcknowledgedProductionDebugStillRefusesARemoteClient(): void

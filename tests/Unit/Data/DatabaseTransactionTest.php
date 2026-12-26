@@ -456,9 +456,6 @@ final class DatabaseTransactionTest extends TestCase
         }
     }
 
-    /**
-     * A driver error whose text carries a column value, as PostgreSQL's DETAIL line does.
-     */
     public static function driverError(string $sqlState, string $detail = 'Key (email)=(jane@example.com) already exists.'): PDOException
     {
         $e = new PDOException("SQLSTATE[{$sqlState}]: 7 ERROR:  driver failure\nDETAIL:  {$detail}");
@@ -660,10 +657,6 @@ final class DatabaseTransactionTest extends TestCase
     }
 }
 
-/**
- * A real SQLite connection that records the savepoint statements it is sent
- * and can be told to fail the first statement starting with a given prefix.
- */
 final class StatementRecordingPdo extends PDO
 {
     public ?string $failOn = null;
@@ -701,11 +694,7 @@ final class StatementRecordingPdo extends PDO
     }
 }
 
-/**
- * Tracks its own transaction state and throws the given error from the methods
- * it is told to fail. Like a dead connection, it still reports an open
- * transaction after a failed commit or rollback.
- */
+/** Like a dead connection, still reports an open transaction after a failed commit or rollback. */
 final class ScriptedTransactionPdo extends PDO
 {
     public int $rollBacks = 0;
@@ -758,10 +747,6 @@ final class ScriptedTransactionPdo extends PDO
     }
 }
 
-/**
- * A real SQLite connection whose transaction-state probe fails with the given
- * SQLSTATE, as a dropped connection or a server restart would.
- */
 final class ProbeFailingPdo extends PDO
 {
     public bool $failSavepointRollback = false;
@@ -797,9 +782,6 @@ final class ProbeFailingPdo extends PDO
     }
 }
 
-/**
- * A real SQLite connection whose lastInsertId() fails, as a driver that cannot report the id does.
- */
 final class LastInsertIdFailingPdo extends PDO
 {
     public function __construct()
@@ -813,10 +795,7 @@ final class LastInsertIdFailingPdo extends PDO
     }
 }
 
-/**
- * A real SQLite connection that can be put in the state PostgreSQL enters after
- * a failed statement: every later statement fails with 25P02 until a rollback.
- */
+/** Once aborted, fails every statement with 25P02 until a rollback, as PostgreSQL does. */
 final class AbortingPdo extends PDO
 {
     private bool $aborted = false;
@@ -832,9 +811,6 @@ final class AbortingPdo extends PDO
         $this->aborted = true;
     }
 
-    /**
-     * The next lastInsertId() fails, and the spy simulates a driver that aborts the transaction on error.
-     */
     public function breakLastInsertId(): void
     {
         $this->lastInsertIdFails = true;

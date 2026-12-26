@@ -9,13 +9,6 @@ use PHPUnit\Framework\TestCase;
 use Zephyrus\Data\Database;
 use Zephyrus\Data\DatabaseException;
 
-/**
- * Generated ids on a real PostgreSQL server, where the session's last sequence
- * value can belong to a table an AFTER INSERT trigger wrote into.
- *
- * Runs only when ZEPHYRUS_TEST_PGSQL_DSN holds a PDO DSN carrying its own
- * credentials. Each test works in a throwaway schema it drops afterwards.
- */
 final class DatabaseInsertIdPostgresTest extends TestCase
 {
     private string $schema;

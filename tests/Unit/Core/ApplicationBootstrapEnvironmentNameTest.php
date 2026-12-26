@@ -9,19 +9,6 @@ use PHPUnit\Framework\TestCase;
 use Zephyrus\Core\Bootstrap\ApplicationBootstrap;
 use Zephyrus\Core\Config\ConfigurationException;
 
-/**
- * configPathsForDirectory() builds file paths out of three caller inputs and
- * checked two of them for path separators. $baseName was checked and every
- * extraOptionalNames entry was checked; $environment, which is APP_ENV and
- * therefore the input most likely to come from outside the source file, was
- * only trimmed.
- *
- * The gap was not exploitable on its own: the mandatory `<baseName>.` prefix
- * forces any traversal to start inside an existing directory component, and
- * every variant tried resolved to no file. It is closed anyway, because a
- * guard that covers two of three inputs is a guard nobody can reason about,
- * and the third one is the one an operator can set from the environment.
- */
 final class ApplicationBootstrapEnvironmentNameTest extends TestCase
 {
     /**

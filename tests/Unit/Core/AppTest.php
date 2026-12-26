@@ -38,8 +38,6 @@ final class AppTest extends TestCase
         self::assertFalse(App::isDebug());
     }
 
-    // ─── Configuration ────────────────────────────────────────────────
-
     public function testConfigurationDefaultsToNull(): void
     {
         self::assertNull(App::getConfiguration());
@@ -51,8 +49,6 @@ final class AppTest extends TestCase
         App::setConfiguration($config);
         self::assertSame($config, App::getConfiguration());
     }
-
-    // ─── Session ──────────────────────────────────────────────────────
 
     public function testSessionDefaultsToNull(): void
     {
@@ -66,8 +62,6 @@ final class AppTest extends TestCase
         self::assertSame($session, App::getSession());
     }
 
-    // ─── Formatter ────────────────────────────────────────────────────
-
     public function testFormatterDefaultsToNull(): void
     {
         self::assertNull(App::getFormatter());
@@ -79,8 +73,6 @@ final class AppTest extends TestCase
         App::setFormatter($formatter);
         self::assertSame($formatter, App::getFormatter());
     }
-
-    // ─── Asset ────────────────────────────────────────────────────────
 
     public function testAssetDefaultsToNull(): void
     {
@@ -113,8 +105,6 @@ final class AppTest extends TestCase
         self::assertNull(App::getUrlGenerator());
     }
 
-    // ─── Translator ───────────────────────────────────────────────────
-
     public function testTranslatorDefaultsToNull(): void
     {
         self::assertNull(App::getTranslator());
@@ -133,13 +123,10 @@ final class AppTest extends TestCase
         self::assertSame($translator, App::getTranslator());
     }
 
-    // ─── Nonce ────────────────────────────────────────────────────────
-
     public function testNonceGeneratesBase64String(): void
     {
         $nonce = App::nonce();
         self::assertNotEmpty($nonce);
-        // Base64-encoded 16 bytes = 24 characters.
         self::assertSame(24, strlen($nonce));
         self::assertNotFalse(base64_decode($nonce, true));
     }
@@ -156,12 +143,8 @@ final class AppTest extends TestCase
         $first = App::nonce();
         App::resetNonce();
         $second = App::nonce();
-        // While theoretically possible to collide, 16 random bytes makes this
-        // astronomically unlikely.
         self::assertNotSame($first, $second);
     }
-
-    // ─── Reset ────────────────────────────────────────────────────────
 
     public function testResetClearsAllServices(): void
     {
@@ -189,7 +172,6 @@ final class AppTest extends TestCase
         self::assertNull(App::getUrlGenerator());
         self::assertNull(App::getTranslator());
 
-        // Nonce should be regenerated after reset.
         $newNonce = App::nonce();
         self::assertNotEmpty($newNonce);
     }

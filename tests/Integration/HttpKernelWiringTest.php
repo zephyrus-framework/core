@@ -22,13 +22,8 @@ use Zephyrus\Security\PredicateAuthGuard;
 use Zephyrus\Security\RequestAttributeGuard;
 use Zephyrus\Security\NotAuthGuard;
 
-/**
- * End-to-end tests for the HttpKernel dispatch pipeline, with real controllers, middleware and routing.
- */
 final class HttpKernelWiringTest extends TestCase
 {
-    // -- Basic dispatch -------------------------------------------------------
-
     public function testGetToPlainController(): void
     {
         $router = (new Router())
@@ -55,8 +50,6 @@ final class HttpKernelWiringTest extends TestCase
         self::assertSame('application/json; charset=utf-8', $response->headers['content-type']);
         self::assertStringContainsString('"up":true', $response->body);
     }
-
-    // -- Route parameter injection --------------------------------------------
 
     public function testIntParameterIsInjectedFromPath(): void
     {
@@ -98,8 +91,6 @@ final class HttpKernelWiringTest extends TestCase
         self::assertStringContainsString('"repo":"zephyrus"', $response->body);
     }
 
-    // -- Request injection ----------------------------------------------------
-
     public function testRequestIsInjectedIntoControllerMethod(): void
     {
         $router = (new Router())
@@ -131,8 +122,6 @@ final class HttpKernelWiringTest extends TestCase
         self::assertStringContainsString('"id":7', $response->body);
         self::assertStringContainsString('"name":"Alice"', $response->body);
     }
-
-    // -- HTTP error handling --------------------------------------------------
 
     public function testRouteNotFoundYields404(): void
     {
@@ -168,8 +157,6 @@ final class HttpKernelWiringTest extends TestCase
         self::assertSame('application/json; charset=utf-8', $response->headers['content-type']);
         self::assertStringContainsString('"status":404', $response->body);
     }
-
-    // -- Global middleware ----------------------------------------------------
 
     public function testGlobalMiddlewareWrapsEveryResponse(): void
     {
@@ -223,7 +210,6 @@ final class HttpKernelWiringTest extends TestCase
             public function process(Request $request, callable $next): Response
             {
                 $response = $next($request);
-                // Route attributes are set before the pipeline runs, so $request already has them.
                 $this->capture = $request->attributes;
 
                 return $response;
@@ -239,8 +225,6 @@ final class HttpKernelWiringTest extends TestCase
 
         self::assertSame('5', $capturedAttributes['id']);
     }
-
-    // -- Named route middleware -----------------------------------------------
 
     public function testNamedRouteMiddlewareIsApplied(): void
     {
@@ -483,8 +467,6 @@ final class HttpKernelWiringTest extends TestCase
         self::assertSame(403, $denied->status);
     }
 
-    // -- Attribute-based route registration -----------------------------------
-
     public function testAttributeBasedRoutesAreDispatchedCorrectly(): void
     {
         $router = (new Router())->controller(WiringAttributeController::class);
@@ -516,8 +498,6 @@ final class HttpKernelWiringTest extends TestCase
         self::assertStringContainsString('"products":[]', $products->body);
     }
 
-    // -- Resource routes (CRUD) -----------------------------------------------
-
     public function testResourceRoutesCoverCrudOperations(): void
     {
         $router = (new Router())->resource('/notes', WiringNoteController::class);
@@ -538,8 +518,6 @@ final class HttpKernelWiringTest extends TestCase
         self::assertSame('patch:3', $patch->body);
         self::assertSame(204, $delete->status);
     }
-
-    // -- Custom controller factory (DI integration) ---------------------------
 
     public function testCustomControllerFactoryIsUsedForInstantiation(): void
     {
@@ -562,8 +540,6 @@ final class HttpKernelWiringTest extends TestCase
         self::assertSame('Hi', $response->body);
         self::assertSame([WiringGreetController::class], $factoryCalls);
     }
-
-    // -- Route grouping -------------------------------------------------------
 
     public function testGroupedRoutesAreDispatchedWithPrefixedPaths(): void
     {
@@ -632,8 +608,6 @@ final class HttpKernelWiringTest extends TestCase
         self::assertSame('ok', $profile->headers['x-csrf']);
         self::assertSame('ok', $profile->headers['x-auth']);
     }
-
-    // -- Controller lifecycle hooks -------------------------------------------
 
     public function testBeforeHookShortCircuitsUnauthorizedRequest(): void
     {
@@ -704,12 +678,9 @@ final class HttpKernelWiringTest extends TestCase
         self::assertSame('yes', $response->headers['x-combo']);
     }
 
-    // -- Container integration (withContainer) --------------------------------
-
     public function testWithContainerAutoWiresControllerDependencies(): void
     {
         $container = new Container();
-        // WiringGreetingService is auto-wired (no explicit binding required).
 
         $router = (new Router())
             ->get('/hello', WiringContainerGreetController::class . '@greet');
@@ -770,8 +741,6 @@ final class HttpKernelWiringTest extends TestCase
         self::assertSame('Howdy', $response->body);
     }
 
-    // -- Custom exception handler via KernelBuilder ---------------------------
-
     public function testWithExceptionHandlerOverridesBuiltIn404(): void
     {
         $router = (new Router())
@@ -810,10 +779,6 @@ final class HttpKernelWiringTest extends TestCase
         self::assertSame('pong', $response->body);
     }
 }
-
-// ===========================================================================
-// Fixture controllers
-// ===========================================================================
 
 final class WiringPingController
 {
@@ -931,7 +896,6 @@ final class WiringAttributeController
     }
 }
 
-/** Guards via before(): requires X-Token: valid header. */
 final class WiringSecuredController extends Controller
 {
     public function before(Request $request): ?Response
@@ -949,7 +913,6 @@ final class WiringSecuredController extends Controller
     }
 }
 
-/** Stamps X-Stamp header via after() on every response. */
 final class WiringStampController extends Controller
 {
     public function after(Request $request, Response $response): Response
@@ -963,7 +926,6 @@ final class WiringStampController extends Controller
     }
 }
 
-/** Both hooks: before() halts on X-Halt:1; after() adds X-Combo:yes. */
 final class WiringComboController extends Controller
 {
     public function before(Request $request): ?Response
@@ -985,10 +947,6 @@ final class WiringComboController extends Controller
         return $this->text('combo');
     }
 }
-
-// ===========================================================================
-// Fixture middleware
-// ===========================================================================
 
 final class WiringHeaderMiddleware implements MiddlewareInterface
 {
@@ -1023,11 +981,6 @@ final class WiringTracingMiddleware implements MiddlewareInterface
     }
 }
 
-// ===========================================================================
-// Container integration fixtures
-// ===========================================================================
-
-/** Simple service used to verify auto-wiring through the container. */
 final class WiringGreetingService
 {
     public function greet(): string
@@ -1036,7 +989,6 @@ final class WiringGreetingService
     }
 }
 
-/** Controller with a constructor dependency resolved by the container. */
 final class WiringContainerGreetController
 {
     public function __construct(private readonly WiringGreetingService $service)

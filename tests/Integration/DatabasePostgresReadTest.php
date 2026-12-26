@@ -8,14 +8,6 @@ use PDO;
 use PHPUnit\Framework\TestCase;
 use Zephyrus\Data\Database;
 
-/**
- * Reads that only PostgreSQL can answer honestly: a real boolean column, and
- * real array types whose text form is what the driver hands back.
- *
- * Skipped unless ZEPHYRUS_TEST_PGSQL_DSN holds a full pdo_pgsql DSN with its
- * credentials, for example pgsql:host=127.0.0.1;port=5432;dbname=test;user=u;password=p.
- * Nothing is created or dropped: every statement is a literal SELECT.
- */
 final class DatabasePostgresReadTest extends TestCase
 {
     private Database $db;

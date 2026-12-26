@@ -10,14 +10,6 @@ use RuntimeException;
 use Zephyrus\Data\Database;
 use Zephyrus\Data\DatabaseException;
 
-/**
- * Nested transactions against a real PostgreSQL server, which unlike SQLite
- * aborts the whole transaction on the first failed statement and reports a
- * dead connection as still being in a transaction.
- *
- * Runs only when ZEPHYRUS_TEST_PGSQL_DSN holds a PDO DSN carrying its own
- * credentials. Each test works in a throwaway schema it drops afterwards.
- */
 final class DatabaseTransactionPostgresTest extends TestCase
 {
     private string $dsn;

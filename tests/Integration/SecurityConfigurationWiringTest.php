@@ -26,11 +26,6 @@ use Zephyrus\Security\SecureHeadersConfig;
 use Zephyrus\Security\SecureHeadersMiddleware;
 use Zephyrus\Tests\Support\CapturedErrorLog;
 
-/**
- * The security: block must not be inert: declared keys have to reach a global middleware. The framework
- * registers none itself (applications mount their own, and a second copy would run each security middleware
- * twice on every request), so build() refuses to start and says how to mount the missing middleware.
- */
 final class SecurityConfigurationWiringTest extends TestCase
 {
     use CapturedErrorLog;
@@ -80,7 +75,6 @@ final class SecurityConfigurationWiringTest extends TestCase
             self::assertStringContainsString('security.csrf', $message);
             self::assertStringContainsString('security.maxBodySize', $message);
 
-            // It must say what to DO, not merely that something is wrong.
             self::assertStringContainsString(
                 'security.forceHttps is not enforced as declared: mount ' . ForceHttpsMiddleware::class . ' with withMiddleware()',
                 $message,
@@ -127,13 +121,11 @@ final class SecurityConfigurationWiringTest extends TestCase
 
         self::assertInstanceOf(Application::class, $application);
 
-        // A plain-HTTP request is redirected rather than served.
         self::assertSame(308, $application->handle(Request::fromArray('GET', 'http://app.test/x'))->status);
     }
 
     public function testAConfigurationWithNoSecuritySectionIsUnaffected(): void
     {
-        // An absent section is not reported, although the defaults still yield values for it.
         $application = ApplicationBuilder::create()
             ->withConfigurationArray(['application' => ['debug' => false]])
             ->withRouter(new Router())
@@ -657,7 +649,6 @@ final class SecurityConfigurationWiringTest extends TestCase
 
     public function testSettingsThatREQUESTNothingAreNeverReported(): void
     {
-        // Declared, but each one asks for no protection: false, empty, empty.
         $application = ApplicationBuilder::create()
             ->withConfigurationArray([
                 'security' => [
@@ -683,7 +674,6 @@ final class SecurityConfigurationWiringTest extends TestCase
                 ->withMiddleware(new ForceHttpsMiddleware())
                 ->withMiddleware(new AllowedHostsMiddleware(['app.test']))
                 ->withMiddleware(new CsrfMiddleware(new WiringTokenManager(), CsrfConfig::defaults()))
-                // Capped by nginx rather than by a middleware.
                 ->withAcknowledgedSecurityKeys(['security.maxBodySize'])
                 ->build();
         } catch (ConfigurationException $exception) {
@@ -831,10 +821,6 @@ final class SecurityConfigurationWiringTest extends TestCase
 
         self::assertInstanceOf(Application::class, $application);
     }
-
-    // =====================================================================
-    // Several global instances, escaping and disabled exclusions
-    // =====================================================================
 
     public function testTwoGlobalCsrfInstancesOnlyGetTheRebuildAdvice(): void
     {
@@ -1079,11 +1065,7 @@ final class SecurityConfigurationWiringTest extends TestCase
         self::assertSame([$pattern], $configuration->security->csrfExceptions);
     }
 
-    /**
-     * Boots with the given global middlewares and returns what build() says about one setting.
-     *
-     * @param array<string, mixed> $configuration
-     */
+    /** @param array<string, mixed> $configuration */
     private function instructionFor(array $configuration, string $setting, MiddlewareInterface ...$middlewares): string
     {
         $builder = ApplicationBuilder::create()->withConfigurationArray($configuration)->withRouter(new Router());
@@ -1122,9 +1104,6 @@ final class SecurityConfigurationWiringTest extends TestCase
         );
     }
 
-    /**
-     * Builds an application declaring security.headers with the given middlewares mounted globally.
-     */
     private function bootWithDeclaredHeaders(MiddlewareInterface ...$middlewares): Application
     {
         $builder = ApplicationBuilder::create()
@@ -1138,10 +1117,6 @@ final class SecurityConfigurationWiringTest extends TestCase
         return $builder->build();
     }
 }
-
-// ===========================================================================
-// Fixtures
-// ===========================================================================
 
 final class WiringController
 {

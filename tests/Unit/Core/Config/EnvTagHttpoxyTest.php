@@ -9,9 +9,6 @@ use PHPUnit\Framework\TestCase;
 use Zephyrus\Core\Config\ConfigurationException;
 use Zephyrus\Core\Config\ConfigurationFile;
 
-/**
- * The !env tag refuses names that web servers fill from the request rather than reading them.
- */
 final class EnvTagHttpoxyTest extends TestCase
 {
     private string $path;
@@ -60,7 +57,6 @@ final class EnvTagHttpoxyTest extends TestCase
 
     public function testAnHttpPrefixedTagIsRefusedNamingTheKeyAndThePrefix(): void
     {
-        // Exactly what a "Proxy: evil.test:8080" request header lands as.
         $_SERVER['HTTP_PROXY'] = 'http://evil.test:8080';
 
         $this->expectException(ConfigurationException::class);
@@ -90,8 +86,6 @@ final class EnvTagHttpoxyTest extends TestCase
 
     public function testANonHttpNameSetOnlyInServerFallsBackToTheDefault(): void
     {
-        // $_SERVER also carries request data (PHP_AUTH_PW, QUERY_STRING, ...),
-        // so it is never a configuration source.
         unset($_ENV['ZEPHYRUS_TEST_DB_HOST']);
         $_SERVER['ZEPHYRUS_TEST_DB_HOST'] = 'db.internal';
 

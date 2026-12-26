@@ -13,10 +13,7 @@ use Zephyrus\Data\Binary;
 use Zephyrus\Data\Database;
 use Zephyrus\Data\DatabaseException;
 
-/**
- * SQLite reports the storage class a parameter arrived with through typeof(),
- * which makes the PDO type each value was bound with observable.
- */
+/** SQLite's typeof() shows which PDO type a parameter was bound with. */
 final class DatabaseParameterBindingTest extends TestCase
 {
     private Database $db;
@@ -497,9 +494,6 @@ final class DatabaseParameterBindingTest extends TestCase
     }
 }
 
-/**
- * Records the value and PDO type of every bindValue() call.
- */
 final class BindingSpyStatement extends PDOStatement
 {
     /** @var array<int|string, array{mixed, int}> */

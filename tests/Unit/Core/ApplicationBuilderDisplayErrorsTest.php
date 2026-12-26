@@ -180,7 +180,6 @@ final class ApplicationBuilderDisplayErrorsTest extends TestCase
         }
     }
 
-    /** Builds as a web server SAPI would, where only a client the debugger admits sees errors. */
     private static function servedOverHttp(ApplicationBuilder $builder, string $serverApi = 'fpm-fcgi'): ApplicationBuilder
     {
         (new ReflectionProperty(ApplicationBuilder::class, 'serverApi'))->setValue($builder, $serverApi);

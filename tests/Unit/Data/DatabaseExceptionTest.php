@@ -32,8 +32,6 @@ final class DatabaseExceptionTest extends TestCase
         self::assertStringContainsString('table not found', $e->getMessage());
     }
 
-    // ── driver-error factories ──────────────────────────────────────────────
-
     private function pdoException(): PDOException
     {
         $e = new PDOException(
@@ -45,9 +43,6 @@ final class DatabaseExceptionTest extends TestCase
         return $e;
     }
 
-    /**
-     * The fixture's driver text carries both column values and the statement.
-     */
     public function testQueryExecutionFailedWithholdsTheStatementAndDriverTextByDefault(): void
     {
         $e = DatabaseException::queryExecutionFailed(
@@ -58,7 +53,6 @@ final class DatabaseExceptionTest extends TestCase
         self::assertStringNotContainsString('Jane Roe', $e->getMessage());
         self::assertStringNotContainsString('a private note', $e->getMessage());
         self::assertStringNotContainsString('INSERT INTO customer', $e->getMessage());
-        // The SQLSTATE survives, because it is a condition code and never a value.
         self::assertStringContainsString('22P02', $e->getMessage());
     }
 
@@ -73,9 +67,6 @@ final class DatabaseExceptionTest extends TestCase
         self::assertStringContainsString('Jane Roe', (string) $e->driverMessage());
     }
 
-    /**
-     * Log search and alert rules key on the `[SQLSTATE nnnnn]` token.
-     */
     public function testQueryExecutionFailedMessageCarriesTheSqlStateTokenAndNoDriverText(): void
     {
         $e = DatabaseException::queryExecutionFailed('SELECT * FROM customer', $this->pdoException());

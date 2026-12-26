@@ -11,15 +11,8 @@ use Zephyrus\Core\ApplicationBuilder;
 use Zephyrus\Http\Request;
 use Zephyrus\Localization\LocaleLoaderInterface;
 
-/**
- * Unit and light-integration tests for Application::transFromRequest(), using an in-memory loader.
- */
 final class ApplicationLocalizationTest extends TestCase
 {
-    // -------------------------------------------------------------------------
-    // Helpers
-    // -------------------------------------------------------------------------
-
     private function makeLoader(): LocaleLoaderInterface
     {
         return new class implements LocaleLoaderInterface {
@@ -45,10 +38,6 @@ final class ApplicationLocalizationTest extends TestCase
         App::reset();
     }
 
-    // -------------------------------------------------------------------------
-    // trans(): existing behaviour unchanged
-    // -------------------------------------------------------------------------
-
     public function testTransWithExplicitLocale(): void
     {
         $app = ApplicationBuilder::create()
@@ -66,10 +55,6 @@ final class ApplicationLocalizationTest extends TestCase
 
         self::assertSame('Goodbye', $app->trans('bye', locale: 'de'));
     }
-
-    // -------------------------------------------------------------------------
-    // resolveLocaleFromRequest() helper
-    // -------------------------------------------------------------------------
 
     public function testResolveLocaleFromRequestReturnsNullWhenNoSignalsProvided(): void
     {
@@ -93,10 +78,6 @@ final class ApplicationLocalizationTest extends TestCase
         self::assertSame('fr', $app->resolveLocaleFromRequest(request: $request, requestedLocale: 'fr-CA'));
     }
 
-    // -------------------------------------------------------------------------
-    // transFromRequest(): no signals, so the translator default locale
-    // -------------------------------------------------------------------------
-
     public function testTransFromRequestNoRequestNoLocaleUsesTranslatorDefault(): void
     {
         $app = ApplicationBuilder::create()
@@ -114,10 +95,6 @@ final class ApplicationLocalizationTest extends TestCase
 
         self::assertSame('Hello', $app->transFromRequest('greeting'));
     }
-
-    // -------------------------------------------------------------------------
-    // transFromRequest(): Accept-Language header
-    // -------------------------------------------------------------------------
 
     public function testTransFromRequestUsesAcceptLanguageHeader(): void
     {
@@ -152,10 +129,6 @@ final class ApplicationLocalizationTest extends TestCase
         self::assertSame('Hello', $response);
     }
 
-    // -------------------------------------------------------------------------
-    // transFromRequest(): explicit requestedLocale
-    // -------------------------------------------------------------------------
-
     public function testTransFromRequestExplicitRequestedLocaleWins(): void
     {
         $app = ApplicationBuilder::create()
@@ -189,10 +162,6 @@ final class ApplicationLocalizationTest extends TestCase
         self::assertSame('Bonjour', $app->transFromRequest('greeting', requestedLocale: 'FR'));
     }
 
-    // -------------------------------------------------------------------------
-    // transFromRequest(): per-call supportedLocales override
-    // -------------------------------------------------------------------------
-
     public function testTransFromRequestPerCallSupportedLocalesFilter(): void
     {
         $app = ApplicationBuilder::create()
@@ -212,7 +181,7 @@ final class ApplicationLocalizationTest extends TestCase
     {
         $app = ApplicationBuilder::create()
             ->withLocaleLoader($this->makeLoader(), defaultLocale: 'en')
-            ->withSupportedLocales(['en', 'fr'])          // app-level: only en/fr
+            ->withSupportedLocales(['en', 'fr'])
             ->build();
 
         $response = $app->transFromRequest(
@@ -277,10 +246,6 @@ final class ApplicationLocalizationTest extends TestCase
         self::assertSame('fr', $app->resolveLocaleFromRequest(requestedLocale: 'fr', supportedLocales: ['fr', 'en']));
     }
 
-    // -------------------------------------------------------------------------
-    // transFromRequest(): app-level supportedLocales
-    // -------------------------------------------------------------------------
-
     public function testTransFromRequestAppLevelSupportedLocalesUsedByDefault(): void
     {
         $app = ApplicationBuilder::create()
@@ -311,10 +276,6 @@ final class ApplicationLocalizationTest extends TestCase
         self::assertSame('Hello', $response);
     }
 
-    // -------------------------------------------------------------------------
-    // transFromRequest(): regional fallback
-    // -------------------------------------------------------------------------
-
     public function testTransFromRequestRegionalFallbackViaSupportedList(): void
     {
         $app = ApplicationBuilder::create()
@@ -344,10 +305,6 @@ final class ApplicationLocalizationTest extends TestCase
 
         self::assertSame('Bonjour', $response);
     }
-
-    // -------------------------------------------------------------------------
-    // transFromRequest(): parameter interpolation
-    // -------------------------------------------------------------------------
 
     public function testTransFromRequestInterpolatesParameters(): void
     {

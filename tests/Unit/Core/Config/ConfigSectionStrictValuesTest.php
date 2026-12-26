@@ -9,11 +9,6 @@ use PHPUnit\Framework\TestCase;
 use Zephyrus\Core\Config\ConfigSection;
 use Zephyrus\Core\Config\ConfigurationException;
 
-/**
- * A configuration value the framework cannot read must stop the boot, not resolve to the unsafe answer.
- *
- * An unrecognised boolean must throw rather than become false or silently drop the caller's default.
- */
 final class ConfigSectionStrictValuesTest extends TestCase
 {
     /**
@@ -53,9 +48,6 @@ final class ConfigSectionStrictValuesTest extends TestCase
         $section->getBool('requireMfa', true);
     }
 
-    /**
-     * An unrecognised value must throw even when the default is true, never resolve to a value.
-     */
     public function testTheCallerDefaultIsNeverSilentlyDiscarded(): void
     {
         $section = $this->section(['requireMfa' => 'enabled']);
@@ -202,9 +194,6 @@ final class ConfigSectionStrictValuesTest extends TestCase
         self::assertSame(1.5, $this->section([])->getFloat('missing', 1.5));
     }
 
-    /**
-     * An array in a scalar slot is rejected: the literal 'Array' must never reach a caller.
-     */
     public function testAnArrayInAStringSlotThrowsInsteadOfBecomingTheWordArray(): void
     {
         $this->expectException(ConfigurationException::class);
@@ -220,9 +209,6 @@ final class ConfigSectionStrictValuesTest extends TestCase
         self::assertSame('default', $this->section([])->getString('missing', 'default'));
     }
 
-    /**
-     * The refusal names the section class, the key and why the value was rejected.
-     */
     public function testTheRefusalNamesTheSectionAndTheKey(): void
     {
         try {

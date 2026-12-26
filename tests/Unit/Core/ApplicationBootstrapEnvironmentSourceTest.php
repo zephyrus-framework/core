@@ -9,10 +9,6 @@ use Zephyrus\Core\Application;
 use Zephyrus\Core\Bootstrap\ApplicationBootstrap;
 use Zephyrus\Http\Request;
 
-/**
- * The bootstrap reads its APP_* inputs through EnvironmentVariable, which
- * consults $_ENV before the process environment.
- */
 final class ApplicationBootstrapEnvironmentSourceTest extends TestCase
 {
     private const NAMES = ['APP_CONFIG_DIR', 'APP_CONFIG_BASE', 'APP_ENV', 'APP_CONFIG_EXTRA'];
@@ -97,10 +93,6 @@ final class ApplicationBootstrapEnvironmentSourceTest extends TestCase
         self::assertTrue($this->frenchIsServed(ApplicationBootstrap::fromEnvironment()));
     }
 
-    /**
-     * $_SERVER is not a bootstrap source: under mod_php it carries request data,
-     * so a value there must not select an environment file.
-     */
     public function testAppEnvSetOnlyInServerDoesNotSelectAnEnvironmentFile(): void
     {
         $dir = $this->newDir();

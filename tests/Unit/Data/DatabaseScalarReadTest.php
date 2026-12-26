@@ -76,12 +76,6 @@ final class DatabaseScalarReadTest extends TestCase
     }
 }
 
-/**
- * Hands out a fixed sequence of rows, one per prepared statement, the way a
- * driver would answer a single-column query. Every statement reports the same
- * fetchColumn() semantics as PDO: false for both "no row" and a false column,
- * which is exactly the ambiguity the code under test has to resolve.
- */
 final class ScriptedRowsPdo extends PDO
 {
     /** @var list<list<mixed>> */
@@ -108,10 +102,7 @@ final class ScriptedRowsPdo extends PDO
     }
 }
 
-/**
- * A statement over at most one row. fetchColumn() mirrors PDO and returns false
- * for both "no row" and a false column; fetch() is the unambiguous channel.
- */
+/** fetchColumn() returns false for both "no row" and a false column, as PDO does. */
 final class ScriptedRowStatement extends PDOStatement
 {
     /** @param list<mixed>|null $row */

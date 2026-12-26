@@ -5,11 +5,9 @@ declare(strict_types=1);
 namespace Zephyrus\Data;
 
 /**
- * Immutable pagination envelope for list queries.
+ * Immutable page of rows with its totals.
  *
- * $items holds raw stdClass rows, so json_encode() emits every selected column: #[JsonIgnore]
- * is honoured only by Entity::jsonSerialize(). Select explicit columns, or map the items
- * through entities (mapItems() or Entity::buildArray()) before serializing.
+ * json_encode() emits every selected column of a stdClass item: #[JsonIgnore] works only on an Entity.
  *
  * @template T of \stdClass
  */

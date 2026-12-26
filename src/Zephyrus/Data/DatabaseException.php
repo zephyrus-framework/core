@@ -9,16 +9,11 @@ use Zephyrus\Core\Config\DatabaseConfig;
 use Zephyrus\Exceptions\ZephyrusRuntimeException;
 
 /**
- * Raised when a database operation fails, or when the data layer refuses a misuse, such as a persistent PDO it cannot reset.
+ * Raised when a database operation fails, or when the data layer refuses a misuse.
  *
- * Driver messages can echo row values (PostgreSQL's DETAIL line, for example,
- * prints `Key (email)=(jane@example.com) already exists.`), so queryExecutionFailed(),
- * transactionExecutionFailed() and sessionResetFailed() keep them out of the message: read them through sql() and
- * driverMessage().
- * queryFailed() prints what its caller passes. connectionFailed() prints the DSN and the reason with their
- * credentials masked; fromConfig() passes the driver's connect error, which names the server and user but
- * holds no row data.
- * No flag restores them in the message, so every sink that prints exceptions stays safe.
+ * A driver error can echo row values, so the message of a failed statement or transaction leaves its text out.
+ * connectionFailed() names the server and the driver's reason, credentials masked: log it, never display it.
+ * queryFailed() prints what its caller passes.
  */
 final class DatabaseException extends ZephyrusRuntimeException
 {
@@ -30,10 +25,7 @@ final class DatabaseException extends ZephyrusRuntimeException
 
     private const ROLLBACK_HINT = 'Inside a transaction, let this exception propagate so the row is rolled back.';
 
-    /**
-     * Masks credentials in the DSN as DatabaseConfig::withoutCredentials() does, and in the reason as
-     * DatabaseConfig::messageWithoutCredentials() does.
-     */
+    /** Masks the credentials in the DSN and in the reason. */
     public static function connectionFailed(
         #[\SensitiveParameter] string $dsn,
         #[\SensitiveParameter] string $reason,
@@ -49,9 +41,7 @@ final class DatabaseException extends ZephyrusRuntimeException
         );
     }
 
-    /**
-     * A $pdoFactory returned a persistent connection that fromConfig() did not request.
-     */
+    /** A $pdoFactory returned a persistent connection that fromConfig() did not request. */
     public static function unrequestedPersistentConnection(): self
     {
         return new self(
@@ -61,9 +51,7 @@ final class DatabaseException extends ZephyrusRuntimeException
         );
     }
 
-    /**
-     * A persistent PDO was passed to the Database constructor.
-     */
+    /** A persistent PDO was passed to the Database constructor. */
     public static function persistentPdoInjected(): self
     {
         return new self(
@@ -73,9 +61,7 @@ final class DatabaseException extends ZephyrusRuntimeException
         );
     }
 
-    /**
-     * The session of a reused persistent connection could not be reset, on the retry either.
-     */
+    /** The session of a reused persistent connection could not be reset, on the retry either. */
     public static function sessionResetFailed(#[\SensitiveParameter] PDOException $previous): self
     {
         $sqlState = self::extractSqlState($previous);
@@ -122,9 +108,7 @@ final class DatabaseException extends ZephyrusRuntimeException
         );
     }
 
-    /**
-     * Wraps a driver failure raised while executing $sql; the SQL and driver text stay out of the message.
-     */
+    /** Wraps a driver failure raised while executing $sql; the SQL and the driver text stay out of the message. */
     public static function queryExecutionFailed(string $sql, #[\SensitiveParameter] PDOException $previous): self
     {
         $sqlState = self::extractSqlState($previous);
@@ -139,9 +123,7 @@ final class DatabaseException extends ZephyrusRuntimeException
         return $exception;
     }
 
-    /**
-     * Wraps a driver failure at a transaction stage (begin, commit, savepoint, release savepoint).
-     */
+    /** Wraps a driver failure at a transaction stage (begin, commit, savepoint, release savepoint). */
     public static function transactionExecutionFailed(string $stage, #[\SensitiveParameter] PDOException $previous): self
     {
         $sqlState = self::extractSqlState($previous);
@@ -154,9 +136,7 @@ final class DatabaseException extends ZephyrusRuntimeException
         );
     }
 
-    /**
-     * Maps a failed transaction probe to transactionAborted() on SQLSTATE 25P02, else to transactionExecutionFailed().
-     */
+    /** Maps a failed probe to transactionAborted() on SQLSTATE 25P02, else to transactionExecutionFailed(). */
     public static function transactionProbeFailed(string $stage, #[\SensitiveParameter] PDOException $previous): self
     {
         return self::extractSqlState($previous) === '25P02'
@@ -164,9 +144,7 @@ final class DatabaseException extends ZephyrusRuntimeException
             : self::transactionExecutionFailed($stage, $previous);
     }
 
-    /**
-     * A statement failed inside a transaction level whose exception was caught, so the level was rolled back.
-     */
+    /** A statement failed inside a transaction level whose exception was caught, so the level was rolled back. */
     public static function transactionAborted(string $stage): self
     {
         $exception = new self(
@@ -180,8 +158,7 @@ final class DatabaseException extends ZephyrusRuntimeException
     }
 
     /**
-     * The five-character SQLSTATE reported by the driver. Set by queryExecutionFailed(), transactionExecutionFailed(),
-     * transactionProbeFailed(), transactionAborted() and sessionResetFailed(); null from the other factories.
+     * Returns the SQLSTATE of a failed statement, transaction or session reset, null for any other failure.
      * PDO reports a connection lost mid-session as HY000, not 08006.
      */
     public function sqlState(): ?string
@@ -189,25 +166,19 @@ final class DatabaseException extends ZephyrusRuntimeException
         return $this->sqlState;
     }
 
-    /**
-     * The failed statement, set by queryExecutionFailed(). It may contain values if the caller inlined literals.
-     */
+    /** Returns the failed statement, null for any other failure; it shows the values its caller wrote into the SQL. */
     public function sql(): ?string
     {
         return $this->sql;
     }
 
-    /**
-     * The driver's error text. It can contain row values: scrub it before writing it to any sink.
-     */
+    /** Returns the driver's error text, which can hold row values: scrub it before it reaches a log or a page. */
     public function driverMessage(): ?string
     {
         return $this->driverMessage;
     }
 
-    /**
-     * The PDOException is not chained: handlers that walk the chain would print the driver text.
-     */
+    /** The PDOException is not chained: handlers that walk the chain would print the driver text. */
     private static function fromDriverError(string $message, string $sqlState, #[\SensitiveParameter] PDOException $previous): self
     {
         $exception = new self($message);
@@ -217,9 +188,6 @@ final class DatabaseException extends ZephyrusRuntimeException
         return $exception;
     }
 
-    /**
-     * Reads the SQLSTATE from errorInfo, then from the exception code; HY000 when neither holds one.
-     */
     private static function extractSqlState(#[\SensitiveParameter] PDOException $e): string
     {
         $fromErrorInfo = $e->errorInfo[0] ?? null;

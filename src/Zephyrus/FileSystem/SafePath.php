@@ -5,12 +5,7 @@ declare(strict_types=1);
 namespace Zephyrus\FileSystem;
 
 /**
- * Resolves a caller-supplied relative path against a trusted root and refuses
- * anything that escapes it.
- *
- * Containment needs two checks: a lexical refusal of `..` segments and null
- * bytes, and a `realpath()` comparison against the root so that a symbolic link
- * inside the root cannot point outside it.
+ * Resolves an untrusted relative path under a trusted root, refusing `..`, NUL bytes and links that lead outside.
  *
  * @internal
  */
@@ -18,13 +13,7 @@ final class SafePath
 {
     private const string STREAM_WRAPPER_URL = '~^(?:[a-zA-Z0-9+.-]{2,}://|data:)~';
 
-    /**
-     * Resolve `$relativePath` under `$root`.
-     *
-     * @return string|null The canonical absolute path, or null when the path
-     *                     escapes the root, is unreadable, or does not exist,
-     *                     or when the root is empty or holds a NUL byte.
-     */
+    /** Returns the canonical path, or null when $relativePath is not a readable path inside $root. */
     public static function within(string $root, string $relativePath): ?string
     {
         if (!self::isSafeRelativePath($relativePath) || $root === '' || self::holdsNulByte($root)) {
@@ -47,57 +36,43 @@ final class SafePath
         return str_starts_with($realPath, $prefix) && $realPath !== $prefix ? $realPath : null;
     }
 
-    /**
-     * Whether `$path` is a stream wrapper URL (`scheme://`, `data:`) rather than a local path.
-     */
+    /** Returns whether the path is a stream wrapper URL (`scheme://`, `data:`) rather than a local path. */
     public static function isStreamWrapperUrl(string $path): bool
     {
         return preg_match(self::STREAM_WRAPPER_URL, $path) === 1;
     }
 
-    /**
-     * The scheme of a stream wrapper URL as written (`phar://`, `data:`), or null for a local path.
-     */
+    /** Returns the scheme of a stream wrapper URL as written (`phar://`, `data:`), or null for a local path. */
     public static function streamWrapperScheme(string $path): ?string
     {
         return preg_match(self::STREAM_WRAPPER_URL, $path, $match) === 1 ? $match[0] : null;
     }
 
-    /**
-     * Whether `$path` holds a NUL byte, which no file name can.
-     */
+    /** Returns whether the path holds a NUL byte, which no file name can. */
     public static function holdsNulByte(string $path): bool
     {
         return str_contains($path, "\0");
     }
 
-    /**
-     * Whether `$path` is a regular file; a path holding a NUL byte is not one.
-     */
+    /** Returns whether the path is a regular file, false when it holds a NUL byte. */
     public static function isFile(string $path): bool
     {
         return !self::holdsNulByte($path) && @is_file($path);
     }
 
-    /**
-     * Whether `$path` is a directory; a path holding a NUL byte is not one.
-     */
+    /** Returns whether the path is a directory, false when it holds a NUL byte. */
     public static function isDirectory(string $path): bool
     {
         return !self::holdsNulByte($path) && @is_dir($path);
     }
 
-    /**
-     * Whether `$path` is readable; a path holding a NUL byte is not.
-     */
+    /** Returns whether the path is readable, false when it holds a NUL byte. */
     public static function isReadable(string $path): bool
     {
         return !self::holdsNulByte($path) && @is_readable($path);
     }
 
-    /**
-     * Whether a relative path is free of null bytes and of `..` segments.
-     */
+    /** Returns whether the path is non-empty and free of NUL bytes and `..` segments; links are not checked. */
     public static function isSafeRelativePath(string $relativePath): bool
     {
         if ($relativePath === '' || str_contains($relativePath, "\0")) {

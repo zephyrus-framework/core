@@ -5,11 +5,9 @@ declare(strict_types=1);
 namespace Zephyrus\Data;
 
 /**
- * Immutable page and per-page pair for offset pagination.
+ * Immutable page number and page size for offset pagination.
  *
- * fromQuery() takes untrusted input such as $_GET and clamps per-page to $maxPerPage.
- * fromArray() takes pre-validated input and applies no ceiling unless $maxPerPage is passed,
- * so never hand it a raw request array without one. Both read the same request keys.
+ * Untrusted input goes through fromQuery(): fromArray() sets no ceiling on the page size without $maxPerPage.
  */
 final class PaginationRequest implements \JsonSerializable
 {
@@ -31,7 +29,7 @@ final class PaginationRequest implements \JsonSerializable
      */
     public function offset(): int
     {
-        // Checked before multiplying: an overflowing product would become a float and break the int return type.
+        // An overflowing product would be a float, which the int return type refuses.
         if ($this->page - 1 > intdiv(PHP_INT_MAX, $this->perPage)) {
             throw DatabaseException::queryFailed(
                 'pagination',
@@ -48,11 +46,11 @@ final class PaginationRequest implements \JsonSerializable
     }
 
     /**
-     * Build from pre-validated values. Without $maxPerPage no ceiling applies and the per-page value reaches LIMIT as given.
+     * Builds from values already validated: without $maxPerPage, the page size reaches LIMIT as given.
      *
      * @param array<string, mixed> $data
-     * @param int|null $maxPerPage optional ceiling; per-page is then clamped into [1, $maxPerPage].
-     * @throws DatabaseException when $maxPerPage is supplied and is below 1.
+     * @param int|null $maxPerPage Clamps the page size into [1, $maxPerPage].
+     * @throws DatabaseException when $maxPerPage, or the resulting page or page size, is below 1.
      */
     public static function fromArray(array $data, ?int $maxPerPage = null): self
     {
@@ -130,10 +128,8 @@ final class PaginationRequest implements \JsonSerializable
     }
 
     /**
-     * Build from an untrusted request array (e.g. $_GET). Per-page is clamped into [1, $maxPerPage]
-     * and the page into a representable value, so no query can yield an unbounded LIMIT or an overflowing OFFSET.
-     *
-     * Reads page, or offset, for the page, and per_page, perPage, page_size, pageSize, limit for the page size.
+     * Builds from an untrusted request array such as $_GET, clamping the page size into [1, $maxPerPage] and the page
+     * to one whose offset fits in an int.
      *
      * @param array<string, mixed> $query
      */

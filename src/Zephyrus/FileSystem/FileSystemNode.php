@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace Zephyrus\FileSystem;
 
-/**
- * Base for filesystem nodes (files and directories).
- */
+/** Base class of File and Directory: a path and what the disk says of it. */
 abstract class FileSystemNode
 {
     public function __construct(
@@ -14,42 +12,33 @@ abstract class FileSystemNode
     ) {
     }
 
-    /**
-     * Get the absolute path.
-     */
     public function path(): string
     {
         return $this->path;
     }
 
-    /**
-     * Check whether this node exists on disk.
-     */
+    /** Returns whether the path exists; false, without a warning, when open_basedir hides it or a link is broken. */
     public function exists(): bool
     {
         return !SafePath::holdsNulByte($this->path) && @file_exists($this->path);
     }
 
-    /**
-     * Get the basename (filename or directory name).
-     */
+    /** Returns the last segment of the path, extension included. */
     public function name(): string
     {
         return basename($this->path);
     }
 
-    /**
-     * Get the parent directory path.
-     */
+    /** Returns the path of the parent directory, "." for a bare name. */
     public function parent(): string
     {
         return dirname($this->path);
     }
 
     /**
-     * Get the file permissions as an octal integer.
+     * Returns the mode bits as an integer, which decoct() prints as "644".
      *
-     * @throws FileSystemException if the path does not exist.
+     * @throws FileSystemException when the path does not exist.
      */
     public function permissions(): int
     {
@@ -58,9 +47,9 @@ abstract class FileSystemNode
     }
 
     /**
-     * Get the last modification timestamp.
+     * Returns the modification time as a Unix timestamp.
      *
-     * @throws FileSystemException if the path does not exist.
+     * @throws FileSystemException when the path does not exist.
      */
     public function lastModified(): int
     {
@@ -72,24 +61,20 @@ abstract class FileSystemNode
         return $mtime;
     }
 
-    /**
-     * Check whether the node is readable.
-     */
+    /** Returns whether this process can read the path, false when it does not exist. */
     public function isReadable(): bool
     {
         return !SafePath::holdsNulByte($this->path) && @is_readable($this->path);
     }
 
-    /**
-     * Check whether the node is writable.
-     */
+    /** Returns whether this process can write the path, false when it does not exist. */
     public function isWritable(): bool
     {
         return !SafePath::holdsNulByte($this->path) && @is_writable($this->path);
     }
 
     /**
-     * A path holding a NUL byte or a stream wrapper URL is never written.
+     * Refuses a path that holds a NUL byte or is a stream wrapper URL.
      *
      * @throws FileSystemException
      */
@@ -103,10 +88,7 @@ abstract class FileSystemNode
         }
     }
 
-    /**
-     * Check whether `$path` is a symbolic link, ignoring trailing "/" and "/." segments
-     * (which would make the system resolve the link first).
-     */
+    /** Returns whether the path is a symbolic link, without a trailing "/" or "/." that would resolve it first. */
     protected static function isSymlink(string $path): bool
     {
         return @is_link(self::withoutTrailingSegments($path));
@@ -119,7 +101,7 @@ abstract class FileSystemNode
     }
 
     /**
-     * @throws FileSystemException if the path does not exist.
+     * @throws FileSystemException when the path does not exist.
      */
     protected function assertExists(): void
     {

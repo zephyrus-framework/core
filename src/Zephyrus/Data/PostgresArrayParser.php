@@ -11,16 +11,10 @@ namespace Zephyrus\Data;
  */
 final class PostgresArrayParser
 {
-    /**
-     * Bytes PostgreSQL treats as insignificant around array elements.
-     */
     private const WHITESPACE = " \t\n\r\v\f";
 
     /**
-     * Parse a literal into nested PHP arrays of strings and nulls.
-     *
-     * Quoted elements may contain commas, braces and escaped quotes; only an unquoted NULL is null.
-     * A malformed literal is returned unchanged. Byte-wise scanning is UTF-8 safe: delimiters are ASCII.
+     * Returns nested arrays of strings and nulls, or the literal itself when it is malformed.
      *
      * @return list<mixed>|string
      */
@@ -49,8 +43,6 @@ final class PostgresArrayParser
     }
 
     /**
-     * Read one {...} group at $pos, leaving $pos past its closing brace. Returns false on a syntax error.
-     *
      * @return list<mixed>|false
      */
     private static function readArray(string $literal, int &$pos): array|false
@@ -113,8 +105,6 @@ final class PostgresArrayParser
     }
 
     /**
-     * Read a double-quoted element, where a backslash escapes the next byte. The result is always a string.
-     *
      * @return string|false
      */
     private static function readQuotedElement(string $literal, int &$pos): string|false
@@ -148,8 +138,6 @@ final class PostgresArrayParser
     }
 
     /**
-     * Read an unquoted element up to the next ',' or '}'. Unescaped surrounding whitespace is dropped.
-     *
      * @return string|null|false null for an unquoted NULL, false on a syntax error
      */
     private static function readUnquotedElement(string $literal, int &$pos): string|null|false

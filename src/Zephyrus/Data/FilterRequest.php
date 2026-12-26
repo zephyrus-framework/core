@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace Zephyrus\Data;
 
-/**
- * Structured SQL filter payload for safe WHERE-clause composition.
- */
+/** Exact-match filter conditions for a WHERE clause: values are bound, column names quoted. */
 final class FilterRequest implements \JsonSerializable
 {
     /**
@@ -84,7 +82,7 @@ final class FilterRequest implements \JsonSerializable
     }
 
     /**
-     * Build SQL fragment + bound parameters for exact-match filtering.
+     * Returns the WHERE clause and its parameters; a condition whose key is missing from $columnMap is ignored.
      *
      * @param array<string, string> $columnMap
      * @return array{sql: string, params: array<string, mixed>}
@@ -172,9 +170,6 @@ final class FilterRequest implements \JsonSerializable
         ];
     }
 
-    /**
-     * Quote each dot-separated part of a column identifier (PostgreSQL double-quote style).
-     */
     private static function quoteIdentifier(string $identifier): string
     {
         return implode('.', array_map(

@@ -7,10 +7,7 @@ namespace Zephyrus\Data;
 use Zephyrus\Exceptions\MessageValue;
 use Zephyrus\Exceptions\ZephyrusRuntimeException;
 
-/**
- * Raised when a DatabaseActor is declared or used wrongly, or finds an actor already published. Its messages
- * name keys and settings, never a published value.
- */
+/** Raised when a DatabaseActor is misused or finds an actor already published; it never names a published value. */
 final class DatabaseActorException extends ZephyrusRuntimeException
 {
     private const string NAME_RULE = 'use 1 to 63 lowercase letters, digits and underscores, not starting with a digit.';

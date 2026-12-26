@@ -12,9 +12,9 @@ namespace Zephyrus\FileSystem;
 final class NativeFileSystem
 {
     /**
-     * Create `$directory` and its parents unless it already exists.
+     * Creates the directory and its parents unless it exists.
      *
-     * @throws FileSystemException if the directory cannot be created.
+     * @throws FileSystemException when the directory cannot be created.
      */
     public static function ensureDirectory(
         string $directory,
@@ -35,10 +35,8 @@ final class NativeFileSystem
     }
 
     /**
-     * The function and the reason of the error raised since the last error_clear_last(), as
-     * `rename(): No such file or directory`, without the call's arguments that PHP may print in front of
-     * the reason. A message of another shape gives no reason (null), so the arguments never leak. Call
-     * error_clear_last() right before the silenced call whose failure is being explained.
+     * Returns the last error as `rename(): No such file or directory`, or null for a message of another shape: only an
+     * open_basedir refusal names a path. Call error_clear_last() right before the silenced call it explains.
      *
      * @internal
      */
@@ -64,11 +62,11 @@ final class NativeFileSystem
     }
 
     /**
-     * Refuse `$operation` on a path that an open_basedir restriction hides, which no check can tell from an absent one.
+     * Refuses a path that open_basedir hides, which no other check can tell from an absent one.
      *
      * @internal
      *
-     * @throws FileSystemException if `$path` lies outside the restriction.
+     * @throws FileSystemException when the path lies outside the restriction.
      */
     public static function assertNotRestricted(string $operation, string $path): void
     {

@@ -4,26 +4,7 @@ declare(strict_types=1);
 
 namespace Zephyrus\Data;
 
-/**
- * Base class for domain data brokers: the SQL of one domain area lives in a subclass.
- *
- * Methods take and return stdClass rows or scalars. Transactions compose through transaction().
- *
- * Example:
- *
- *   final class UserBroker extends Broker
- *   {
- *       public function findById(int $id): ?\stdClass
- *       {
- *           return $this->selectOne('SELECT * FROM users WHERE id = ?', [$id]);
- *       }
- *
- *       public function insert(string $name): string|false
- *       {
- *           return $this->insertRowGetId('INSERT INTO users (name) VALUES (?) RETURNING id', [$name]);
- *       }
- *   }
- */
+/** Base class of a domain broker: the SQL of one domain lives in a subclass, behind its own public methods. */
 abstract class Broker
 {
     public function __construct(protected readonly Database $db)
@@ -31,7 +12,7 @@ abstract class Broker
     }
 
     /**
-     * Execute a multi-row query and return all rows.
+     * Returns every row, decoded by PostgreSQL column type; the elements of an array column stay strings, or null.
      *
      * @param array<int|string, mixed> $params
      * @return \stdClass[]
@@ -43,7 +24,7 @@ abstract class Broker
     }
 
     /**
-     * Execute a query and return the first row, or null when no rows match.
+     * Returns the first row, or null when no row matches.
      *
      * @param array<int|string, mixed> $params
      * @throws DatabaseException on query failure.
@@ -54,7 +35,7 @@ abstract class Broker
     }
 
     /**
-     * Return the first column of the first row, or $default when the query yields no rows.
+     * Returns the first column of the first row as PDO gives it, with no type conversion, or $default without a row.
      *
      * @param array<int|string, mixed> $params
      * @throws DatabaseException on query failure.
@@ -65,7 +46,7 @@ abstract class Broker
     }
 
     /**
-     * Return the first column of the first row cast to int.
+     * Returns the first column of the first row cast to int, or $default without a row; NULL gives 0.
      *
      * @param array<int|string, mixed> $params
      */
@@ -75,7 +56,7 @@ abstract class Broker
     }
 
     /**
-     * Return the first column of the first row cast to string, or null.
+     * Returns the first column of the first row cast to string, or $default without a row; NULL stays null.
      *
      * @param array<int|string, mixed> $params
      */
@@ -85,7 +66,7 @@ abstract class Broker
     }
 
     /**
-     * Return the first column of the first row cast to bool.
+     * Returns the first column of the first row cast to bool, or $default without a row; NULL gives false.
      *
      * @param array<int|string, mixed> $params
      */
@@ -95,7 +76,7 @@ abstract class Broker
     }
 
     /**
-     * Return the first column of the first row cast to float.
+     * Returns the first column of the first row cast to float, or $default without a row; NULL gives 0.0.
      *
      * @param array<int|string, mixed> $params
      */
@@ -105,7 +86,7 @@ abstract class Broker
     }
 
     /**
-     * Return the first column of the first row of an aggregate query, cast to int.
+     * Returns the result of a SELECT count(*): $sql is run as given, not wrapped in a count.
      *
      * @param array<int|string, mixed> $params
      * @throws DatabaseException on query failure.
@@ -116,7 +97,7 @@ abstract class Broker
     }
 
     /**
-     * Execute a SELECT limited to one page with LIMIT/OFFSET.
+     * Returns one page of rows, with LIMIT and OFFSET appended to $sql.
      *
      * @param array<int|string, mixed> $params
      * @return \stdClass[]
@@ -127,7 +108,7 @@ abstract class Broker
     }
 
     /**
-     * Execute a SELECT limited to the page described by a PaginationRequest.
+     * Same as selectPage(), with the page described by a PaginationRequest.
      *
      * @param array<int|string, mixed> $params
      * @return \stdClass[]
@@ -138,7 +119,7 @@ abstract class Broker
     }
 
     /**
-     * Execute a SELECT ordered by a SortRequest.
+     * Returns the rows of $sql with the ORDER BY of $sort appended.
      *
      * @param array<int|string, mixed> $params
      * @return \stdClass[]
@@ -149,7 +130,7 @@ abstract class Broker
     }
 
     /**
-     * Execute a SELECT filtered through a FilterRequest and its column map.
+     * Returns the rows of $sql with the WHERE clause of $filter appended.
      *
      * @param array<string, string> $columnMap
      * @param array<int|string, mixed> $params
@@ -161,7 +142,7 @@ abstract class Broker
     }
 
     /**
-     * Execute a filtered and sorted SELECT.
+     * Same as selectFiltered(), sorted by $sort.
      *
      * @param array<string, string> $columnMap
      * @param array<int|string, mixed> $params
@@ -178,7 +159,7 @@ abstract class Broker
     }
 
     /**
-     * Execute a sorted SELECT limited to one page.
+     * Same as selectPageWith(), sorted by $sort.
      *
      * @param array<int|string, mixed> $params
      * @return \stdClass[]
@@ -189,7 +170,7 @@ abstract class Broker
     }
 
     /**
-     * Run a count query and a page query, returning the page with its totals.
+     * Runs $countSql, then one page of $dataSql, both with $params, and returns the page with its totals.
      *
      * @param array<int|string, mixed> $params
      * @return array{items: \stdClass[], total: int, page: int, per_page: int, total_pages: int, has_previous: bool, has_next: bool}
@@ -211,7 +192,7 @@ abstract class Broker
     }
 
     /**
-     * Same as paginateWith(), with the data query sorted by a SortRequest.
+     * Same as paginateWith(), with $dataSql sorted by $sort.
      *
      * @param array<int|string, mixed> $params
      * @return array{items: \stdClass[], total: int, page: int, per_page: int, total_pages: int, has_previous: bool, has_next: bool}
@@ -227,7 +208,7 @@ abstract class Broker
     }
 
     /**
-     * Run a count query and a page query, returning a PaginatedResult.
+     * Same as paginate(), returning a PaginatedResult.
      *
      * @param array<int|string, mixed> $params
      * @return PaginatedResult<\stdClass>
@@ -284,7 +265,7 @@ abstract class Broker
     }
 
     /**
-     * Build the pagination request from query parameters, then paginate.
+     * Same as paginateResultWith(), reading the page from an untrusted query array and capping its size at $maxPerPage.
      *
      * @param array<string, mixed> $query
      * @param array<int|string, mixed> $params
@@ -309,7 +290,7 @@ abstract class Broker
     }
 
     /**
-     * Same as paginateResultWith(), with the data query sorted by a SortRequest.
+     * Same as paginateResultWith(), with $dataSql sorted by $sort.
      *
      * @param array<int|string, mixed> $params
      * @return PaginatedResult<\stdClass>
@@ -325,7 +306,7 @@ abstract class Broker
     }
 
     /**
-     * Same as paginateSortedResultWith(), with the WHERE clause filtered by a FilterRequest.
+     * Same as paginateSortedResultWith(), with both queries filtered by $filter.
      *
      * @param array<string, string> $columnMap
      * @param array<int|string, mixed> $params
@@ -352,7 +333,7 @@ abstract class Broker
     }
 
     /**
-     * Execute an INSERT, UPDATE or DELETE and return the affected row count.
+     * Executes a statement and returns the affected row count.
      *
      * @param array<int|string, mixed> $params
      * @throws DatabaseException on query failure.
@@ -363,7 +344,7 @@ abstract class Broker
     }
 
     /**
-     * Execute an INSERT and return the affected row count.
+     * Same as execute(), named for an INSERT.
      *
      * @param array<int|string, mixed> $params
      */
@@ -373,10 +354,10 @@ abstract class Broker
     }
 
     /**
-     * Execute an INSERT ... RETURNING id and return the generated identifier, or false when no row came back.
+     * Executes an INSERT ... RETURNING id and returns that id, or false when there is none (ON CONFLICT DO NOTHING).
      *
      * @param array<int|string, mixed> $params
-     * @throws DatabaseException see Database::insertGetId() for the driver-dependent refusals.
+     * @throws DatabaseException on query failure, or when RETURNING is missing or wrong, as in Database::insertGetId().
      */
     protected function insertRowGetId(string $sql, #[\SensitiveParameter] array $params = []): string|false
     {
@@ -384,7 +365,7 @@ abstract class Broker
     }
 
     /**
-     * Execute an UPDATE and return the affected row count.
+     * Same as execute(), named for an UPDATE.
      *
      * @param array<int|string, mixed> $params
      */
@@ -394,7 +375,7 @@ abstract class Broker
     }
 
     /**
-     * Execute a DELETE and return the affected row count.
+     * Same as execute(), named for a DELETE.
      *
      * @param array<int|string, mixed> $params
      */
@@ -404,7 +385,7 @@ abstract class Broker
     }
 
     /**
-     * Return true when at least one row matches.
+     * Returns whether the first column of the first row is truthy, false without a row.
      *
      * @param array<int|string, mixed> $params
      */
@@ -414,9 +395,9 @@ abstract class Broker
     }
 
     /**
-     * Return the last generated ID of the connection. Refused on PostgreSQL: use insertRowGetId() with RETURNING instead.
+     * Returns the last generated id; refused on PostgreSQL, where insertRowGetId() with RETURNING replaces it.
      *
-     * @throws DatabaseException on PostgreSQL, or when the driver cannot report the ID.
+     * @throws DatabaseException on PostgreSQL, or when the driver cannot report the id.
      */
     protected function lastInsertId(): string|false
     {
@@ -424,13 +405,14 @@ abstract class Broker
     }
 
     /**
-     * Run $work inside a transaction, delegating to Database::transaction().
+     * Runs $work in a transaction, or in a savepoint when one is open, as Database::transaction() does.
      *
      * @template T
      * @param callable(Database): T $work
      * @return T
-     * @throws DatabaseException on transaction boundary failure.
-     * @throws \Throwable re-throws any exception thrown inside $work.
+     * @throws DatabaseException when a step of the transaction fails, or with SQLSTATE 25P02 when $work caught the
+     *         failure of a query() that left PostgreSQL unable to commit.
+     * @throws \Throwable whatever $work throws.
      */
     protected function transaction(callable $work): mixed
     {

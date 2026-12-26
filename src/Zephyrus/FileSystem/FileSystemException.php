@@ -7,9 +7,7 @@ namespace Zephyrus\FileSystem;
 use Zephyrus\Exceptions\MessageValue;
 use Zephyrus\Exceptions\ZephyrusRuntimeException;
 
-/**
- * Thrown when a filesystem operation fails; messages show paths quoted and escaped.
- */
+/** Thrown when a filesystem operation fails; its message quotes and escapes server paths: never display it. */
 final class FileSystemException extends ZephyrusRuntimeException
 {
     private const int MAX_PATH_BYTES = 512;

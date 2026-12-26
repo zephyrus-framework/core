@@ -5,12 +5,10 @@ declare(strict_types=1);
 namespace Zephyrus\Data;
 
 /**
- * Immutable column and direction pair for an ORDER BY clause.
+ * Immutable column and direction of an ORDER BY clause.
  *
- * fromQuery() takes untrusted input such as $_GET and requires an allowlist. fromArray() takes
- * pre-validated input and accepts any identifier-shaped column unless $allowedColumns is passed:
- * without that allowlist a request can order by a column that is not published, which discloses
- * its ranking. Both read the same request keys.
+ * Untrusted input goes through fromQuery(): without $allowedColumns, fromArray() accepts any column, and ordering
+ * by an unpublished one discloses its ranking.
  */
 final class SortRequest implements \JsonSerializable
 {
@@ -20,7 +18,6 @@ final class SortRequest implements \JsonSerializable
         public readonly string $column,
         string $direction = 'ASC',
     ) {
-        // The pattern forbids quotes; quoteIdentifier() also quotes every dotted part.
         if ($column === '' || !preg_match('/^[a-zA-Z_][a-zA-Z0-9_\.]*$/D', $column)) {
             throw DatabaseException::queryFailed('sorting', 'Invalid sort column');
         }
@@ -34,10 +31,10 @@ final class SortRequest implements \JsonSerializable
     }
 
     /**
-     * Build from pre-validated values. Without $allowedColumns any identifier-shaped column is accepted.
+     * Builds from values already validated; a column outside $allowedColumns falls back to $defaultColumn.
      *
      * @param array<string, mixed> $data
-     * @param array<int, string>|null $allowedColumns optional allowlist; a column outside it falls back to $defaultColumn.
+     * @param array<int, string>|null $allowedColumns Null accepts any identifier-shaped column.
      */
     public static function fromArray(
         array $data,
@@ -57,11 +54,8 @@ final class SortRequest implements \JsonSerializable
     }
 
     /**
-     * Build from an untrusted request array (e.g. $_GET). A column outside the mandatory
-     * allowlist falls back to $defaultColumn.
-     *
-     * Reads sort (e.g. "name" or "-name"), sort_by, sortBy, order_by, orderBy for the column,
-     * and sort_dir, sortDir, direction, order for the direction.
+     * Builds from an untrusted request array such as $_GET; a column outside $allowedColumns becomes $defaultColumn.
+     * Reads sort ("name", "-name"), sort_by, sortBy, order_by or orderBy, and sort_dir, sortDir, direction or order.
      *
      * @param array<string, mixed> $query
      * @param array<int, string> $allowedColumns
@@ -90,9 +84,6 @@ final class SortRequest implements \JsonSerializable
         return sprintf(' ORDER BY %s %s', self::quoteIdentifier($this->column), $this->direction);
     }
 
-    /**
-     * Quote each dot-separated part of a column identifier (PostgreSQL double-quote style).
-     */
     private static function quoteIdentifier(string $identifier): string
     {
         return implode('.', array_map(

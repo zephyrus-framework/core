@@ -5,36 +5,16 @@ declare(strict_types=1);
 namespace Zephyrus\FileSystem;
 
 /**
- * Object-oriented wrapper for file operations.
+ * A file of the local disk; a failed operation throws FileSystemException.
  *
- *   $file = new File('/path/to/file.txt');
- *   $file->write('new content');
- *   $copy = $file->copy('/path/to/copy.txt');
- *
- * ## Permissions
- * A file created by this class gets {@see self::DEFAULT_PERMISSIONS} masked by the
- * process umask: the mode is never wider than the umask allows. PHP sets a mode only
- * by path, so it is set on the temporary file before that file is put in place.
- *
- * ## Symbolic links
- * A new file is never opened by its final path: it is written as a temporary file in
- * the same directory, then renamed over the path (create(), write(), copy()) or hard
- * linked to it (append(), which fails on any existing path; renamed where no hard link
- * can be made, and on a thread-safe build, whose link() follows a link at the path).
- * An existing regular file is written in place through a handle, kept only if the path
- * still names it once opened. A symbolic link at the path, there before or swapped in
- * during the call, is therefore replaced (refused by append()), never followed. This
- * holds for the last segment of the path: a link among its parent directories is
- * followed.
- *
- * ## Shared directories
- * An existing file in a sticky directory such as /tmp is refused when it belongs to neither
- * the directory owner nor the effective user, the Linux fs.protected_regular rule, which
- * applies here even where the system does not enforce it (fs.protected_regular off).
+ * The path is used as given, `..` included: never build it from request input.
+ * A write never follows a link at the path itself, but it does follow a link among its parent directories.
+ * An existing file in a sticky directory such as /tmp is refused when it belongs to neither that directory's owner
+ * nor the process user.
  */
 final class File extends FileSystemNode
 {
-    /** Upper bound of the mode of a file this class creates (the umask can only narrow it). */
+    /** Widest mode of a file this class creates; the umask can only narrow it. */
     public const int DEFAULT_PERMISSIONS = 0644;
 
     private const int FILE_TYPE_MASK = 0o170000;
@@ -50,10 +30,9 @@ final class File extends FileSystemNode
     private static ?int $createdFileOwner = null;
 
     /**
-     * Create a new file with optional initial content.
+     * Creates the file and its missing parent directories, replacing the content of an existing file.
      *
-     * @throws FileSystemException if the path holds a NUL byte, is a stream wrapper URL or does not
-     *         end with a file name, or creation fails.
+     * @throws FileSystemException when the path is refused or the file cannot be written.
      */
     public static function create(string $path, string $content = ''): self
     {
@@ -67,9 +46,9 @@ final class File extends FileSystemNode
     }
 
     /**
-     * Read the entire file contents.
+     * Returns the whole content.
      *
-     * @throws FileSystemException if the file cannot be read.
+     * @throws FileSystemException when the file is missing or cannot be read.
      */
     public function read(): string
     {
@@ -84,10 +63,9 @@ final class File extends FileSystemNode
     }
 
     /**
-     * Overwrite the file with new content.
+     * Replaces the content, creating the file when it is missing, but not its parent directory.
      *
-     * @throws FileSystemException if the path holds a NUL byte, is a stream wrapper URL or does not
-     *         end with a file name, or writing fails.
+     * @throws FileSystemException when the path is refused or the file cannot be written.
      */
     public function write(string $content): void
     {
@@ -96,27 +74,13 @@ final class File extends FileSystemNode
     }
 
     /**
-     * Append content to the file, creating it when absent.
-     *
-     * Each append holds an exclusive flock() on the file: concurrent append() calls never
-     * overwrite each other, but they can overwrite and lose lines of a writer that does not
-     * take that lock (file_put_contents() with FILE_APPEND, error_log(), a default Monolog
-     * StreamHandler).
-     * On a thread-safe PHP build or a filesystem without hard links, a call that creates the
-     * file holds an exclusive flock() on its directory, so two calls that create it at the
-     * same instant take turns; where the directory cannot be opened or locked, they may leave
-     * only one of their contents, or one of them may fail with FileSystemException. The call
-     * waits at most `$lockWaitSeconds` in total for these locks, then throws FileSystemException,
-     * so a process that can open the file (one readable by other users included), or its
-     * directory while the file is missing, can make append() fail but no longer hold it back.
-     * A lease the file's owner holds can still delay the open by the kernel's lease-break time.
-     * Zero makes a single attempt per lock.
+     * Appends under an exclusive flock(), creating the file when it is missing; a symbolic link is refused.
+     * A writer that takes no such lock, such as file_put_contents() with FILE_APPEND, can still lose lines.
      *
      * @param float $lockWaitSeconds Longest total wait for the locks, finite and zero or more.
-     * @throws \InvalidArgumentException if `$lockWaitSeconds` is negative, NAN or infinite.
-     * @throws FileSystemException if the path holds a NUL byte, is a stream wrapper URL, does not
-     *         end with a file name, is a symbolic link, a lock is not acquired in time, or
-     *         appending fails.
+     * @throws \InvalidArgumentException when $lockWaitSeconds is negative, NAN or infinite.
+     * @throws FileSystemException when the path is refused, the file cannot be written, or a lock is not acquired in
+     *         time: any process that can open the file can hold it.
      */
     public function append(string $content, float $lockWaitSeconds = 10.0): void
     {
@@ -132,9 +96,9 @@ final class File extends FileSystemNode
     }
 
     /**
-     * Get the file size in bytes.
+     * Returns the size in bytes.
      *
-     * @throws FileSystemException if the file does not exist.
+     * @throws FileSystemException when the file does not exist.
      */
     public function size(): int
     {
@@ -149,9 +113,9 @@ final class File extends FileSystemNode
     }
 
     /**
-     * Get the MIME type of the file.
+     * Returns the media type detected from the content, application/octet-stream when detection fails.
      *
-     * @throws FileSystemException if the file does not exist.
+     * @throws FileSystemException when the file does not exist.
      */
     public function mimeType(): string
     {
@@ -161,17 +125,13 @@ final class File extends FileSystemNode
         return $mime !== false ? $mime : 'application/octet-stream';
     }
 
-    /**
-     * Get the file extension (without leading dot).
-     */
+    /** Returns the extension without its dot, in the case it is written, or an empty string. */
     public function extension(): string
     {
         return pathinfo($this->path, PATHINFO_EXTENSION);
     }
 
-    /**
-     * Compute a hash of the file contents.
-     */
+    /** Returns the hash of the content, in hexadecimal. */
     public function hash(string $algo = 'sha256'): string
     {
         $this->assertExists();
@@ -185,15 +145,11 @@ final class File extends FileSystemNode
     }
 
     /**
-     * Copy the file to a new destination.
+     * Copies the file, replacing the content of an existing destination, whose mode is kept.
+     * A new copy never has a wider mode than its source, {@see self::DEFAULT_PERMISSIONS} or the umask allow.
      *
-     * A new copy never has a wider mode than the source, {@see self::DEFAULT_PERMISSIONS}
-     * or the umask allow; an existing destination keeps its permissions.
-     *
-     * @return File The new file at the destination path.
-     * @throws FileSystemException if the source is not a readable regular file, the destination
-     *         holds a NUL byte, is a stream wrapper URL, does not end with a file name or is the source
-     *         itself, or copying fails.
+     * @throws FileSystemException when the source is not a readable regular file, the destination is refused or is the
+     *         source itself, or copying fails.
      */
     public function copy(string $destination): self
     {
@@ -239,11 +195,9 @@ final class File extends FileSystemNode
     }
 
     /**
-     * Move (rename) the file to a new location.
+     * Renames the file, creating missing parent directories and replacing an existing destination.
      *
-     * @return File The file at the new location.
-     * @throws FileSystemException if the source holds a NUL byte or is a stream wrapper URL, if the destination
-     *         holds a NUL byte, is a stream wrapper URL or does not end with a file name, or if moving fails.
+     * @throws FileSystemException when either path is refused, the source does not exist, or moving fails.
      */
     public function move(string $destination): self
     {
@@ -268,9 +222,9 @@ final class File extends FileSystemNode
     }
 
     /**
-     * Delete the file.
+     * Deletes the file; a missing one and a broken symbolic link are left as they are.
      *
-     * @throws FileSystemException if the path holds a NUL byte or is a stream wrapper URL, or if deletion fails.
+     * @throws FileSystemException when the path is refused or hidden by open_basedir, or deletion fails.
      */
     public function delete(): void
     {
@@ -286,11 +240,10 @@ final class File extends FileSystemNode
     }
 
     /**
-     * Read the file as an array of lines.
+     * Returns the lines, without their line breaks unless $trimNewlines is false.
      *
-     * @param bool $trimNewlines Whether to strip trailing newlines from each line.
      * @return string[]
-     * @throws FileSystemException if the file cannot be read.
+     * @throws FileSystemException when the file is missing or cannot be read.
      */
     public function lines(bool $trimNewlines = true): array
     {
@@ -310,7 +263,7 @@ final class File extends FileSystemNode
     }
 
     /**
-     * A path must be local and end with a file name: a last segment that is empty, "." or ".." names a directory.
+     * A last segment that is empty, "." or ".." names a directory.
      *
      * @throws FileSystemException
      */
@@ -353,8 +306,6 @@ final class File extends FileSystemNode
     }
 
     /**
-     * Replace the content of `$path` without following a symbolic link at it.
-     *
      * @param \Closure(resource): bool $write Writes the new content into an empty file.
      * @param \Closure(?string=): FileSystemException $failure
      * @param (\Closure(array{dev: int, ino: int}): void)|null $refuseExisting Throws to leave an existing file alone.
@@ -429,10 +380,7 @@ final class File extends FileSystemNode
     }
 
     /**
-     * Open `$directory` and wait until `$deadline` for an exclusive flock() on it: null when it is
-     * not a directory or cannot be opened or locked.
-     *
-     * @return resource|null
+     * @return resource|null Null when it is not a directory or cannot be opened or locked.
      * @throws FileSystemException if the lock is not acquired in time.
      */
     private static function lockDirectory(string $directory, int $deadline, float $lockWaitSeconds)
@@ -470,11 +418,9 @@ final class File extends FileSystemNode
     }
 
     /**
-     * Retry a non-blocking exclusive flock() until `$deadline` (hrtime nanoseconds): false on a
-     * failure other than a held lock.
-     *
      * @param resource $handle
      * @param \Closure(): FileSystemException $timedOut
+     * @return bool False on a failure other than a held lock.
      * @throws FileSystemException
      */
     private static function lockUntil($handle, int $deadline, \Closure $timedOut): bool
@@ -522,8 +468,7 @@ final class File extends FileSystemNode
     }
 
     /**
-     * Open the regular file `$path` names for reading and writing, never creating it: null
-     * when the path is absent or is a symbolic link to replace.
+     * Never creates the file nor follows a link: null when the path is absent or is a link to replace.
      *
      * @param \Closure(?string=): FileSystemException $failure
      * @return resource|null
@@ -574,8 +519,7 @@ final class File extends FileSystemNode
     }
 
     /**
-     * Refuse what fs.protected_regular refuses to an open that may create the file, which an
-     * open in place escapes: a file in a sticky directory owned by neither its owner nor us.
+     * The kernel's fs.protected_regular rule covers only an open that may create the file, not this one.
      *
      * @param resource $handle
      * @param \Closure(?string=): FileSystemException $failure
@@ -596,10 +540,7 @@ final class File extends FileSystemNode
         }
     }
 
-    /**
-     * The effective user id, null when it cannot be known. Without ext-posix it is the owner
-     * of a file just created, the id the kernel compares.
-     */
+    /** Without ext-posix, the owner of a file just created: the id the kernel compares. */
     private static function effectiveUserId(): ?int
     {
         if (function_exists('posix_geteuid')) {
@@ -618,10 +559,7 @@ final class File extends FileSystemNode
     }
 
     /**
-     * Write a new file through a temporary file in the directory of `$path`, then put it in
-     * place: rename() replaces whatever the path names without following it, link() (when
-     * `$replace` is false) fails on any existing path. The temporary file never outlives the
-     * call.
+     * rename() replaces whatever the path names without following it; link() fails on any existing path.
      *
      * @param \Closure(resource): bool $write
      * @param \Closure(?string=): FileSystemException $failure
@@ -685,9 +623,6 @@ final class File extends FileSystemNode
     }
 
     /**
-     * Give the file open in `$handle`, which `$path` names, the mode `$mode` narrowed by
-     * {@see self::DEFAULT_PERMISSIONS} and the umask; no chmod when it already has it.
-     *
      * @param resource $handle
      */
     private static function applyPermissions(string $path, $handle, int $mode): bool
@@ -702,8 +637,6 @@ final class File extends FileSystemNode
     }
 
     /**
-     * Whether `$path`, its final link not followed, is the regular file open in `$handle`.
-     *
      * @param resource $handle
      */
     private static function namesHandle(string $path, $handle): bool

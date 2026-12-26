@@ -10,18 +10,16 @@ use RecursiveIteratorIterator;
 use SplFileInfo;
 
 /**
- * Object-oriented wrapper for directory operations.
+ * A directory of the local disk: creates it, lists its content and deletes it.
  *
- *   $dir = new Directory('/path/to/dir');
- *   $files = $dir->files('*.php');
+ * The path and the glob patterns are used as given, `..` included: never build them from request input.
  */
 final class Directory extends FileSystemNode
 {
     /**
-     * Ensure a directory exists, creating it if necessary.
+     * Creates the directory and its parents when missing, and returns it.
      *
-     * @return self The directory instance.
-     * @throws FileSystemException if the path holds a NUL byte or is a stream wrapper URL, or if creation fails.
+     * @throws FileSystemException when the path is refused or creation fails.
      */
     public static function ensure(string $path, int $permissions = 0755): self
     {
@@ -33,11 +31,11 @@ final class Directory extends FileSystemNode
     }
 
     /**
-     * List files in this directory matching a glob pattern.
+     * Returns the files, not the subdirectories, that match a glob pattern in this directory.
      *
-     * @param string $pattern Glob pattern (default '*' = all files).
+     * @param string $pattern A leading `*` matches no name that starts with a dot.
      * @return File[]
-     * @throws FileSystemException if the directory does not exist.
+     * @throws FileSystemException when the directory does not exist.
      */
     public function files(string $pattern = '*'): array
     {
@@ -59,10 +57,10 @@ final class Directory extends FileSystemNode
     }
 
     /**
-     * List immediate subdirectories.
+     * Returns the immediate subdirectories.
      *
      * @return Directory[]
-     * @throws FileSystemException if the directory does not exist.
+     * @throws FileSystemException when the directory does not exist.
      */
     public function directories(): array
     {
@@ -81,9 +79,9 @@ final class Directory extends FileSystemNode
     }
 
     /**
-     * Find files matching a glob pattern (non-recursive).
+     * Returns the paths, of files and directories alike, that match a glob pattern in this directory.
      *
-     * @return string[] Matching file paths.
+     * @return string[]
      */
     public function glob(string $pattern): array
     {
@@ -94,9 +92,9 @@ final class Directory extends FileSystemNode
     }
 
     /**
-     * Find files matching a glob pattern recursively.
+     * Returns the paths that match a glob pattern at every depth; subdirectories with a leading dot are not searched.
      *
-     * @return string[] Matching file paths.
+     * @return string[]
      */
     public function recursiveGlob(string $pattern): array
     {
@@ -108,9 +106,9 @@ final class Directory extends FileSystemNode
     }
 
     /**
-     * Create the directory.
+     * Creates the directory and its parents; an existing one is a no-op.
      *
-     * @throws FileSystemException if the path holds a NUL byte or is a stream wrapper URL, or if creation fails.
+     * @throws FileSystemException when the path is refused or creation fails.
      */
     public function create(int $permissions = 0755): void
     {
@@ -120,16 +118,11 @@ final class Directory extends FileSystemNode
     }
 
     /**
-     * Delete the directory.
+     * Deletes the directory, which must be empty unless $recursive; a missing one is a no-op.
+     * A symbolic link, here or inside the tree, is removed without touching its target.
      *
-     * A recursive delete throws on the first entry it cannot remove, so a
-     * partial purge is never reported as a success. A symbolic link is never
-     * followed: when this path is a link (live or dangling), only the link is removed,
-     * and links met inside the tree are removed without touching their targets.
-     *
-     * @param bool $recursive If true, delete all contents first.
-     * @throws FileSystemException if the path holds a NUL byte or is a stream wrapper URL, or if any file or
-     *         directory could not be removed.
+     * @throws FileSystemException when the path is refused or hidden by open_basedir, or on the first entry that cannot
+     *         be removed.
      */
     public function delete(bool $recursive = false): void
     {
@@ -159,10 +152,9 @@ final class Directory extends FileSystemNode
     }
 
     /**
-     * Compute the total size of all files in this directory (recursive).
+     * Returns the total size in bytes of the files at every depth.
      *
-     * @return int Total size in bytes.
-     * @throws FileSystemException if the directory does not exist.
+     * @throws FileSystemException when the directory does not exist.
      */
     public function size(): int
     {
@@ -183,9 +175,9 @@ final class Directory extends FileSystemNode
     }
 
     /**
-     * Check whether the directory is empty.
+     * Returns whether the directory holds nothing, not even a hidden file.
      *
-     * @throws FileSystemException if the directory does not exist.
+     * @throws FileSystemException when the directory does not exist.
      */
     public function isEmpty(): bool
     {
@@ -196,8 +188,6 @@ final class Directory extends FileSystemNode
     }
 
     /**
-     * Recursively delete a directory and all its contents.
-     *
      * @throws FileSystemException naming the first entry that could not be removed.
      */
     private function deleteRecursive(string $dir): void
@@ -236,9 +226,7 @@ final class Directory extends FileSystemNode
     }
 
     /**
-     * Internal recursive glob implementation.
-     *
-     * @param string[] $results Collected results (by reference).
+     * @param string[] $results
      */
     private function recursiveGlobInternal(string $dir, string $pattern, array &$results): void
     {

@@ -7,9 +7,7 @@ namespace Zephyrus\Upload;
 use Zephyrus\Exceptions\MessageValue;
 use Zephyrus\Exceptions\ZephyrusRuntimeException;
 
-/**
- * Thrown when an upload is rejected or cannot be stored.
- */
+/** Thrown when an upload is rejected or cannot be stored; its message can name server paths: never display it. */
 final class UploadException extends ZephyrusRuntimeException
 {
     public static function invalidArrayShape(): self
@@ -62,9 +60,7 @@ final class UploadException extends ZephyrusRuntimeException
         return new self(sprintf('Unable to move uploaded file from %s to %s.', self::path($src), self::path($dst)));
     }
 
-    /**
-     * The source is not an HTTP upload registered with PHP.
-     */
+    /** The source is not an HTTP upload registered with PHP. */
     public static function notAnUploadedFile(string $path): self
     {
         return new self(sprintf(
@@ -161,7 +157,6 @@ final class UploadException extends ZephyrusRuntimeException
         ));
     }
 
-    /** A path quoted with its end kept when cut, since the file name is the part that tells paths apart. */
     private static function path(string $path): string
     {
         return MessageValue::quote($path, keepEnd: true);

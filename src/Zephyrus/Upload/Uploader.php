@@ -8,44 +8,19 @@ use Closure;
 use finfo;
 
 /**
- * Persists a validated upload under a destination root.
+ * Checks an upload against its real bytes and stores it under a destination root.
  *
- * Returns paths relative to that root, so callers need not know the server layout.
- *
- * Every browser-supplied value (filename, extension, declared MIME type and size)
- * is untrusted and never decides acceptance on its own:
- * - the MIME allowlist is matched against the type sniffed from the bytes;
- * - the size limit is matched against the real size of the temporary file;
- * - the extension allowlist is matched against every dotted segment of the name;
- * - the stored extension comes from the sniffed type, so a PHP payload announced
- *   as a JPEG never lands with a `.php` name;
- * - the last extension of an explicit `$targetName` must be one the sniffed type
- *   maps to or a common alias of it, no earlier segment may be an executable
- *   extension, the extension allowlist applies in addition, and the name may not
- *   be a dotfile, contain a colon, a control, format or line separator character (a null byte, U+0085,
- *   U+2028 or the right-to-left override included), be invalid UTF-8, end with a dot or a space, or have a
- *   reserved Windows device name (`CON`, `PRN`, `AUX`, `NUL`, `COM1`-`COM9`, `LPT1`-`LPT9`,
- *   superscript digits and `CONIN$`, `CONOUT$` included) before its first dot.
- *
- * `..` segments are refused, a sub-directory segment gets the same character and device name checks,
- * and the destination must stay under the root after `realpath()`. An existing file is replaced
- * only with `$overwriteExisting`.
- *
- * The default mover accepts only genuine HTTP uploads and has no fallback.
- * Non-HTTP callers and tests inject their own `$fileMover`.
+ * With no allowlist, every type is accepted: set both $allowedExtensions and $allowedMimeTypes.
+ * The type and the size the client declares are ignored: both are read from the file itself.
+ * A `..` segment and a link that leads out of the root are refused; so is an existing file, by default.
  */
 final class Uploader
 {
-    /** Windows device names, reserved with any extension and in any case. */
+    /** Windows reserves these names with any extension. */
     private const string DEVICE_NAME_PATTERN =
         '/^(?:CONIN\$|CONOUT\$|CON|PRN|AUX|NUL|(?:COM|LPT)[1-9\x{B9}\x{B2}\x{B3}])$/iu';
 
-    /**
-     * Sniffed MIME type to the extension the stored file receives.
-     *
-     * Types that run script when served back (HTML, SVG, XML, PHP, shell scripts) are absent
-     * on purpose. An application that accepts one maps it through `$mimeExtensionMap`.
-     */
+    /** Types that run script when served back (HTML, SVG, XML, PHP, shell scripts) are absent on purpose. */
     private const array MIME_EXTENSIONS = [
         'image/jpeg' => 'jpg',
         'image/png' => 'png',
@@ -85,13 +60,13 @@ final class Uploader
         'font/otf' => 'otf',
     ];
 
-    /** A minimal, non-exhaustive list of extensions a server may run through a handler mapping. */
+    /** Not exhaustive: extensions a server commonly runs through a handler mapping. */
     private const array EXECUTABLE_EXTENSIONS = [
         'php', 'php3', 'php4', 'php5', 'php6', 'php7', 'php8', 'phtml', 'phtm', 'pht', 'phps', 'phar',
         'cgi', 'fcgi', 'pl', 'py', 'shtml', 'shtm', 'stm', 'asp', 'aspx', 'jsp', 'jspx',
     ];
 
-    /** @var array<string, list<string>> Extra last extensions a target name may use for a sniffed type. */
+    /** @var array<string, list<string>> */
     private const array TARGET_NAME_ALIASES = [
         'image/jpeg' => ['jpeg', 'jpe'],
         'image/tiff' => ['tif'],
@@ -99,22 +74,20 @@ final class Uploader
         'text/markdown' => ['markdown'],
     ];
 
-    /** @var array<string, string> Sniffed MIME type to stored extension. */
+    /** @var array<string, string> */
     private array $mimeExtensions;
 
-    /** @var Closure(string, string): bool Moves a source path to a destination path. */
+    /** @var Closure(string, string): bool */
     private Closure $fileMover;
 
     /**
-     * @param string                $destinationRoot   Absolute base directory for stored files.
-     * @param string[]              $allowedExtensions Lowercased extension allowlist without dot (empty = accept any).
-     * @param string[]              $allowedMimeTypes  Lowercased sniffed-MIME allowlist (empty = accept any).
-     * @param int|null              $maxSizeBytes      Maximum real size on disk, null for no limit.
-     * @param Closure|null          $fileMover         Move strategy `fn(string $source, string $destination): bool`.
-     *                                                 Defaults to a genuine-upload-only `move_uploaded_file()`.
-     *                                                 Non-HTTP callers and tests inject their own.
-     * @param array<string, string> $mimeExtensionMap  Extra or overriding sniffed-MIME to extension mappings.
-     * @param bool                  $overwriteExisting Whether an existing destination file may be replaced.
+     * @param string[] $allowedExtensions Checked against every extension of the client's name and of $targetName; empty
+     *        skips this check.
+     * @param string[] $allowedMimeTypes Checked against the type detected from the bytes; empty accepts any.
+     * @param int|null $maxSizeBytes Checked against the real size of the file; null for no limit.
+     * @param Closure|null $fileMover fn(string $source, string $destination): bool; the default accepts only a
+     *        genuine HTTP upload.
+     * @param array<string, string> $mimeExtensionMap Detected type to stored extension, over the built-in map.
      */
     public function __construct(
         private string $destinationRoot,
@@ -149,16 +122,11 @@ final class Uploader
     }
 
     /**
-     * Stores the uploads in order and returns their relative paths.
+     * Stores the uploads in order and returns their relative paths; a failure leaves the earlier files in place.
      *
-     * Stops at the first failure, leaving earlier files in place.
-     *
-     * @param list<FileUpload> $files       Uploads to persist.
-     * @param string|null      $subDirectory Optional sub-path applied to every file.
-     *
-     * @return list<string> Relative paths in the same order as `$files`.
-     *
-     * @throws UploadException On the first validation or move failure.
+     * @param list<FileUpload> $files
+     * @return list<string>
+     * @throws UploadException On the first refusal or move failure.
      */
     public function storeMany(array $files, ?string $subDirectory = null): array
     {
@@ -172,15 +140,12 @@ final class Uploader
     }
 
     /**
-     * Persists the upload to disk and returns its path relative to `$destinationRoot`.
+     * Checks the upload, stores it and returns its path relative to the root.
+     * A generated name is random, with no extension when the client's name has none.
      *
-     * @param FileUpload  $file         The validated upload value object.
-     * @param string|null $subDirectory Optional sub-path under the destination root (e.g. "images/avatars").
-     * @param string|null $targetName   Bare filename to use; a random hex name is generated when omitted.
-     *
-     * @return string Relative path from the destination root (e.g. "images/avatars/abc123.jpg").
-     *
-     * @throws UploadException On validation failure, path traversal, directory creation failure, or move failure.
+     * @param string|null $subDirectory Created when missing.
+     * @param string|null $targetName Your code's, never the client's, and fitting the detected type. Null: random.
+     * @throws UploadException When the upload, the sub-directory or the name is refused, or the file cannot be stored.
      */
     public function store(FileUpload $file, ?string $subDirectory = null, ?string $targetName = null): string
     {
@@ -213,9 +178,6 @@ final class Uploader
             : $name;
     }
 
-    /**
-     * Applies the size, extension and MIME constraints.
-     */
     private function assertConstraints(FileUpload $file, string $sniffedMimeType): void
     {
         if ($this->maxSizeBytes !== null) {
@@ -235,8 +197,6 @@ final class Uploader
     }
 
     /**
-     * Reads the real MIME type from the bytes of the temporary file.
-     *
      * @throws UploadException When the temporary file is missing, unreadable, or cannot be identified.
      */
     private function sniffMimeType(FileUpload $file): string
@@ -253,9 +213,6 @@ final class Uploader
         return strtolower(trim($sniffed));
     }
 
-    /**
-     * The real size of the temporary file.
-     */
     private function actualSize(FileUpload $file): int
     {
         $size = @filesize($file->tmpPath);
@@ -267,8 +224,6 @@ final class Uploader
     }
 
     /**
-     * Every dotted segment of a filename must be allowlisted.
-     *
      * @param list<string> $extensions
      */
     private function assertExtensionsAllowed(array $extensions): void
@@ -285,8 +240,6 @@ final class Uploader
     }
 
     /**
-     * The mapped extension of a sniffed type followed by its target-name aliases, empty when unmapped.
-     *
      * @return list<string>
      */
     private function acceptedTargetExtensions(string $sniffedMimeType): array
@@ -300,9 +253,6 @@ final class Uploader
     }
 
     /**
-     * The last extension of a target name must be one of the sniffed type, and no earlier segment
-     * may be an executable extension.
-     *
      * @param list<string> $extensions
      */
     private function assertExtensionsMatchType(array $extensions, string $sniffedMimeType): void
@@ -335,10 +285,7 @@ final class Uploader
         return $root . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $normalizedSubDir);
     }
 
-    /**
-     * Checks the deepest existing ancestor of the destination before anything is created,
-     * so that `mkdir()` cannot follow a symlink out of the root.
-     */
+    /** Checked before anything is created, so that mkdir() cannot follow a symlink out of the root. */
     private function assertContainedAncestor(string $absoluteDir): void
     {
         $probe = $absoluteDir;
@@ -365,10 +312,6 @@ final class Uploader
         }
     }
 
-    /**
-     * Confirms the destination directory still lives under the destination root
-     * once symbolic links are collapsed, and returns its canonical path.
-     */
     private function assertContainedDirectory(string $absoluteDir): string
     {
         $realRoot = realpath(rtrim($this->destinationRoot, '/\\'));
@@ -387,10 +330,6 @@ final class Uploader
         return $realDir;
     }
 
-    /**
-     * Splits the sub-directory string on any separator, rejects `..` and unsafe segments,
-     * and reassembles with forward slashes.
-     */
     private function normalizeSubDirectory(string $subDirectory): string
     {
         $segments = (array) preg_split('#[/\\\\]+#', $subDirectory);
@@ -421,10 +360,7 @@ final class Uploader
         return implode('/', $cleaned);
     }
 
-    /**
-     * Whether a name or path segment is invalid UTF-8, holds a colon, a control, format or line separator
-     * character, or whose part before the first dot is a reserved Windows device name.
-     */
+    /** Invalid UTF-8 is unsafe too: preg_match() returns false on it. */
     private static function isUnsafeName(string $name): bool
     {
         if (preg_match('/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}:]/u', $name) !== 0) {
@@ -434,11 +370,6 @@ final class Uploader
         return preg_match(self::DEVICE_NAME_PATTERN, trim(strstr($name, '.', true) ?: $name, ' ')) === 1;
     }
 
-    /**
-     * Validates a caller-supplied target filename: a bare name, valid UTF-8, not a dot-alias, dotfile or
-     * Windows device name, with no colon, control, format or line separator character or trailing dot or
-     * space, that satisfies the extension allowlist and ends with an extension of the sniffed type.
-     */
     private function validateTargetName(string $name, string $sniffedMimeType): string
     {
         if (self::isUnsafeName($name) || preg_match('/[. ]$/', $name) === 1) {
@@ -468,10 +399,6 @@ final class Uploader
         return $name;
     }
 
-    /**
-     * Builds the stored filename: a random 128-bit stem plus an extension taken
-     * from the sniffed type, never from the client-supplied name.
-     */
     private function generateName(FileUpload $file, string $sniffedMimeType): string
     {
         $base = bin2hex(random_bytes(16));
@@ -480,13 +407,7 @@ final class Uploader
         return $extension !== '' ? "{$base}.{$extension}" : $base;
     }
 
-    /**
-     * The extension the stored file receives.
-     *
-     * The sniffed type decides. A name without an extension keeps none. An
-     * unmapped type falls back to the client extension only when the allowlist
-     * contains it, otherwise the file has none.
-     */
+    /** An unmapped type keeps the client's extension only when the allowlist holds it. */
     private function storedExtension(FileUpload $file, string $sniffedMimeType): string
     {
         $clientExtensions = $file->extensions();
@@ -505,8 +426,6 @@ final class Uploader
     }
 
     /**
-     * Every dotted segment of a bare filename, lowercased.
-     *
      * @return list<string>
      */
     private static function extensionSegments(string $name): array

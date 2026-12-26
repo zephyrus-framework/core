@@ -12,121 +12,72 @@ use Zephyrus\Core\Config\DatabaseConfig;
 /**
  * Thin PDO wrapper that turns driver failures into DatabaseException.
  *
- * Inject a pre-built PDO (for example sqlite::memory:) in tests; use fromConfig() in production.
+ * SQL text is sent as given: a request value goes in $params, a request column through SortRequest or FilterRequest.
  */
 final class Database
 {
     /** @var array<string, callable(string): mixed> */
     private array $typeConversions = [];
 
-    /**
-     * Resolved column types for this instance, keyed by SQL text and column count.
-     * Dropped by registerTypeConversion(), since it holds callables built from the registry.
-     *
-     * @var array<string, array<string, callable(string): mixed>>
-     */
+    /** @var array<string, array<string, callable(string): mixed>> */
     private array $columnTypeCache = [];
 
     /**
-     * Process-wide column shapes, keyed by sha1(strlen(dsn) . ':' . dsn . strlen(columnCacheVersion) . ':' . columnCacheVersion . sql) . '|' . columnCount.
-     *
-     * Holds plain data (column name => native type), never converters: each instance
-     * rebuilds its callables from its own registry, so an override such as a string
-     * passthrough for NUMERIC is never bypassed. The column count changes with any
-     * SELECT * shape change, which self-invalidates the key. Only fromConfig()
-     * connections take part. Backed by APCu across requests, see fetchColumnShapeFromApcu().
-     *
-     * Known limit: without a columnCacheVersion, a column that changes type while keeping its name and the
-     * column count stays undetected until its APCu entry expires (APCU_TTL, one hour, under PHP-FPM with APCu)
-     * or flushSharedColumnMetadata() runs. Under PHP-FPM without APCu it lasts only the current request; in a
-     * long-running process (CLI, RoadRunner) until it restarts or flushSharedColumnMetadata() runs in that process.
-     * A columnCacheVersion that changes with each migration removes it for every process that reads the new
-     * value, see the DatabaseConfig class docblock.
+     * Shapes, never converters: a converter registered on one instance must not serve another.
      *
      * @var array<string, array{count: int, types: array<string, string>}>
      */
     private static array $sharedColumnMetadata = [];
 
-    /**
-     * Whether the process-wide layer above is consulted and populated.
-     * On by default; see setSharedColumnMetadataEnabled().
-     */
     private static bool $sharedColumnMetadataEnabled = true;
 
-    /**
-     * DSN of the connection this instance wraps, set by fromConfig().
-     *
-     * Null when a PDO was injected through the constructor: the connection
-     * identity is then unknown, and two unrelated databases must never share
-     * a shape, so the process-wide layer is bypassed entirely.
-     */
+    /** Null for an injected PDO: its database is unknown, so it shares no column shape. */
     private ?string $connectionDsn = null;
 
-    /**
-     * Schema version set by fromConfig(), part of the shared column shape key. See the DatabaseConfig class docblock.
-     */
     private string $columnCacheVersion = '';
 
-    /**
-     * Savepoint nesting depth: each nested transaction() level gets its own savepoint name.
-     */
     private int $savepointDepth = 0;
 
     /**
-     * Transaction levels in which a caught query() failure happened. PostgreSQL turns a later COMMIT
-     * into a silent ROLLBACK, so such a level is checked before it is committed or released.
+     * Levels where a query() failed, checked before a commit that PostgreSQL would turn into a silent ROLLBACK.
      *
      * @var array<int, true>
      */
     private array $failedLevels = [];
 
     /**
-     * Persistent handles acquired by fromConfig() that are still alive in this process, mapped to their DSN and
-     * user name. While one is listed, fromConfig() opens a non-persistent connection for that DSN and user instead,
-     * so a session is never reset under its holder.
+     * Handles still alive in this process: fromConfig() must not reset a session under its holder.
      *
      * @var \WeakMap<PDO, array{string, string}>|null
      */
     private static ?\WeakMap $heldPersistentHandles = null;
 
-    /**
-     * Pool identifier passed as PDO::ATTR_PERSISTENT, so a foreign persistent handle that skips the reset is never shared.
-     * The process id follows it: after a fork, parent and child no longer share a registry of held handles.
-     */
+    /** Completed by the process id: neither a handle opened elsewhere nor a parent process's may be reused. */
     private const PERSISTENT_POOL_PREFIX = 'zephyrus:';
 
-    /** Connections tried for a persistent session that cannot be reset, before fromConfig() gives up. */
     private const SESSION_RESET_ATTEMPTS = 2;
 
-    /** Upper bound on the process-wide store; reaching it clears the store wholesale. */
     private const MAX_SHARED_COLUMN_SHAPES = 2048;
 
-    /** Namespace for APCu keys, so they cannot collide with the host application. The version segment ignores older layouts. */
+    /** The version segment leaves the entries of an older layout unread. */
     private const APCU_KEY_PREFIX = 'zephyrus:column-shape:v1:';
 
-    /**
-     * APCu entry lifetime in seconds. Bounds how long a column that changed type under the same name
-     * and width keeps its old converter, since a migration can land before the process restarts.
-     */
+    /** In seconds: bounds how long a column that changed type keeps its old converter. */
     private const APCU_TTL = 3600;
 
     private const RETURNING_PATTERN = '/\bRETURNING\b/i';
 
-    /** Built-in PostgreSQL type conversions, keyed by the uppercased native_type from getColumnMeta(). */
     private const BUILTIN_TYPE_CONVERSIONS = [
-        // Integer types
         'INT2' => 'intval',
         'INT4' => 'intval',
         'INT8' => 'intval',
         'LONG' => 'intval',
         'LONGLONG' => 'intval',
-        // Float/decimal types
         'FLOAT4' => 'floatval',
         'FLOAT8' => 'floatval',
         'NUMERIC' => 'floatval',
         'DECIMAL' => 'floatval',
         'NEWDECIMAL' => 'floatval',
-        // Boolean
         'BOOL' => 'boolval',
     ];
 
@@ -142,34 +93,27 @@ final class Database
         $this->pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
         $this->pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_OBJ);
 
-        // Overridden, not refused: fromConfig() pins it too, but a $pdoFactory or an injected PDO can arrive
-        // with emulation on. Refusing would crash on drivers without the attribute (SQLite). The return value
-        // is ignored: such a driver answers false without raising.
+        // Forced off: an injected PDO may emulate prepares, and a driver without the attribute (SQLite) answers false.
         $this->pdo->setAttribute(PDO::ATTR_EMULATE_PREPARES, false);
 
         $this->registerBuiltinTypeConversions();
     }
 
     /**
-     * Register a callback to convert values from a PostgreSQL column type
-     * (e.g. 'JSONB', 'JSON') before rows are returned from select methods.
+     * Registers the converter of a PostgreSQL column type, in place of the built-in one if any.
+     * It applies to rows, never to selectValue() and the methods built on it.
      *
-     * @param string $typeName PostgreSQL type name (case-insensitive, matched against the uppercased native_type).
-     * @param callable(string): mixed $converter Receives the raw string value, returns converted value.
+     * @param string $typeName Type name in any case, such as 'JSONB'.
+     * @param callable(string): mixed $converter Called only for a value PDO returns as a string.
      */
     public function registerTypeConversion(string $typeName, callable $converter): void
     {
         $this->typeConversions[strtoupper($typeName)] = $converter;
 
-        // Drops resolved column types. The process-wide shape cache stays: it holds shapes, not converters.
         $this->columnTypeCache = [];
     }
 
-    /**
-     * Turns the process-wide column shape cache on or off (on by default). Turning it off flushes both layers.
-     *
-     * Correctness does not depend on it: the per-instance memo yields the same rows.
-     */
+    /** Turns the process-wide column shape cache on, as it is by default, or off, which also flushes it. */
     public static function setSharedColumnMetadataEnabled(bool $enabled): void
     {
         self::$sharedColumnMetadataEnabled = $enabled;
@@ -180,9 +124,8 @@ final class Database
     }
 
     /**
-     * Drops every cached column shape, from the process static and from APCu.
-     *
-     * APCu memory belongs to one web SAPI: call this from a web request to reach its workers, not from a CLI process.
+     * Drops the column shapes shared through this process and APCu; an open Database keeps the types it resolved.
+     * APCu memory belongs to one web SAPI: call this from a web request to reach its workers, not from the CLI.
      */
     public static function flushSharedColumnMetadata(): void
     {
@@ -192,27 +135,18 @@ final class Database
             return;
         }
 
-        // Prefix scoped on purpose: apcu_clear_cache() would take the host
-        // application's own entries down with it.
+        // Not apcu_clear_cache(), which would drop the host application's own entries.
         apcu_delete(new \APCUIterator('/^' . preg_quote(self::APCU_KEY_PREFIX, '/') . '/'));
     }
 
     /**
-     * Opens a PostgreSQL connection described by $config.
-     *
-     * With $config->persistent, the connection is taken from this process's pool and its session is reset: ROLLBACK
-     * when a transaction is open, DISCARD ALL, then the notifications already received are dropped. A persistent
-     * handle still held in this process is never reused: the call opens a non-persistent connection instead.
+     * Opens the PostgreSQL connection $config describes; a persistent one has its session reset first.
+     * $pdoFactory must set no session state, SET ROLE included: the reset of a persistent connection erases it.
      *
      * @param null|callable(string, string, string, array<int, mixed>): PDO $pdoFactory
-     *        Optional factory for tests and advanced callers, receiving ($dsn, $username, $password, $options).
-     *        An ATTR_DISABLE_PREPARES option it sets is overwritten on pgsql: call
-     *        pdo()->setAttribute(\Pdo\Pgsql::ATTR_DISABLE_PREPARES, false) afterwards to get named statements back.
-     *        It must honour the ATTR_PERSISTENT option it receives and set no session state (SET ROLE included):
-     *        with $config->persistent it runs before the reset, which erases it. Set session state after fromConfig().
-     *
-     * @throws DatabaseException on PDO connection failure, when the factory returns a persistent connection that was
-     *         not requested, or when a reused session cannot be reset, even on a second connection.
+     *        Receives ($dsn, $username, $password, $options) and must honour the ATTR_PERSISTENT option.
+     * @throws DatabaseException when the connection fails, the factory returns a persistent one that was not requested,
+     *         or a persistent session cannot be reset, even on a second connection.
      */
     public static function fromConfig(#[\SensitiveParameter] DatabaseConfig $config, ?callable $pdoFactory = null): self
     {
@@ -224,19 +158,15 @@ final class Database
             $config->database,
         );
 
-        // Opt-in: libpq already negotiates TLS ('prefer' by default). A pinned mode makes it refuse what it
-        // would otherwise accept unencrypted. The DSN is part of the shape cache key: changing it orphans APCu entries.
+        // Unset, libpq's own default ('prefer') accepts a server without TLS.
         if ($config->sslMode !== null) {
             $dsn .= ';sslmode=' . $config->sslMode;
         }
 
-        // Appended whenever set, whatever the mode: libpq ignores it under a non-verifying mode, and under a
-        // verifying mode without one it falls back to its own default store.
         if ($config->sslRootCert !== null) {
             $dsn .= ";sslrootcert='" . $config->sslRootCert . "'";
         }
 
-        // #[\SensitiveParameter] keeps the password out of the backtrace Tracy renders (zend.exception_ignore_args=0).
         $factory = $pdoFactory ?? static fn (string $dsn, string $username, #[\SensitiveParameter] string $password, array $options): PDO
             => PDO::connect($dsn, $username, $password, $options);
 
@@ -244,24 +174,20 @@ final class Database
 
         $db = new self($pdo);
 
-        // Identity of the connection for shared shapes. The DSN holds no credentials: PDO receives them separately.
         $db->connectionDsn = $dsn;
         $db->columnCacheVersion = $config->columnCacheVersion;
 
-        // $config->charset is interpolated: DatabaseConfig validates it against ^[a-zA-Z0-9_]+$ on construction.
-        // A failure is ignored, so a server that lacks the charset still yields a working connection.
+        // DatabaseConfig accepts only letters, digits and underscores in a charset.
         try {
             $db->query(sprintf("SET client_encoding TO '%s'", $config->charset));
         } catch (DatabaseException) {
-            // Intentionally ignored; see above.
+            // A charset the server lacks still yields a working connection.
         }
 
         return $db;
     }
 
     /**
-     * A connection from $factory; a persistent one comes back with its session reset, or not at all.
-     *
      * @param callable(string, string, string, array<int, mixed>): PDO $factory
      * @throws DatabaseException
      */
@@ -277,7 +203,7 @@ final class Database
         $options = [
             PDO::ATTR_PERSISTENT => $persistent ? self::PERSISTENT_POOL_PREFIX . getmypid() : false,
 
-            // Not configurable: client-side emulation is a security downgrade. See the constructor.
+            // Not configurable: client-side emulation is a security downgrade.
             PDO::ATTR_EMULATE_PREPARES => false,
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         ];
@@ -298,7 +224,7 @@ final class Database
 
             self::pinSharedHandleAttributes($pdo);
 
-            // Sent from here, not from a helper taking $pdo: the failure's trace arguments would keep the handle alive.
+            // Not in a helper taking $pdo: the failure's trace arguments would keep the handle alive.
             try {
                 // Two statements: DISCARD ALL cannot run inside the implicit block of a multi-statement string.
                 if ($pdo->inTransaction()) {
@@ -307,9 +233,9 @@ final class Database
                 $pdo->exec('DISCARD ALL');
 
                 // DISCARD ALL stops listening, but libpq keeps the notifications it already received.
-                // The fetch mode is explicit: getNotify() refuses the FETCH_OBJ default the constructor sets.
                 if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql') {
                     do {
+                        // Explicit: getNotify() refuses the FETCH_OBJ default the constructor sets.
                         $notification = $pdo instanceof \Pdo\Pgsql
                             ? $pdo->getNotify(PDO::FETCH_ASSOC)
                             : $pdo->pgsqlGetNotify(PDO::FETCH_ASSOC);
@@ -330,15 +256,13 @@ final class Database
         throw DatabaseException::sessionResetFailed($failure);
     }
 
-    /**
-     * Ends the backend if it is still alive, so its unreset session never returns to the pool.
-     */
+    /** Ends the backend, so a session that could not be reset never returns to the pool. */
     private static function terminateBackend(PDO $pdo): void
     {
         try {
             $pdo->exec('SELECT pg_terminate_backend(pg_backend_pid())');
         } catch (PDOException) {
-            // Expected: the statement ends its own backend, or the backend was already gone.
+            // Expected: the statement ends its own backend.
         }
     }
 
@@ -356,8 +280,7 @@ final class Database
         try {
             $pdo = $factory($dsn, $config->username, $config->password, $options);
 
-            // Set after connecting: the key collides with other drivers' options. Server-side binding (PQexecParams)
-            // with an unnamed statement: no named prepare and close per query.
+            // Set after connecting: the key collides with other drivers' options. Values stay bound by the server.
             if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql') {
                 $pdo->setAttribute(\Pdo\Pgsql::ATTR_DISABLE_PREPARES, true);
             }
@@ -368,11 +291,7 @@ final class Database
         return $pdo;
     }
 
-    /**
-     * Pins what the pooled handle keeps across requests, out of DISCARD ALL's reach; ERRMODE too, so a failed reset
-     * raises even when the factory ignored its options. connect() pins DISABLE_PREPARES; the constructor pins the fetch
-     * mode and EMULATE_PREPARES.
-     */
+    /** Pins the attributes a pooled handle keeps across requests: DISCARD ALL does not reach them. */
     private static function pinSharedHandleAttributes(PDO $pdo): void
     {
         $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
@@ -390,18 +309,11 @@ final class Database
     }
 
     /**
-     * Execute a prepared statement with positional or named placeholders.
+     * Executes $sql with every value bound by its type (bool as 0 or 1), never written into it.
      *
-     * Values bind by type: bool as 0/1, int and null natively, Binary and streams as
-     * binary, float, DateTimeInterface, Stringable as text, and a BackedEnum as its backing
-     * value; anything else is refused.
-     *
-     * @param array<int|string, mixed> $params
-     * @throws DatabaseException on prepare or execution failure. Its message
-     *         carries the SQLSTATE only; the statement and the driver text are
-     *         reachable through DatabaseException::sql() and driverMessage().
-     * @throws \InvalidArgumentException when the SQL holds a NUL byte, positional keys are not 0 to n-1, positional and
-     *         named keys are mixed, a key is not a valid placeholder, a value has no SQL form or a text value holds a NUL byte.
+     * @param array<int|string, mixed> $params A list for ? placeholders or names for named ones, never both.
+     * @throws DatabaseException when the statement fails.
+     * @throws \InvalidArgumentException when $sql or a text value holds a NUL byte, or a key or value cannot be bound.
      */
     public function query(string $sql, #[\SensitiveParameter] array $params = []): PDOStatement
     {
@@ -426,13 +338,12 @@ final class Database
         } catch (PDOException $e) {
             $this->markFailedLevel();
 
-            // The driver text can carry column values, so the factory keeps it off the message.
             throw DatabaseException::queryExecutionFailed($sql, $e);
         }
     }
 
     /**
-     * Execute a SELECT and return all rows as stdClass objects.
+     * Returns every row, decoded by PostgreSQL column type; the elements of an array column stay strings, or null.
      *
      * @param array<int|string, mixed> $params
      * @return \stdClass[]
@@ -453,7 +364,7 @@ final class Database
     }
 
     /**
-     * Execute a query and return the first row or null when no rows match.
+     * Returns the first row, decoded as select() does, or null when no row matches.
      *
      * @param array<int|string, mixed> $params
      */
@@ -475,23 +386,20 @@ final class Database
     }
 
     /**
-     * Execute a scalar query and return the first column of the first row.
-     *
-     * Returns $default when no row is returned.
+     * Returns the first column of the first row as PDO gives it, with no type conversion, or $default without a row.
      *
      * @param array<int|string, mixed> $params
      */
     public function selectValue(string $sql, #[\SensitiveParameter] array $params = [], mixed $default = null): mixed
     {
-        // fetchColumn() answers false both for "no row" and for a false column,
-        // so the row itself is what decides between the default and the value.
+        // fetchColumn() answers false both for "no row" and for a false column.
         $row = $this->query($sql, $params)->fetch(PDO::FETCH_NUM);
 
         return $row === false ? $default : $row[0];
     }
 
     /**
-     * Execute a scalar query and return the value cast to int.
+     * Returns the first column of the first row cast to int, or $default without a row; NULL gives 0.
      *
      * @param array<int|string, mixed> $params
      */
@@ -501,7 +409,7 @@ final class Database
     }
 
     /**
-     * Execute a scalar query and return the value cast to string (or null).
+     * Returns the first column of the first row cast to string, or $default without a row; NULL stays null.
      *
      * @param array<int|string, mixed> $params
      */
@@ -513,7 +421,7 @@ final class Database
     }
 
     /**
-     * Execute a scalar query and return the value cast to bool.
+     * Returns the first column of the first row cast to bool, or $default without a row; NULL gives false.
      *
      * @param array<int|string, mixed> $params
      */
@@ -523,7 +431,7 @@ final class Database
     }
 
     /**
-     * Execute a scalar query and return the value cast to float.
+     * Returns the first column of the first row cast to float, or $default without a row; NULL gives 0.0.
      *
      * @param array<int|string, mixed> $params
      */
@@ -533,7 +441,7 @@ final class Database
     }
 
     /**
-     * Execute a count-style scalar query and return an int.
+     * Returns the result of a SELECT count(*): $sql is run as given, not wrapped in a count.
      *
      * @param array<int|string, mixed> $params
      */
@@ -543,7 +451,7 @@ final class Database
     }
 
     /**
-     * Execute a paginated SELECT query by applying LIMIT/OFFSET.
+     * Returns one page of rows, with LIMIT and OFFSET appended to $sql.
      *
      * @param array<int|string, mixed> $params
      * @return \stdClass[]
@@ -554,7 +462,7 @@ final class Database
     }
 
     /**
-     * Execute a paginated SELECT query using a PaginationRequest.
+     * Same as selectPage(), with the page described by a PaginationRequest.
      *
      * @param array<int|string, mixed> $params
      * @return \stdClass[]
@@ -568,7 +476,7 @@ final class Database
     }
 
     /**
-     * Execute a sorted SELECT query.
+     * Returns the rows of $sql with the ORDER BY of $sort appended.
      *
      * @param array<int|string, mixed> $params
      * @return \stdClass[]
@@ -579,7 +487,7 @@ final class Database
     }
 
     /**
-     * Execute a filtered SELECT query using FilterRequest column mapping.
+     * Returns the rows of $sql with the WHERE clause of $filter appended.
      *
      * @param array<string, string> $columnMap
      * @param array<int|string, mixed> $params
@@ -596,7 +504,7 @@ final class Database
     }
 
     /**
-     * Execute a filtered + sorted SELECT query.
+     * Same as selectFiltered(), sorted by $sort.
      *
      * @param array<string, string> $columnMap
      * @param array<int|string, mixed> $params
@@ -618,7 +526,7 @@ final class Database
     }
 
     /**
-     * Execute a sorted paginated SELECT query.
+     * Same as selectPageWith(), sorted by $sort.
      *
      * @param array<int|string, mixed> $params
      * @return \stdClass[]
@@ -629,7 +537,7 @@ final class Database
     }
 
     /**
-     * Execute coordinated count + paginated data queries.
+     * Runs $countSql, then one page of $dataSql, both with $params, and returns the page with its totals.
      *
      * @param array<int|string, mixed> $params
      * @return array{items: \stdClass[], total: int, page: int, per_page: int, total_pages: int, has_previous: bool, has_next: bool}
@@ -640,7 +548,7 @@ final class Database
     }
 
     /**
-     * Execute coordinated count + paginated data queries with PaginationRequest.
+     * Same as paginate(), with the page described by a PaginationRequest.
      *
      * @param array<int|string, mixed> $params
      * @return array{items: \stdClass[], total: int, page: int, per_page: int, total_pages: int, has_previous: bool, has_next: bool}
@@ -663,7 +571,7 @@ final class Database
     }
 
     /**
-     * Execute coordinated count + sorted paginated data queries.
+     * Same as paginateWith(), with $dataSql sorted by $sort.
      *
      * @param array<int|string, mixed> $params
      * @return array{items: \stdClass[], total: int, page: int, per_page: int, total_pages: int, has_previous: bool, has_next: bool}
@@ -691,7 +599,7 @@ final class Database
     }
 
     /**
-     * Execute coordinated count + paginated data queries and return an object envelope.
+     * Same as paginate(), returning a PaginatedResult.
      *
      * @param array<int|string, mixed> $params
      * @return PaginatedResult<\stdClass>
@@ -702,7 +610,7 @@ final class Database
     }
 
     /**
-     * Execute coordinated count + paginated data queries and return typed envelope.
+     * Same as paginateResult(), with the page described by a PaginationRequest.
      *
      * @param array<int|string, mixed> $params
      * @return PaginatedResult<\stdClass>
@@ -715,7 +623,7 @@ final class Database
     }
 
     /**
-     * Execute paginated query and map each returned item through a transformer.
+     * Same as paginateResult(), mapping each item through $mapper.
      *
      * @param array<int|string, mixed> $params
      * @param callable(\stdClass): mixed $mapper
@@ -734,7 +642,7 @@ final class Database
     }
 
     /**
-     * Execute paginated query with PaginationRequest and map each returned item.
+     * Same as paginateResultWith(), mapping each item through $mapper.
      *
      * @param array<int|string, mixed> $params
      * @param callable(\stdClass): mixed $mapper
@@ -752,7 +660,7 @@ final class Database
     }
 
     /**
-     * Build pagination request from query params then execute typed pagination.
+     * Same as paginateResultWith(), reading the page from an untrusted query array and capping its size at $maxPerPage.
      *
      * @param array<string, mixed> $query
      * @param array<int|string, mixed> $params
@@ -772,7 +680,7 @@ final class Database
     }
 
     /**
-     * Execute coordinated count + sorted paginated data queries and return typed envelope.
+     * Same as paginateResultWith(), with $dataSql sorted by $sort.
      *
      * @param array<int|string, mixed> $params
      * @return PaginatedResult<\stdClass>
@@ -790,7 +698,7 @@ final class Database
     }
 
     /**
-     * Execute filtered + sorted pagination using shared WHERE bindings.
+     * Same as paginateSortedResultWith(), with both queries filtered by $filter.
      *
      * @param array<string, string> $columnMap
      * @param array<int|string, mixed> $params
@@ -818,7 +726,7 @@ final class Database
     }
 
     /**
-     * Execute a write query and return affected row count.
+     * Executes a statement and returns the affected row count.
      *
      * @param array<int|string, mixed> $params
      */
@@ -828,7 +736,7 @@ final class Database
     }
 
     /**
-     * Execute an INSERT and return affected row count.
+     * Same as execute(), named for an INSERT.
      *
      * @param array<int|string, mixed> $params
      */
@@ -838,13 +746,12 @@ final class Database
     }
 
     /**
-     * Execute an INSERT ... RETURNING id and return the single RETURNING column of its first row, or false when
-     * no row comes back (e.g. ON CONFLICT DO NOTHING). Other drivers without RETURNING fall back to lastInsertId().
+     * Executes an INSERT ... RETURNING id and returns that id, or false when there is none (ON CONFLICT DO NOTHING).
+     * On a driver other than PostgreSQL and SQLite, a statement without RETURNING falls back to lastInsertId().
      *
      * @param array<int|string, mixed> $params
-     * @throws DatabaseException on PostgreSQL and SQLite when the SQL has no RETURNING clause (before it runs) or
-     *         RETURNING yields no column (after it ran); on any driver when RETURNING yields more than one column
-     *         (after it ran). Inside a transaction, let that exception propagate so the row is rolled back.
+     * @throws DatabaseException when RETURNING is missing on PostgreSQL or SQLite, before the INSERT runs, or does not
+     *         give exactly one column, after it ran: inside a transaction, let it propagate to undo the row.
      */
     public function insertGetId(string $sql, #[\SensitiveParameter] array $params = []): string|false
     {
@@ -872,7 +779,7 @@ final class Database
     }
 
     /**
-     * Execute an UPDATE and return affected row count.
+     * Same as execute(), named for an UPDATE.
      *
      * @param array<int|string, mixed> $params
      */
@@ -882,7 +789,7 @@ final class Database
     }
 
     /**
-     * Execute a DELETE and return affected row count.
+     * Same as execute(), named for a DELETE.
      *
      * @param array<int|string, mixed> $params
      */
@@ -892,7 +799,7 @@ final class Database
     }
 
     /**
-     * Execute an existence check query and return true when first column is truthy.
+     * Returns whether the first column of the first row is truthy, false without a row.
      *
      * @param array<int|string, mixed> $params
      */
@@ -902,21 +809,15 @@ final class Database
     }
 
     /**
-     * Runs $work in a transaction and returns its result: commits when $work returns, rolls back and rethrows when it throws.
-     *
+     * Runs $work in a transaction: commits and returns its result, or rolls back and rethrows what it threw.
      * Inside an open transaction, $work runs in a savepoint, so its failure undoes only its own writes.
-     * A failed query() that $work caught leaves the server aborted (PostgreSQL): the commit or release is refused
-     * with SQLSTATE 25P02 rather than reported as done. A statement run through pdo() is not tracked.
-     * Let the exception propagate, or catch it around a nested transaction(). A failed rollback never replaces
-     * the original error.
      *
-     * @throws DatabaseException when the database fails to begin, commit, or set or release a savepoint,
-     *         or with SQLSTATE 25P02 as described above. Its message carries the stage and the SQLSTATE only;
-     *         the driver text is on driverMessage().
      * @template T
      * @param callable(Database): T $work
      * @return T
-     * @throws \Throwable whatever $work throws, once its writes are rolled back.
+     * @throws DatabaseException when a step of the transaction fails, or with SQLSTATE 25P02 when $work caught the
+     *         failure of a query() that left PostgreSQL unable to commit.
+     * @throws \Throwable whatever $work throws.
      */
     public function transaction(callable $work): mixed
     {
@@ -958,8 +859,8 @@ final class Database
     }
 
     /**
-     * Returns the last generated id of the session. Refused on PostgreSQL, where it can name another table's
-     * sequence: use insertGetId() with INSERT ... RETURNING id. Stale on SQLite after an insert that wrote no row.
+     * Returns the last generated id; refused on PostgreSQL, where it can name another table's sequence.
+     * On SQLite it is stale after an insert that wrote no row.
      *
      * @throws DatabaseException on PostgreSQL, or when the driver cannot report the id.
      */
@@ -996,8 +897,7 @@ final class Database
     }
 
     /**
-     * Reports whether the connection has an active transaction. Never cache the answer:
-     * a transaction() callable may commit or roll back on its own.
+     * Returns whether a transaction is open now; never cache it, since a transaction() callable may end its own.
      *
      * @phpstan-impure
      */
@@ -1007,10 +907,8 @@ final class Database
     }
 
     /**
-     * Exposes the underlying PDO for advanced callers (for example schema migrations). Prefer the typed helpers.
-     *
-     * A statement run through it inside transaction() is not tracked: if it fails and the exception is caught,
-     * PostgreSQL turns the COMMIT into a silent ROLLBACK. Let the exception escape.
+     * Exposes the underlying PDO, for what the other methods do not cover.
+     * transaction() does not track it: catch a failure there and PostgreSQL turns the COMMIT into a silent ROLLBACK.
      */
     public function pdo(): PDO
     {
@@ -1018,10 +916,7 @@ final class Database
     }
 
     /**
-     * Resolves each parameter to its placeholder, PDO value and type, refusing values with no SQL form before the driver sees them.
-     * Binding everything as a string would make PostgreSQL reject false on a boolean and misread bytes on a bytea.
-     *
-     * @param array<int|string, mixed> $params list keys for ? placeholders, names (with or without the colon) for named ones
+     * @param array<int|string, mixed> $params
      * @return list<array{int|string, mixed, int}>
      */
     private static function bindings(#[\SensitiveParameter] array $params): array
@@ -1107,9 +1002,7 @@ final class Database
         };
     }
 
-    /**
-     * Refuse text holding a NUL byte, which pdo_pgsql would cut short there.
-     */
+    /** pdo_pgsql would cut the text short at the NUL byte. */
     private static function refuseNulByte(int|string $placeholder, #[\SensitiveParameter] string $value): string
     {
         if (str_contains($value, "\0")) {
@@ -1129,9 +1022,7 @@ final class Database
         return is_int($placeholder) ? '#' . $placeholder : ':' . ltrim($placeholder, ':');
     }
 
-    /**
-     * The shortest text that reads back as the same double, independent of precision and locale, spelled as PostgreSQL reads it.
-     */
+    /** The shortest text that reads back as the same double, whatever the precision and locale settings. */
     private static function floatLiteral(float $value): string
     {
         if (is_nan($value)) {
@@ -1163,8 +1054,6 @@ final class Database
     }
 
     /**
-     * Run $work inside a savepoint of the transaction already open.
-     *
      * @template T
      * @param callable(Database): T $work
      * @return T
@@ -1230,7 +1119,6 @@ final class Database
             $this->pdo->exec("ROLLBACK TO SAVEPOINT {$name}");
             $this->pdo->exec("RELEASE SAVEPOINT {$name}");
         } catch (PDOException) {
-            // A failed rollback must not mask the exception that caused it.
             return;
         }
 
@@ -1241,10 +1129,7 @@ final class Database
         );
     }
 
-    /**
-     * Returns why the transaction can no longer run statements, or null when the probe succeeds. A recorded
-     * failure alone does not decide it: the caller may have repaired it with its own savepoint, and SQLite never aborts.
-     */
+    /** Asks the server: a recorded failure may have been undone by the savepoint $work set, and SQLite never aborts. */
     private function probeFailure(string $stage): ?DatabaseException
     {
         try {
@@ -1268,17 +1153,11 @@ final class Database
     }
 
     /**
-     * Builds the column-name => converter map for columns whose native type has a converter.
-     *
-     * Per-instance memo first, then the process-wide shape cache, which skips getColumnMeta() on a hit while
-     * still rebuilding the callables from this instance's converters. Statements outside the allow-list bypass both.
-     *
      * @return array<string, callable(string): mixed> column name => converter
      */
     private function resolveColumnTypes(string $sql, PDOStatement $stmt): array
     {
-        // columnCount() is client side, zero round-trips. It is part of both keys, so adding or dropping
-        // a SELECT * column self-invalidates.
+        // Part of both cache keys: a SELECT * that gains or loses a column misses.
         $columnCount = $stmt->columnCount();
 
         if (!self::shapeFollowsText($sql)) {
@@ -1300,7 +1179,6 @@ final class Database
         if ($shared) {
             $shape = self::$sharedColumnMetadata[$sharedKey] ?? null;
 
-            // The width is already in the key; this compare stops a hash collision from serving a shape of the wrong width.
             if ($shape !== null && $shape['count'] !== $columnCount) {
                 $shape = null;
             }
@@ -1308,7 +1186,6 @@ final class Database
             if ($shape === null) {
                 $shape = self::fetchColumnShapeFromApcu($sharedKey, $columnCount);
 
-                // An APCu hit warms the static, so the shared-memory lookup happens once per process.
                 if ($shape !== null) {
                     self::rememberColumnShape($sharedKey, $shape);
                 }
@@ -1339,7 +1216,7 @@ final class Database
             if (isset($this->typeConversions[$nativeType])) {
                 $map[$name] = $this->typeConversions[$nativeType];
             } elseif (str_starts_with($nativeType, '_')) {
-                // PostgreSQL array types (e.g. _INT4, _TEXT) => PHP arrays.
+                // PostgreSQL array types, such as _INT4.
                 $map[$name] = PostgresArrayParser::parse(...);
             }
         }
@@ -1347,10 +1224,7 @@ final class Database
         return $map;
     }
 
-    /**
-     * True only when the first element is a parenthesis or a SELECT-like or DML keyword, after blanks,
-     * line comments and block comments holding no nested comment: any other statement is described on every call.
-     */
+    /** A FETCH or an EXECUTE can return another shape under the same text, so only these statements are cached. */
     private static function shapeFollowsText(string $sql): bool
     {
         return preg_match(
@@ -1360,11 +1234,7 @@ final class Database
     }
 
     /**
-     * Reads the column layout off an executed statement: the width plus a column name => native type map.
-     *
-     * Records every column, not only those this instance has a converter for: a shape narrowed by one
-     * registry would hide a converter registered by another instance. Duplicate names keep the last
-     * column's type, as the fetched row keeps the last value (PDO::FETCH_OBJ).
+     * Records the columns without a converter too: another instance may have registered one for them.
      *
      * @return array{count: int, types: array<string, string>}
      */
@@ -1385,8 +1255,6 @@ final class Database
     }
 
     /**
-     * Records a shape in the process static, clearing the store first if it has reached its ceiling.
-     *
      * @param array{count: int, types: array<string, string>} $shape
      */
     private static function rememberColumnShape(string $key, array $shape): void
@@ -1399,11 +1267,7 @@ final class Database
     }
 
     /**
-     * Reads a shape back from APCu, or returns null when nothing trustworthy is stored.
-     *
-     * This layer carries a shape across requests: APCu survives the request, the statics do not. Every
-     * failure returns null, meaning "resolve it again", never "no conversions": a silently skipped JSONB
-     * decode is worse than a slow query.
+     * Returns null for any entry it cannot trust: a repeated description is safe, a skipped conversion is not.
      *
      * @return array{count: int, types: array<string, string>}|null
      */
@@ -1417,7 +1281,6 @@ final class Database
         /** @var mixed $cached */
         $cached = apcu_fetch(self::APCU_KEY_PREFIX . $key, $success);
 
-        // The out-param decides: false is a legitimate cached value.
         if (!$success) {
             return null;
         }
@@ -1441,8 +1304,6 @@ final class Database
     }
 
     /**
-     * Publishes a shape to APCu, best effort: a full or disabled APCu just means the next process resolves it.
-     *
      * @param array{count: int, types: array<string, string>} $shape
      */
     private static function storeColumnShapeInApcu(string $key, array $shape): void
@@ -1454,18 +1315,12 @@ final class Database
         apcu_store(self::APCU_KEY_PREFIX . $key, $shape, self::APCU_TTL);
     }
 
-    /**
-     * Whether APCu can be used right now. Checked on the cold path only. apc.enable_cli is off by default,
-     * so CLI and worker processes rely on the static instead.
-     */
     private static function apcuUsable(): bool
     {
         return function_exists('apcu_fetch') && apcu_enabled();
     }
 
     /**
-     * Apply registered type conversions to a fetched row in-place.
-     *
      * @param array<string, callable> $columnTypes column name => converter
      */
     private function applyTypeConversions(\stdClass $row, array $columnTypes): void
@@ -1477,20 +1332,14 @@ final class Database
         }
     }
 
-    /**
-     * Registers the built-in PostgreSQL type conversions (int, float, bool, JSON).
-     */
     private function registerBuiltinTypeConversions(): void
     {
         foreach (self::BUILTIN_TYPE_CONVERSIONS as $type => $fn) {
             $this->typeConversions[$type] = $fn;
         }
 
-        // JSONB / JSON => decoded PHP value (stdClass or array).
         $jsonDecoder = static fn (string $v): mixed => json_decode($v);
         $this->typeConversions['JSONB'] = $jsonDecoder;
         $this->typeConversions['JSON'] = $jsonDecoder;
-
-        // Array types (_int4, _text) are resolved in resolveColumnTypes(), not registered here.
     }
 }

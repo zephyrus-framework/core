@@ -10,14 +10,9 @@ use SensitiveParameterValue;
 /**
  * Publishes the actor that row level security policies read, for one transaction only.
  *
- * Each declared key is the setting "<prefix>.<key>", set with set_config(..., true): it ends with the outermost
- * transaction, so it never reaches the next request, nor another client behind a pooler in transaction mode.
- * A policy reads it with nullif(current_setting('<prefix>.<key>', true), ''). Publishing protects nothing by
- * itself: a superuser, a role with BYPASSRLS and the owner of a table without FORCE ROW LEVEL SECURITY see every
- * row whatever the actor.
- *
- * A second actor is refused only when one of the keys declared by this instance is already set: two instances with
- * different keys on one Database stack, so declare every key your policies read in a single instance.
+ * A superuser, a BYPASSRLS role and the owner of a table without FORCE ROW LEVEL SECURITY see every row anyway.
+ * A policy reads a key with nullif(current_setting('<prefix>.<key>', true), '').
+ * Declare every key your policies read in one instance: two instances with different keys stack their actors.
  */
 final class DatabaseActor
 {
@@ -27,11 +22,11 @@ final class DatabaseActor
 
     private const string SETTING_IS_UNSET = "nullif(current_setting(?, true), '') IS NULL";
 
-    /** @var array<string, string> each declared key mapped to its setting name */
+    /** @var array<string, string> */
     private readonly array $settings;
 
     /**
-     * @param list<string> $keys the keys a publication may set, each under $prefix
+     * @param list<string> $keys The keys a publication may set, each read as "<prefix>.<key>".
      * @throws DatabaseActorException when $db is not a PostgreSQL connection, the prefix or a key is not a valid
      *         setting name, no key is given or a key is declared twice.
      */
@@ -45,14 +40,13 @@ final class DatabaseActor
     }
 
     /**
-     * Opens a transaction, publishes $values in it, runs $work and commits: the actor ends with the transaction.
+     * Runs $work in a transaction of its own that carries $values, so the actor ends with it.
      *
      * @template T
-     * @param array<string, string> $values the declared keys to publish, each mapped to a non-empty value
+     * @param array<string, string> $values Each declared key to publish, with a non-empty value.
      * @param callable(Database): T $work
      * @return T
-     * @throws DatabaseActorException when a value is refused, a transaction is already open, or an actor is
-     *         already published on the connection.
+     * @throws DatabaseActorException when a value is refused, a transaction is open or an actor is already published.
      * @throws DatabaseException when the database fails to begin, publish or commit.
      * @throws \InvalidArgumentException when a value holds a NUL byte.
      * @throws \Throwable whatever $work throws, once the transaction is rolled back.
@@ -75,12 +69,10 @@ final class DatabaseActor
     }
 
     /**
-     * Publishes $values in the open transaction, until the outermost transaction ends; a savepoint rolled back
-     * takes them back.
+     * Publishes $values until the outermost open transaction ends; a savepoint rolled back takes them back.
      *
-     * @param array<string, string> $values the declared keys to publish, each mapped to a non-empty value
-     * @throws DatabaseActorException when a value is refused, no transaction is open, or an actor is already
-     *         published on the connection.
+     * @param array<string, string> $values Each declared key to publish, with a non-empty value.
+     * @throws DatabaseActorException when a value is refused, no transaction is open or an actor is already published.
      * @throws DatabaseException when the statement fails.
      * @throws \InvalidArgumentException when a value holds a NUL byte.
      */
@@ -156,7 +148,7 @@ final class DatabaseActor
     }
 
     /**
-     * Sets every value in one statement, which sets none when a declared setting already holds a value.
+     * One statement, which sets no value at all when a declared setting already holds one.
      *
      * @param array<string, string> $values
      */

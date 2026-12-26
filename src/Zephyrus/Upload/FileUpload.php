@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace Zephyrus\Upload;
 
 /**
- * Immutable value object for a file submitted through an HTTP multipart upload.
+ * Immutable file received through an HTTP multipart upload.
+ *
+ * $originalName and $clientMimeType are the client's words: never build a path from them nor trust the type.
  */
 final readonly class FileUpload
 {
     /**
-     * Builds one or many FileUpload instances from a $_FILES field entry,
-     * including nested multi-file arrays such as `photos[]` or `attachments[contracts][]`.
+     * Builds a list from a $_FILES entry, nested fields such as photos[] or attachments[contracts][] included.
      *
      * @param array{name?: mixed, type?: mixed, tmp_name?: mixed, error?: mixed, size?: mixed} $entry
      * @return list<FileUpload>
@@ -42,7 +43,7 @@ final readonly class FileUpload
     }
 
     /**
-     * Builds a FileUpload from a single $_FILES entry such as `$_FILES['avatar']`.
+     * Builds a FileUpload from a single $_FILES entry, such as $_FILES['avatar'].
      *
      * @param array{name?: mixed, type?: mixed, tmp_name?: mixed, error?: mixed, size?: mixed} $entry
      *
@@ -63,9 +64,7 @@ final readonly class FileUpload
         );
     }
 
-    /**
-     * The lowercased extension of the client-supplied name, or an empty string.
-     */
+    /** Returns the last extension of the client's name, lowercased, or an empty string. */
     public function extension(): string
     {
         $ext = pathinfo($this->originalName, PATHINFO_EXTENSION);
@@ -74,10 +73,7 @@ final readonly class FileUpload
     }
 
     /**
-     * Every dotted segment of the client-supplied name, lowercased, in order.
-     *
-     * Unlike extension(), this reports all segments: an allowlist must check each one.
-     * `avatar.php.jpg` gives `['php', 'jpg']`, `.htaccess` gives `['htaccess']`.
+     * Returns every extension of the client's name, lowercased and in order: an allowlist must check each one.
      *
      * @return list<string>
      */
@@ -93,9 +89,7 @@ final readonly class FileUpload
         ));
     }
 
-    /**
-     * Whether PHP reported no upload error.
-     */
+    /** Returns whether PHP reported no upload error. */
     public function isValid(): bool
     {
         return $this->errorCode === UPLOAD_ERR_OK;

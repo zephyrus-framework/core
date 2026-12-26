@@ -19,42 +19,26 @@ use stdClass;
 use TypeError;
 use ValueError;
 
-/**
- * Base class for domain entities hydrated from database rows.
- *
- * A row column named `rawData` is never hydrated (see self::RESERVED_PROPERTY).
- * jsonSerialize() omits the properties the row did not assign.
- */
+/** Base class of an entity hydrated from a database row, each column into the property of the same name. */
 abstract class Entity implements JsonSerializable
 {
-    /**
-     * Column name reserved for the private $rawData slot below. A subclass declaring a
-     * public $rawData would shadow that slot, so the column is skipped.
-     */
+    /** The private slot below: a subclass declaring a public $rawData would shadow it. */
     private const RESERVED_PROPERTY = 'rawData';
 
-    /** Native types settype() converts to; `mixed` is assigned as is, any other native type is refused. */
     private const COERCIBLE_BUILTINS = ['bool', 'int', 'float', 'string', 'array', 'object'];
 
-    /** A date as PostgreSQL renders it: optional time, fraction and UTC offset; no named zone, no relative format. */
+    /** A date as PostgreSQL renders it: no named zone, no relative format. */
     private const ISO_DATE_PATTERN = '/^\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?)?'
         . '(?:Z|[+-]\d{2}(?::?\d{2}(?::?\d{2})?)?)?$/D';
 
     private ?stdClass $rawData = null;
 
     /**
-     * Hydrate an entity from a database row, coercing values to the declared property types.
+     * Builds an entity from a row, null from a null row; a column with no public or protected property is ignored.
+     * Native types are cast with settype(), not validated: 'abc' gives 0 for an int.
      *
-     * Private and static properties are skipped; a readonly property its constructor already set, a private(set)
-     * property and a virtual property with no set hook are refused. Hydrates bool, int, float, string, array, object
-     * and mixed, stdClass, backed enums, nested entities (from a stdClass) and date strings (DateTimeImmutable,
-     * DateTimeInterface, DateTime; an ISO `YYYY-MM-DD` string with optional time, fraction and UTC offset). A date
-     * that does not fit, a value that is not a case of its backed enum (wrong type included), a pure enum, a nested
-     * entity that is not a stdClass or any other type is refused; native types are converted by settype(),
-     * not validated.
-     *
-     * @throws InvalidArgumentException When a value cannot be hydrated into its property.
-     * @return static|null Returns null when $row is null.
+     * @throws InvalidArgumentException when a value or a property cannot be hydrated.
+     * @throws \TypeError when the row holds null for a property that does not accept it.
      */
     public static function build(?stdClass $row): ?static
     {
@@ -72,8 +56,7 @@ abstract class Entity implements JsonSerializable
                 continue;
             }
 
-            // Subclass reflection, not property_exists(): the latter also reports this
-            // class's private slots, which cannot be written from here.
+            // Not property_exists(), which also reports this class's private slots.
             if (!$reflection->hasProperty($name)) {
                 continue;
             }
@@ -154,7 +137,7 @@ abstract class Entity implements JsonSerializable
                 try {
                     $instance->$name = $className::from($value);
                 } catch (ValueError | TypeError) {
-                    // The database value is not interpolated: the message reaches logs and error pages.
+                    // The value is not interpolated: the message reaches logs and error pages.
                     throw new InvalidArgumentException(
                         "Invalid value for enum {$className} on property \${$name}"
                     );
@@ -194,7 +177,7 @@ abstract class Entity implements JsonSerializable
             }
         }
 
-        // The database value is not interpolated: the message reaches logs and error pages.
+        // The value is not interpolated: the message reaches logs and error pages.
         throw new InvalidArgumentException("Invalid value for date {$declared} on property \${$name}");
     }
 
@@ -213,7 +196,7 @@ abstract class Entity implements JsonSerializable
     }
 
     /**
-     * Hydrate an array of database rows into entities.
+     * Builds one entity per row, as build() does.
      *
      * @param stdClass[] $rows
      * @return static[]
@@ -223,17 +206,13 @@ abstract class Entity implements JsonSerializable
         return array_map(self::fromRow(...), $rows);
     }
 
-    /**
-     * Return the stdClass row this entity was built from.
-     */
     public function getRawData(): ?stdClass
     {
         return $this->rawData;
     }
 
     /**
-     * Return the public instance properties as an array, excluding those marked #[JsonIgnore] and
-     * virtual properties with no get hook.
+     * Returns the initialized public instance properties, but those marked #[JsonIgnore] or virtual with no get hook.
      *
      * @return array<string, mixed>
      */
@@ -248,7 +227,6 @@ abstract class Entity implements JsonSerializable
                 continue;
             }
 
-            // Uninitialized properties (absent from a partial SELECT) are omitted, not read.
             if (!$property->isInitialized($this)) {
                 continue;
             }

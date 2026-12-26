@@ -11,8 +11,7 @@ use Zephyrus\Exceptions\ZephyrusException;
 /**
  * Thrown when PHP refuses a session operation or the session storage is misconfigured.
  *
- * The message of a refused operation never includes PHP's warning, which carries absolute server paths; it is
- * chained as the previous ErrorException, available through phpReason() for logging.
+ * PHP's warning carries server paths, so it stays out of the message: phpReason() has it, for logging.
  */
 final class SessionException extends ZephyrusException
 {
@@ -146,10 +145,7 @@ final class SessionException extends ZephyrusException
         );
     }
 
-    /**
-     * PHP's reason for the refusal, or null when it gave none. It carries
-     * absolute paths: log it, never display it.
-     */
+    /** PHP's reason for the refusal, or null. It carries absolute paths: log it, never display it. */
     public function phpReason(): ?string
     {
         $warning = $this->getPrevious();

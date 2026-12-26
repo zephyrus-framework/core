@@ -13,11 +13,6 @@ use Zephyrus\Session\SessionException;
 use Zephyrus\Session\SessionManager;
 use Zephyrus\Tests\Support\IsolatedSessionSavePath;
 
-/**
- * Integration tests for SessionManager against real PHP sessions.
- *
- * Tests touching real session state run in a separate process, so no state leaks between them.
- */
 final class SessionManagerRealSessionTest extends TestCase
 {
     use IsolatedSessionSavePath;
@@ -33,20 +28,14 @@ final class SessionManagerRealSessionTest extends TestCase
         App::reset();
     }
 
-    // ── isStarted ─────────────────────────────────────────────────────────────
-
     public function testIsStartedReturnsFalseWhenNoSessionStarted(): void
     {
-        // No session started and no override storage: session_status() decides.
         $session = new SessionManager();
 
         self::assertFalse($session->isStarted());
         self::assertSame(PHP_SESSION_NONE, session_status());
     }
 
-    // ── setHandler ────────────────────────────────────────────────────────────
-
-    /** PHP refuses to swap the save handler while a session is active, and that refusal must surface. */
     #[RunInSeparateProcess]
     public function testSetHandlerThrowsWhenPhpRefusesTheHandlerBecauseASessionIsActive(): void
     {
@@ -65,8 +54,6 @@ final class SessionManagerRealSessionTest extends TestCase
         self::assertNull($session->handler(), 'a handler PHP refused must not be kept');
         self::assertSame('files', ini_get('session.save_handler'));
     }
-
-    // ── start ─────────────────────────────────────────────────────────────────
 
     #[RunInSeparateProcess]
     public function testStartConfiguresAndStartsRealSession(): void
@@ -94,7 +81,6 @@ final class SessionManagerRealSessionTest extends TestCase
     #[RunInSeparateProcess]
     public function testStartRefusesToAdoptAClientSuppliedSessionId(): void
     {
-        // PHP defaults use_strict_mode to 0, which adopts any client-supplied id (session fixation).
         $planted = bin2hex(random_bytes(16));
         session_id($planted);
 
@@ -105,10 +91,6 @@ final class SessionManagerRealSessionTest extends TestCase
         self::assertNotSame('', session_id());
     }
 
-    /**
-     * PHP skips the use_strict_mode check for a handler without validateId(),
-     * so start() warns in debug when the handler cannot honour it.
-     */
     #[RunInSeparateProcess]
     public function testStartWarnsInDebugWhenTheHandlerCannotHonourStrictMode(): void
     {
@@ -220,9 +202,6 @@ final class SessionManagerRealSessionTest extends TestCase
         self::assertSame([], $warnings);
     }
 
-    // ── the Secure cookie attribute ───────────────────────────────────────────
-
-    /** The default secure setting is "auto": an HTTPS request gets the Secure attribute without configuration. */
     #[RunInSeparateProcess]
     public function testStartSetsSecureWhenTheRequestArrivedOverHttps(): void
     {
@@ -267,7 +246,6 @@ final class SessionManagerRealSessionTest extends TestCase
         self::assertSame('', $params['domain'], 'the cookie stays host-only');
     }
 
-    /** Through the middleware: the request's own scheme decides the Secure attribute. */
     #[RunInSeparateProcess]
     public function testTheMiddlewareGivesAnHttpsRequestASecureSessionCookie(): void
     {
@@ -302,13 +280,10 @@ final class SessionManagerRealSessionTest extends TestCase
         $session = new SessionManager();
         $config  = SessionConfig::fromArray([]);
 
-        // A second start must silently return without double-starting.
         $session->start($config);
 
         self::assertSame(PHP_SESSION_ACTIVE, session_status());
     }
-
-    // ── set / get via $_SESSION ────────────────────────────────────────────────
 
     #[RunInSeparateProcess]
     public function testSetWritesToSessionSuperglobal(): void
@@ -334,8 +309,6 @@ final class SessionManagerRealSessionTest extends TestCase
         self::assertSame('en', $session->get('missing', 'en'));
     }
 
-    // ── has via $_SESSION ─────────────────────────────────────────────────────
-
     #[RunInSeparateProcess]
     public function testHasChecksSessionSuperglobal(): void
     {
@@ -347,8 +320,6 @@ final class SessionManagerRealSessionTest extends TestCase
         self::assertTrue($session->has('x'));
         self::assertFalse($session->has('y'));
     }
-
-    // ── remove via $_SESSION ──────────────────────────────────────────────────
 
     #[RunInSeparateProcess]
     public function testRemoveDeletesFromSessionSuperglobal(): void
@@ -362,8 +333,6 @@ final class SessionManagerRealSessionTest extends TestCase
         self::assertFalse(array_key_exists('token', $_SESSION));
     }
 
-    // ── all via $_SESSION ─────────────────────────────────────────────────────
-
     #[RunInSeparateProcess]
     public function testAllReturnsSessionSuperglobal(): void
     {
@@ -374,8 +343,6 @@ final class SessionManagerRealSessionTest extends TestCase
 
         self::assertSame(['a' => 1, 'b' => 2], $session->all());
     }
-
-    // ── cookie configuration ──────────────────────────────────────────────────
 
     /**
      * @return array<string, array{string}>
@@ -551,9 +518,6 @@ final class SessionManagerRealSessionTest extends TestCase
         }
     }
 
-    // ── start refusal ─────────────────────────────────────────────────────────
-
-    /** start() must throw once output has been sent, before any ini or cookie setting warns with file paths. */
     #[RunInSeparateProcess]
     public function testStartThrowsWithoutAWarningOnceOutputIsSent(): void
     {
@@ -603,8 +567,6 @@ final class SessionManagerRealSessionTest extends TestCase
         self::assertStringContainsString('output', $thrown->getMessage());
     }
 
-    // ── destroy ───────────────────────────────────────────────────────────────
-
     #[RunInSeparateProcess]
     public function testDestroyEmptiesRealSessionAndClosesIt(): void
     {
@@ -622,7 +584,6 @@ final class SessionManagerRealSessionTest extends TestCase
     {
         $session = new SessionManager();
 
-        // Must not throw when no session is running.
         $session->destroy();
 
         self::assertSame(PHP_SESSION_NONE, session_status());
@@ -654,7 +615,6 @@ final class SessionManagerRealSessionTest extends TestCase
         self::assertSame(PHP_SESSION_NONE, session_status());
     }
 
-    /** destroy() must fail when the stored session survives, since its id stays live. */
     #[RunInSeparateProcess]
     public function testDestroyThrowsWhenTheSessionIsClosedButStillHasAnId(): void
     {
@@ -674,8 +634,6 @@ final class SessionManagerRealSessionTest extends TestCase
         }
     }
 
-    // ── regenerate ────────────────────────────────────────────────────────────
-
     #[RunInSeparateProcess]
     public function testRegenerateRotatesSessionIdWhenActive(): void
     {
@@ -685,13 +643,11 @@ final class SessionManagerRealSessionTest extends TestCase
         $session = new SessionManager();
         $session->regenerate();
 
-        // Session must still be active after regeneration, under a new id.
         self::assertSame(PHP_SESSION_ACTIVE, session_status());
         self::assertNotSame('', session_id());
         self::assertNotSame($before, session_id());
     }
 
-    /** Regenerating without an active session must throw, not report a rotation. */
     #[RunInSeparateProcess]
     public function testRegenerateThrowsWhenNoSessionIsActive(): void
     {
@@ -702,7 +658,6 @@ final class SessionManagerRealSessionTest extends TestCase
         $session->regenerate();
     }
 
-    /** A false from the handler's destroy() must fail regenerate(), since PHP keeps the old session. */
     #[RunInSeparateProcess]
     public function testRegenerateThrowsWhenTheSaveHandlerRefusesToDestroyTheOldSession(): void
     {
@@ -715,7 +670,6 @@ final class SessionManagerRealSessionTest extends TestCase
         $session->regenerate(true);
     }
 
-    /** With regenerate(false) the old row is kept and PHP writes through the handler, so a refused write must be named. */
     #[RunInSeparateProcess]
     public function testRegenerateMessageNamesAHandlerThatRefusesToWrite(): void
     {
@@ -737,7 +691,6 @@ final class SessionManagerRealSessionTest extends TestCase
         self::assertStringContainsString('output', $thrown->getMessage());
     }
 
-    /** Regenerating after output was sent must throw: the new id could not reach the browser in a cookie. */
     #[RunInSeparateProcess]
     public function testRegenerateThrowsWhenOutputHasAlreadyBeenSent(): void
     {
@@ -757,10 +710,6 @@ final class SessionManagerRealSessionTest extends TestCase
         self::assertSame($before, session_id(), 'the id must not change when PHP refused');
     }
 
-    /**
-     * The PHP warning text stays out of the exception message, since the message reaches logs and pages;
-     * it is kept on phpReason() and the chained ErrorException.
-     */
     #[RunInSeparateProcess]
     public function testRegenerateKeepsPhpReasonOffTheMessageButExposesIt(): void
     {
@@ -783,9 +732,6 @@ final class SessionManagerRealSessionTest extends TestCase
         self::assertStringNotContainsString(__FILE__, $thrown->getMessage());
     }
 
-    // ── destroy refusal ───────────────────────────────────────────────────────
-
-    /** A false from the handler's destroy() must reach the caller, or a logout leaves the stored session usable. */
     #[RunInSeparateProcess]
     public function testDestroyThrowsWhenTheSaveHandlerRefusesToDestroy(): void
     {
@@ -798,10 +744,7 @@ final class SessionManagerRealSessionTest extends TestCase
         $session->destroy();
     }
 
-    /**
-     * A handler without validateId(): PHP skips its strict-mode check. Declared at run time, because PHP 8.6
-     * warns when it declares such a class, and that warning must be the only one.
-     */
+    // Declared at run time: PHP 8.6 warns on a handler class without validateId(), and only that warning may show.
     private function strictModeBlindHandler(): \SessionHandlerInterface
     {
         $warnings = [];
@@ -835,7 +778,7 @@ final class SessionManagerRealSessionTest extends TestCase
         return $handler;
     }
 
-    /** Flushes every output buffer so the headers count as sent, then reopens them, since PHPUnit flags tests that close a buffer. */
+    // The buffers are reopened because PHPUnit flags a test that closes one.
     private function sendOutputToBrowser(): void
     {
         $levels = ob_get_level();
@@ -850,7 +793,6 @@ final class SessionManagerRealSessionTest extends TestCase
     }
 }
 
-/** A handler whose destroy() always fails. */
 final class DestroyRefusingHandler implements \SessionHandlerInterface, \SessionIdInterface
 {
     public function open(string $path, string $name): bool { return true; }
@@ -863,7 +805,6 @@ final class DestroyRefusingHandler implements \SessionHandlerInterface, \Session
     public function validateId(string $id): bool { return false; }
 }
 
-/** Supplies validateId(), so use_strict_mode is actually honoured. */
 final class StrictModeAwareHandler implements
     \SessionHandlerInterface,
     \SessionIdInterface,
@@ -880,7 +821,6 @@ final class StrictModeAwareHandler implements
     public function updateTimestamp(string $id, string $data): bool { return true; }
 }
 
-/** Supplies validateId() without SessionUpdateTimestampHandlerInterface, which PHP honours just the same. */
 final class PlainValidateIdHandler implements \SessionHandlerInterface, \SessionIdInterface
 {
     public function open(string $path, string $name): bool { return true; }
@@ -893,7 +833,6 @@ final class PlainValidateIdHandler implements \SessionHandlerInterface, \Session
     public function validateId(string $id): bool { return false; }
 }
 
-/** Records destroy() calls and succeeds, to prove a session was never destroyed. */
 final class RecordingDestroyHandler implements \SessionHandlerInterface, \SessionIdInterface
 {
     public int $destroyCalls = 0;
@@ -915,7 +854,6 @@ final class RecordingDestroyHandler implements \SessionHandlerInterface, \Sessio
     public function validateId(string $id): bool { return false; }
 }
 
-/** A handler whose write() always fails. */
 final class WriteRefusingHandler implements \SessionHandlerInterface, \SessionIdInterface
 {
     public function open(string $path, string $name): bool { return true; }
@@ -928,7 +866,6 @@ final class WriteRefusingHandler implements \SessionHandlerInterface, \SessionId
     public function validateId(string $id): bool { return false; }
 }
 
-/** A handler whose read() always fails, as when its database is unreachable. */
 final class ReadRefusingHandler implements \SessionHandlerInterface, \SessionIdInterface
 {
     public function open(string $path, string $name): bool { return true; }

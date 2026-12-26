@@ -24,8 +24,6 @@ final class RulesTest extends TestCase
         self::assertInstanceOf(Rules::class, $instance);
     }
 
-    // ---- required ----
-
     public function testRequiredPassesNonEmpty(): void
     {
         $rule = Rules::required();
@@ -53,8 +51,6 @@ final class RulesTest extends TestCase
     {
         self::assertSame('Cannot be empty.', Rules::required('Cannot be empty.')->errorMessage());
     }
-
-    // ---- minLength / maxLength ----
 
     public function testMinLengthPasses(): void
     {
@@ -94,8 +90,6 @@ final class RulesTest extends TestCase
         self::assertSame('Must be at most 10 characters.', Rules::maxLength(10)->errorMessage());
     }
 
-    // ---- email ----
-
     public function testEmailPasses(): void
     {
         self::assertTrue(Rules::email()->test('user@example.com'));
@@ -108,8 +102,6 @@ final class RulesTest extends TestCase
         self::assertFalse(Rules::email()->test('@nodomain'));
         self::assertFalse(Rules::email()->test(null));
     }
-
-    // ---- integer ----
 
     public function testIntegerPasses(): void
     {
@@ -142,8 +134,6 @@ final class RulesTest extends TestCase
         self::assertFalse(Rules::integer()->test("\f5"));
         self::assertFalse(Rules::integer()->test("5\0"));
     }
-
-    // ---- numeric ----
 
     public function testNumericPasses(): void
     {
@@ -197,8 +187,6 @@ final class RulesTest extends TestCase
             Rules::decimalString(2)->errorMessage(),
         );
     }
-
-    // ---- min / max / between ----
 
     public function testMinPasses(): void
     {
@@ -281,8 +269,6 @@ final class RulesTest extends TestCase
         );
     }
 
-    // ---- regex ----
-
     public function testRegexPasses(): void
     {
         self::assertTrue(Rules::regex('/^\d{3}$/', 'Must be 3 digits.')->test('123'));
@@ -293,8 +279,6 @@ final class RulesTest extends TestCase
         self::assertFalse(Rules::regex('/^\d{3}$/', 'Must be 3 digits.')->test('12'));
         self::assertFalse(Rules::regex('/^\d{3}$/', 'Must be 3 digits.')->test(null));
     }
-
-    // ---- ascii / alphaNumeric / startsWith / endsWith / contains ----
 
     public function testAsciiPasses(): void
     {
@@ -369,8 +353,6 @@ final class RulesTest extends TestCase
         self::assertSame("Must contain 'token'.", Rules::contains('token')->errorMessage());
     }
 
-    // ---- lowercase / uppercase / noWhitespace ----
-
     public function testLowercasePassesAndFails(): void
     {
         self::assertTrue(Rules::lowercase()->test('hello'));
@@ -411,8 +393,6 @@ final class RulesTest extends TestCase
         self::assertSame('Must not contain whitespace.', Rules::noWhitespace()->errorMessage());
     }
 
-    // ---- in ----
-
     public function testInPasses(): void
     {
         self::assertTrue(Rules::in(['a', 'b', 'c'])->test('b'));
@@ -421,15 +401,13 @@ final class RulesTest extends TestCase
     public function testInFails(): void
     {
         self::assertFalse(Rules::in(['a', 'b', 'c'])->test('d'));
-        self::assertFalse(Rules::in([1, 2, 3])->test('1')); // strict type check
+        self::assertFalse(Rules::in([1, 2, 3])->test('1'));
     }
 
     public function testInDefaultMessage(): void
     {
         self::assertSame('Must be one of: a, b, c.', Rules::in(['a', 'b', 'c'])->errorMessage());
     }
-
-    // ---- url ----
 
     public function testUrlPasses(): void
     {
@@ -442,8 +420,6 @@ final class RulesTest extends TestCase
         self::assertFalse(Rules::url()->test('not-a-url'));
         self::assertFalse(Rules::url()->test(null));
     }
-
-    // ---- httpUrl ----
 
     public function testHttpUrlPasses(): void
     {
@@ -464,8 +440,6 @@ final class RulesTest extends TestCase
         self::assertSame('Must be a valid HTTP/HTTPS URL.', Rules::httpUrl()->errorMessage());
     }
 
-    // ---- notBlank ----
-
     public function testNotBlankPasses(): void
     {
         self::assertTrue(Rules::notBlank()->test('hello'));
@@ -479,8 +453,6 @@ final class RulesTest extends TestCase
         self::assertFalse(Rules::notBlank()->test(null));
         self::assertFalse(Rules::notBlank()->test(42));
     }
-
-    // ---- boolean ----
 
     public function testBooleanPassesNativeBool(): void
     {
@@ -518,20 +490,18 @@ final class RulesTest extends TestCase
         self::assertSame('Must be a boolean value.', Rules::boolean()->errorMessage());
     }
 
-    // ---- uuid ----
-
     public function testUuidPasses(): void
     {
         self::assertTrue(Rules::uuid()->test('550e8400-e29b-41d4-a716-446655440000'));
-        self::assertTrue(Rules::uuid()->test('550E8400-E29B-41D4-A716-446655440000')); // uppercase
+        self::assertTrue(Rules::uuid()->test('550E8400-E29B-41D4-A716-446655440000'));
         self::assertTrue(Rules::uuid()->test('00000000-0000-0000-0000-000000000000'));
     }
 
     public function testUuidFails(): void
     {
         self::assertFalse(Rules::uuid()->test('not-a-uuid'));
-        self::assertFalse(Rules::uuid()->test('550e8400-e29b-41d4-a716-44665544000'));  // too short
-        self::assertFalse(Rules::uuid()->test('550e8400-e29b-41d4-a716-4466554400000')); // too long
+        self::assertFalse(Rules::uuid()->test('550e8400-e29b-41d4-a716-44665544000'));
+        self::assertFalse(Rules::uuid()->test('550e8400-e29b-41d4-a716-4466554400000'));
         self::assertFalse(Rules::uuid()->test(null));
         self::assertFalse(Rules::uuid()->test(42));
     }
@@ -541,18 +511,16 @@ final class RulesTest extends TestCase
         self::assertSame('Must be a valid UUID.', Rules::uuid()->errorMessage());
     }
 
-    // ---- date ----
-
     public function testDatePassesDefaultFormat(): void
     {
-        self::assertTrue(Rules::date()->test('2024-02-29')); // leap year
+        self::assertTrue(Rules::date()->test('2024-02-29'));
         self::assertTrue(Rules::date()->test('2026-01-01'));
     }
 
     public function testDateFailsInvalidDate(): void
     {
-        self::assertFalse(Rules::date()->test('2023-02-29')); // not a leap year
-        self::assertFalse(Rules::date()->test('2026-13-01')); // month 13
+        self::assertFalse(Rules::date()->test('2023-02-29'));
+        self::assertFalse(Rules::date()->test('2026-13-01'));
         self::assertFalse(Rules::date()->test('not-a-date'));
         self::assertFalse(Rules::date()->test(null));
         self::assertFalse(Rules::date()->test(20240101));
@@ -586,8 +554,6 @@ final class RulesTest extends TestCase
         self::assertSame('Must be a valid date in d/m/Y format.', Rules::date('d/m/Y')->errorMessage());
     }
 
-    // ---- dateTime ----
-
     public function testDateTimeFailsOnNulByteInsteadOfThrowing(): void
     {
         self::assertFalse(Rules::dateTime()->test("2026-01-01 00:00:00\0"));
@@ -620,8 +586,6 @@ final class RulesTest extends TestCase
         );
     }
 
-    // ---- rfc3339DateTime ----
-
     public function testRfc3339DateTimePassesValidValues(): void
     {
         self::assertTrue(Rules::rfc3339DateTime()->test('2026-03-08T00:39:00+00:00'));
@@ -642,8 +606,6 @@ final class RulesTest extends TestCase
         self::assertSame('Must be a valid RFC 3339 datetime.', Rules::rfc3339DateTime()->errorMessage());
     }
 
-    // ---- timezone ----
-
     public function testTimezonePassesKnownIdentifiers(): void
     {
         self::assertTrue(Rules::timezone()->test('America/Toronto'));
@@ -661,8 +623,6 @@ final class RulesTest extends TestCase
     {
         self::assertSame('Must be a valid timezone identifier.', Rules::timezone()->errorMessage());
     }
-
-    // ---- time24 / phoneE164 / hexColor / macAddress / cronExpression / postalCode ----
 
     public function testTime24PassesAndFails(): void
     {
@@ -765,8 +725,6 @@ final class RulesTest extends TestCase
         self::assertSame('Must be a valid postal code.', Rules::postalCode()->errorMessage());
     }
 
-    // ---- countMin / countMax ----
-
     public function testCountMinPasses(): void
     {
         self::assertTrue(Rules::countMin(1)->test(['a']));
@@ -807,8 +765,6 @@ final class RulesTest extends TestCase
         self::assertSame('Must have at most 5 item(s).', Rules::countMax(5)->errorMessage());
     }
 
-    // ---- ip ----
-
     public function testIpPassesIPv4(): void
     {
         self::assertTrue(Rules::ip()->test('192.168.1.1'));
@@ -838,8 +794,6 @@ final class RulesTest extends TestCase
         self::assertSame('Must be a valid IP address.', Rules::ip()->errorMessage());
     }
 
-    // ---- ipv4 ----
-
     public function testIpv4Passes(): void
     {
         self::assertTrue(Rules::ipv4()->test('192.168.1.1'));
@@ -859,8 +813,6 @@ final class RulesTest extends TestCase
         self::assertSame('Must be a valid IPv4 address.', Rules::ipv4()->errorMessage());
     }
 
-    // ---- ipv6 ----
-
     public function testIpv6Passes(): void
     {
         self::assertTrue(Rules::ipv6()->test('::1'));
@@ -878,8 +830,6 @@ final class RulesTest extends TestCase
     {
         self::assertSame('Must be a valid IPv6 address.', Rules::ipv6()->errorMessage());
     }
-
-    // ---- hostname ----
 
     public function testHostnamePassesValidHostnames(): void
     {
@@ -917,8 +867,6 @@ final class RulesTest extends TestCase
     {
         self::assertSame('Must be a valid hostname.', Rules::hostname()->errorMessage());
     }
-
-    // ---- cidr ----
 
     public function testCidrPassesIpv4AndIpv6Ranges(): void
     {
@@ -972,8 +920,6 @@ final class RulesTest extends TestCase
         self::assertSame('Must be a valid CIDR block.', Rules::cidr()->errorMessage());
     }
 
-    // ---- macAddress ----
-
     public function testMacAddressPasses(): void
     {
         self::assertTrue(Rules::macAddress()->test('00:1A:2B:3C:4D:5E'));
@@ -992,8 +938,6 @@ final class RulesTest extends TestCase
     {
         self::assertSame('Must be a valid MAC address.', Rules::macAddress()->errorMessage());
     }
-
-    // ---- port ----
 
     public function testPortPasses(): void
     {
@@ -1016,8 +960,6 @@ final class RulesTest extends TestCase
         self::assertSame('Must be a valid port number.', Rules::port()->errorMessage());
     }
 
-    // ---- host ----
-
     public function testHostPassesHostnameAndIp(): void
     {
         self::assertTrue(Rules::host()->test('example.com'));
@@ -1037,8 +979,6 @@ final class RulesTest extends TestCase
     {
         self::assertSame('Must be a valid host.', Rules::host()->errorMessage());
     }
-
-    // ---- privateIp / publicIp / subnetMask ----
 
     public function testPrivateIpPassesAndFails(): void
     {
@@ -1085,8 +1025,6 @@ final class RulesTest extends TestCase
         self::assertSame('Must be a valid subnet mask.', Rules::subnetMask()->errorMessage());
     }
 
-    // ---- portRange ----
-
     public function testPortRangePasses(): void
     {
         self::assertTrue(Rules::portRange()->test('1-65535'));
@@ -1109,8 +1047,6 @@ final class RulesTest extends TestCase
     {
         self::assertSame('Must be a valid port range.', Rules::portRange()->errorMessage());
     }
-
-    // ---- json ----
 
     public function testJsonPasses(): void
     {
@@ -1179,8 +1115,6 @@ final class RulesTest extends TestCase
         self::assertSame('Must be a valid JSON array.', Rules::jsonArray()->errorMessage());
     }
 
-    // ---- slug ----
-
     public function testSlugPasses(): void
     {
         self::assertTrue(Rules::slug()->test('zephyrus2'));
@@ -1204,8 +1138,6 @@ final class RulesTest extends TestCase
         self::assertSame('Must be a valid slug.', Rules::slug()->errorMessage());
     }
 
-    // ---- hexColor ----
-
     public function testHexColorPasses(): void
     {
         self::assertTrue(Rules::hexColor()->test('#fff'));
@@ -1226,8 +1158,6 @@ final class RulesTest extends TestCase
         self::assertSame('Must be a valid hex color.', Rules::hexColor()->errorMessage());
     }
 
-    // ---- base64 ----
-
     public function testBase64Passes(): void
     {
         self::assertTrue(Rules::base64()->test('aGVsbG8='));
@@ -1246,8 +1176,6 @@ final class RulesTest extends TestCase
     {
         self::assertSame('Must be valid Base64.', Rules::base64()->errorMessage());
     }
-
-    // ---- base64Url ----
 
     public function testBase64UrlPasses(): void
     {
@@ -1269,8 +1197,6 @@ final class RulesTest extends TestCase
     {
         self::assertSame('Must be valid Base64URL.', Rules::base64Url()->errorMessage());
     }
-
-    // ---- semver ----
 
     public function testSemverPasses(): void
     {
@@ -1294,8 +1220,6 @@ final class RulesTest extends TestCase
         self::assertSame('Must be a valid semantic version.', Rules::semver()->errorMessage());
     }
 
-    // ---- ulid ----
-
     public function testUlidPasses(): void
     {
         self::assertTrue(Rules::ulid()->test('01ARZ3NDEKTSV4RRFFQ69G5FAV'));
@@ -1305,9 +1229,9 @@ final class RulesTest extends TestCase
     public function testUlidFails(): void
     {
         self::assertFalse(Rules::ulid()->test(''));
-        self::assertFalse(Rules::ulid()->test('01ARZ3NDEKTSV4RRFFQ69G5FA')); // too short
-        self::assertFalse(Rules::ulid()->test('01ARZ3NDEKTSV4RRFFQ69G5FAVX')); // too long
-        self::assertFalse(Rules::ulid()->test('01ARZ3NDEKTSV4RRFFQ69G5FAI')); // I not allowed
+        self::assertFalse(Rules::ulid()->test('01ARZ3NDEKTSV4RRFFQ69G5FA'));
+        self::assertFalse(Rules::ulid()->test('01ARZ3NDEKTSV4RRFFQ69G5FAVX'));
+        self::assertFalse(Rules::ulid()->test('01ARZ3NDEKTSV4RRFFQ69G5FAI'));
         self::assertFalse(Rules::ulid()->test(null));
     }
 
@@ -1315,8 +1239,6 @@ final class RulesTest extends TestCase
     {
         self::assertSame('Must be a valid ULID.', Rules::ulid()->errorMessage());
     }
-
-    // ---- sha256 ----
 
     public function testSha256Passes(): void
     {
@@ -1335,8 +1257,6 @@ final class RulesTest extends TestCase
     {
         self::assertSame('Must be a valid SHA-256 hash.', Rules::sha256()->errorMessage());
     }
-
-    // ---- httpPath ----
 
     public function testHttpPathPasses(): void
     {
@@ -1381,8 +1301,6 @@ final class RulesTest extends TestCase
         self::assertSame('Must be a valid HTTP path.', Rules::httpPath()->errorMessage());
     }
 
-    // ---- pathSegment / safeFilename / fileExtension ----
-
     public function testPathSegmentPassesAndFails(): void
     {
         self::assertTrue(Rules::pathSegment()->test('file-name_01.txt'));
@@ -1425,13 +1343,11 @@ final class RulesTest extends TestCase
         self::assertSame('Must be a valid file extension.', Rules::fileExtension()->errorMessage());
     }
 
-    // ---- queryString ----
-
     public function testQueryStringPasses(): void
     {
         self::assertTrue(Rules::queryString()->test('a=1&b=2'));
         self::assertTrue(Rules::queryString()->test('flag=true'));
-        self::assertTrue(Rules::queryString()->test('')); // empty query is valid
+        self::assertTrue(Rules::queryString()->test(''));
     }
 
     public function testQueryStringFails(): void
@@ -1450,8 +1366,6 @@ final class RulesTest extends TestCase
     {
         self::assertSame('Must be a valid query string.', Rules::queryString()->errorMessage());
     }
-
-    // ---- percentEncoded ----
 
     public function testPercentEncodedPasses(): void
     {
@@ -1473,8 +1387,6 @@ final class RulesTest extends TestCase
         self::assertSame('Must be a valid percent-encoded string.', Rules::percentEncoded()->errorMessage());
     }
 
-    // ---- httpStatusCode ----
-
     public function testHttpStatusCodePasses(): void
     {
         self::assertTrue(Rules::httpStatusCode()->test(200));
@@ -1495,8 +1407,6 @@ final class RulesTest extends TestCase
         self::assertSame('Must be a valid HTTP status code.', Rules::httpStatusCode()->errorMessage());
     }
 
-    // ---- httpMethod ----
-
     public function testHttpMethodPassesCommonMethods(): void
     {
         self::assertTrue(Rules::httpMethod()->test('GET'));
@@ -1515,8 +1425,6 @@ final class RulesTest extends TestCase
     {
         self::assertSame('Must be a valid HTTP method.', Rules::httpMethod()->errorMessage());
     }
-
-    // ---- httpVersion ----
 
     public function testHttpVersionPassesCommonVersions(): void
     {
@@ -1543,8 +1451,6 @@ final class RulesTest extends TestCase
         self::assertSame('Must be a valid HTTP version.', Rules::httpVersion()->errorMessage());
     }
 
-    // ---- mimeType ----
-
     public function testMimeTypePasses(): void
     {
         self::assertTrue(Rules::mimeType()->test('application/json'));
@@ -1565,8 +1471,6 @@ final class RulesTest extends TestCase
         self::assertSame('Must be a valid MIME type.', Rules::mimeType()->errorMessage());
     }
 
-    // ---- bearerToken ----
-
     public function testBearerTokenPasses(): void
     {
         self::assertTrue(Rules::bearerToken()->test('abc.DEF-123_~+/=='));
@@ -1584,8 +1488,6 @@ final class RulesTest extends TestCase
     {
         self::assertSame('Must be a valid bearer token.', Rules::bearerToken()->errorMessage());
     }
-
-    // ---- languageTag ----
 
     public function testLanguageTagPasses(): void
     {
@@ -1606,8 +1508,6 @@ final class RulesTest extends TestCase
     {
         self::assertSame('Must be a valid language tag.', Rules::languageTag()->errorMessage());
     }
-
-    // ---- acceptLanguage ----
 
     public function testAcceptLanguagePasses(): void
     {
@@ -1644,8 +1544,6 @@ final class RulesTest extends TestCase
         self::assertSame('Must be a valid Accept-Language header value.', Rules::acceptLanguage()->errorMessage());
     }
 
-    // ---- httpHeaderName ----
-
     public function testHttpHeaderNamePasses(): void
     {
         self::assertTrue(Rules::httpHeaderName()->test('Content-Type'));
@@ -1666,8 +1564,6 @@ final class RulesTest extends TestCase
         self::assertSame('Must be a valid HTTP header name.', Rules::httpHeaderName()->errorMessage());
     }
 
-    // ---- httpHeaderValue ----
-
     public function testHttpHeaderValuePasses(): void
     {
         self::assertTrue(Rules::httpHeaderValue()->test('application/json; charset=utf-8'));
@@ -1686,8 +1582,6 @@ final class RulesTest extends TestCase
     {
         self::assertSame('Must be a valid HTTP header value.', Rules::httpHeaderValue()->errorMessage());
     }
-
-    // ---- jwt ----
 
     public function testJwtPassesCompactSerializationShape(): void
     {
@@ -1708,8 +1602,6 @@ final class RulesTest extends TestCase
     {
         self::assertSame('Must be a valid JWT token format.', Rules::jwt()->errorMessage());
     }
-
-    // ---- latitude / longitude ----
 
     public function testLatitudePassesAndFails(): void
     {
@@ -1741,8 +1633,6 @@ final class RulesTest extends TestCase
         self::assertSame('Must be a valid longitude.', Rules::longitude()->errorMessage());
     }
 
-    // ---- unixTimestamp / epochMilliseconds ----
-
     public function testUnixTimestampPassesAndFails(): void
     {
         self::assertTrue(Rules::unixTimestamp()->test(0));
@@ -1773,8 +1663,6 @@ final class RulesTest extends TestCase
             Rules::epochMilliseconds()->errorMessage(),
         );
     }
-
-    // ---- locale / uuidV1toV5 / uuidV4 / uuidV7 ----
 
     public function testLocalePassesAndFails(): void
     {
@@ -1819,37 +1707,32 @@ final class RulesTest extends TestCase
 
     public function testUuidV6PassesValidCanonicalForms(): void
     {
-        // version nibble = 6, variant nibble = 8 (1000 binary)
         self::assertTrue(Rules::uuidV6()->test('1ef22c49-2f62-6000-8000-000000000000'));
-        // variant nibble = 9
         self::assertTrue(Rules::uuidV6()->test('1ef22c49-2f62-6abc-9123-abcdef012345'));
-        // variant nibble = a
         self::assertTrue(Rules::uuidV6()->test('1ef22c49-2f62-6fff-afff-ffffffffffff'));
-        // variant nibble = b
         self::assertTrue(Rules::uuidV6()->test('1ef22c49-2f62-6001-b001-000000000001'));
-        // uppercase is accepted (case-insensitive)
         self::assertTrue(Rules::uuidV6()->test('1EF22C49-2F62-6ABC-AABC-000000000000'));
     }
 
     public function testUuidV6RejectsWrongVersion(): void
     {
-        self::assertFalse(Rules::uuidV6()->test('550e8400-e29b-41d4-a716-446655440000')); // v4
-        self::assertFalse(Rules::uuidV6()->test('6ba7b810-9dad-11d1-80b4-00c04fd430c8')); // v1
-        self::assertFalse(Rules::uuidV6()->test('018e2990-aa07-7000-8000-000000000000')); // v7
+        self::assertFalse(Rules::uuidV6()->test('550e8400-e29b-41d4-a716-446655440000'));
+        self::assertFalse(Rules::uuidV6()->test('6ba7b810-9dad-11d1-80b4-00c04fd430c8'));
+        self::assertFalse(Rules::uuidV6()->test('018e2990-aa07-7000-8000-000000000000'));
     }
 
     public function testUuidV6RejectsWrongVariant(): void
     {
-        self::assertFalse(Rules::uuidV6()->test('1ef22c49-2f62-6000-c000-000000000000')); // variant c
-        self::assertFalse(Rules::uuidV6()->test('1ef22c49-2f62-6000-0000-000000000000')); // variant 0
-        self::assertFalse(Rules::uuidV6()->test('1ef22c49-2f62-6000-f000-000000000000')); // variant f
+        self::assertFalse(Rules::uuidV6()->test('1ef22c49-2f62-6000-c000-000000000000'));
+        self::assertFalse(Rules::uuidV6()->test('1ef22c49-2f62-6000-0000-000000000000'));
+        self::assertFalse(Rules::uuidV6()->test('1ef22c49-2f62-6000-f000-000000000000'));
     }
 
     public function testUuidV6RejectsMalformedStrings(): void
     {
         self::assertFalse(Rules::uuidV6()->test('not-a-uuid'));
-        self::assertFalse(Rules::uuidV6()->test('1ef22c49-2f62-6000-8000-00000000000'));  // too short
-        self::assertFalse(Rules::uuidV6()->test('1ef22c49-2f62-6000-8000-0000000000000')); // too long
+        self::assertFalse(Rules::uuidV6()->test('1ef22c49-2f62-6000-8000-00000000000'));
+        self::assertFalse(Rules::uuidV6()->test('1ef22c49-2f62-6000-8000-0000000000000'));
         self::assertFalse(Rules::uuidV6()->test(''));
     }
 
@@ -1872,43 +1755,32 @@ final class RulesTest extends TestCase
 
     public function testUuidV7PassesValidCanonicalForms(): void
     {
-        // version nibble = 7, variant nibble = 8 (1000 binary)
         self::assertTrue(Rules::uuidV7()->test('018e2990-aa07-7000-8000-000000000000'));
-        // variant nibble = 9
         self::assertTrue(Rules::uuidV7()->test('018e2990-aa07-7abc-9123-abcdef012345'));
-        // variant nibble = a
         self::assertTrue(Rules::uuidV7()->test('018e2990-aa07-7fff-afff-ffffffffffff'));
-        // variant nibble = b
         self::assertTrue(Rules::uuidV7()->test('018e2990-aa07-7001-b001-000000000001'));
-        // uppercase is accepted (case-insensitive)
         self::assertTrue(Rules::uuidV7()->test('018E2990-AA07-7ABC-AABC-000000000000'));
     }
 
     public function testUuidV7RejectsWrongVersion(): void
     {
-        // version nibble = 4 (UUID v4)
         self::assertFalse(Rules::uuidV7()->test('550e8400-e29b-41d4-a716-446655440000'));
-        // version nibble = 1 (UUID v1)
         self::assertFalse(Rules::uuidV7()->test('6ba7b810-9dad-11d1-80b4-00c04fd430c8'));
-        // version nibble = 8 (not 7)
         self::assertFalse(Rules::uuidV7()->test('018e2990-aa07-8000-8000-000000000000'));
     }
 
     public function testUuidV7RejectsWrongVariant(): void
     {
-        // variant nibble = c (not in [89ab])
         self::assertFalse(Rules::uuidV7()->test('018e2990-aa07-7000-c000-000000000000'));
-        // variant nibble = 0
         self::assertFalse(Rules::uuidV7()->test('018e2990-aa07-7000-0000-000000000000'));
-        // variant nibble = f
         self::assertFalse(Rules::uuidV7()->test('018e2990-aa07-7000-f000-000000000000'));
     }
 
     public function testUuidV7RejectsMalformedStrings(): void
     {
         self::assertFalse(Rules::uuidV7()->test('not-a-uuid'));
-        self::assertFalse(Rules::uuidV7()->test('018e2990-aa07-7000-8000-00000000000'));  // too short
-        self::assertFalse(Rules::uuidV7()->test('018e2990-aa07-7000-8000-0000000000000')); // too long
+        self::assertFalse(Rules::uuidV7()->test('018e2990-aa07-7000-8000-00000000000'));
+        self::assertFalse(Rules::uuidV7()->test('018e2990-aa07-7000-8000-0000000000000'));
         self::assertFalse(Rules::uuidV7()->test(''));
     }
 
@@ -1956,8 +1828,6 @@ final class RulesTest extends TestCase
         self::assertSame('Invalid UUID v8 format.', Rules::uuidV8('Invalid UUID v8 format.')->errorMessage());
     }
 
-    // ---- countryCode / currencyCode ----
-
     public function testCountryCodePassesAndFails(): void
     {
         self::assertTrue(Rules::countryCode()->test('CA'));
@@ -1986,14 +1856,12 @@ final class RulesTest extends TestCase
         self::assertSame('Must be a valid ISO currency code.', Rules::currencyCode()->errorMessage());
     }
 
-    // ---- cardNumber / cardNumberLuhn / cardCvv / cardExpiry* / nonEmptyString / inCaseInsensitive / jsonPointer ----
-
     public function testCardNumberPassesAndFails(): void
     {
         self::assertTrue(Rules::cardNumber()->test('4111111111111111'));
         self::assertTrue(Rules::cardNumber()->test('4111 1111 1111 1111'));
         self::assertTrue(Rules::cardNumber()->test('4111-1111-1111-1111'));
-        self::assertFalse(Rules::cardNumber()->test('4111 1111')); // too short
+        self::assertFalse(Rules::cardNumber()->test('4111 1111'));
         self::assertFalse(Rules::cardNumber()->test('abcd-efgh-ijkl-mnop'));
         self::assertFalse(Rules::cardNumber()->test(null));
     }
@@ -2106,13 +1974,11 @@ final class RulesTest extends TestCase
         self::assertSame('Must be a valid JSON Pointer.', Rules::jsonPointer()->errorMessage());
     }
 
-    // ---- iban / bic ----
-
     public function testIbanPassesAndFailsBasicStructure(): void
     {
         self::assertTrue(Rules::iban()->test('GB82 WEST 1234 5698 7654 32'));
         self::assertTrue(Rules::iban()->test('DE89370400440532013000'));
-        self::assertFalse(Rules::iban()->test('GB82')); // too short
+        self::assertFalse(Rules::iban()->test('GB82'));
         self::assertFalse(Rules::iban()->test('ZZ!!INVALID123'));
         self::assertFalse(Rules::iban()->test(null));
     }
@@ -2126,7 +1992,7 @@ final class RulesTest extends TestCase
     {
         self::assertTrue(Rules::bic()->test('DEUTDEFF'));
         self::assertTrue(Rules::bic()->test('NEDSZAJJXXX'));
-        self::assertFalse(Rules::bic()->test('DEUTDE')); // too short
+        self::assertFalse(Rules::bic()->test('DEUTDE'));
         self::assertFalse(Rules::bic()->test('DEUTDEFF!'));
         self::assertFalse(Rules::bic()->test(null));
     }
@@ -2135,8 +2001,6 @@ final class RulesTest extends TestCase
     {
         self::assertSame('Must be a valid BIC/SWIFT code.', Rules::bic()->errorMessage());
     }
-
-    // ---- hostPort ----
 
     public function testHostPortPassesValidEndpoints(): void
     {
@@ -2151,7 +2015,7 @@ final class RulesTest extends TestCase
         self::assertFalse(Rules::hostPort()->test('example.com:0'));
         self::assertFalse(Rules::hostPort()->test('example.com:70000'));
         self::assertFalse(Rules::hostPort()->test('bad..host:443'));
-        self::assertFalse(Rules::hostPort()->test('2001:db8::1:443')); // IPv6 must be bracketed
+        self::assertFalse(Rules::hostPort()->test('2001:db8::1:443'));
         self::assertFalse(Rules::hostPort()->test('[2001:db8::1]443'));
         self::assertFalse(Rules::hostPort()->test(null));
     }
@@ -2160,8 +2024,6 @@ final class RulesTest extends TestCase
     {
         self::assertSame('Must be a valid host:port endpoint.', Rules::hostPort()->errorMessage());
     }
-
-    // ---- etag ----
 
     public function testEtagPassesStrongEtags(): void
     {
@@ -2180,13 +2042,13 @@ final class RulesTest extends TestCase
 
     public function testEtagFailsMalformedValues(): void
     {
-        self::assertFalse(Rules::etag()->test('abc'));           // missing quotes
-        self::assertFalse(Rules::etag()->test('"abc'));          // unclosed quote
-        self::assertFalse(Rules::etag()->test('abc"'));          // no opening quote
-        self::assertFalse(Rules::etag()->test('w/"abc"'));       // lowercase w is invalid
-        self::assertFalse(Rules::etag()->test('W/abc'));         // weak without quotes
-        self::assertFalse(Rules::etag()->test('"ab"c"'));        // quote inside opaque tag
-        self::assertFalse(Rules::etag()->test('"abc" '));        // trailing space
+        self::assertFalse(Rules::etag()->test('abc'));
+        self::assertFalse(Rules::etag()->test('"abc'));
+        self::assertFalse(Rules::etag()->test('abc"'));
+        self::assertFalse(Rules::etag()->test('w/"abc"'));
+        self::assertFalse(Rules::etag()->test('W/abc'));
+        self::assertFalse(Rules::etag()->test('"ab"c"'));
+        self::assertFalse(Rules::etag()->test('"abc" '));
         self::assertFalse(Rules::etag()->test(''));
         self::assertFalse(Rules::etag()->test(null));
         self::assertFalse(Rules::etag()->test(42));
@@ -2196,8 +2058,6 @@ final class RulesTest extends TestCase
     {
         self::assertSame('Must be a valid HTTP ETag.', Rules::etag()->errorMessage());
     }
-
-    // ---- ifNoneMatch ----
 
     public function testIfNoneMatchPassesWildcardAndEtagLists(): void
     {
@@ -2231,8 +2091,6 @@ final class RulesTest extends TestCase
         self::assertTrue(Rules::ifNoneMatch()->test("\"a\" ,\t\"b\""));
     }
 
-    // ---- ifMatch ----
-
     public function testIfMatchPassesWildcardAndEtagLists(): void
     {
         self::assertTrue(Rules::ifMatch()->test('*'));
@@ -2265,8 +2123,6 @@ final class RulesTest extends TestCase
         self::assertTrue(Rules::ifMatch()->test("\"a\" ,\t\"b\""));
     }
 
-    // ---- httpDate ----
-
     public function testHttpDatePassesValidImfFixdate(): void
     {
         self::assertTrue(Rules::httpDate()->test('Mon, 23 Feb 2026 20:31:00 GMT'));
@@ -2293,8 +2149,6 @@ final class RulesTest extends TestCase
         self::assertSame('Must be a valid HTTP date.', Rules::httpDate()->errorMessage());
     }
 
-    // ---- ifModifiedSince ----
-
     public function testIfModifiedSincePassesValidHttpDate(): void
     {
         self::assertTrue(Rules::ifModifiedSince()->test('Mon, 23 Feb 2026 20:31:00 GMT'));
@@ -2314,8 +2168,6 @@ final class RulesTest extends TestCase
             Rules::ifModifiedSince()->errorMessage(),
         );
     }
-
-    // ---- ifUnmodifiedSince ----
 
     public function testIfUnmodifiedSincePassesValidHttpDate(): void
     {
@@ -2337,8 +2189,6 @@ final class RulesTest extends TestCase
         );
     }
 
-    // ---- ifRange ----
-
     public function testIfRangePassesHttpDateOrSingleEtag(): void
     {
         self::assertTrue(Rules::ifRange()->test('Mon, 23 Feb 2026 20:31:00 GMT'));
@@ -2359,8 +2209,6 @@ final class RulesTest extends TestCase
     {
         self::assertSame('Must be a valid If-Range header.', Rules::ifRange()->errorMessage());
     }
-
-    // ---- byteRange ----
 
     public function testByteRangePassesValidForms(): void
     {
@@ -2401,8 +2249,6 @@ final class RulesTest extends TestCase
         self::assertTrue(Rules::byteRange()->test('bytes=9223372036854775807-99999999999999999999'));
         self::assertTrue(Rules::byteRange()->test('bytes=00000000000000000000001-2'));
     }
-
-    // ---- contentRange ----
 
     public function testContentRangePassesValidForms(): void
     {

@@ -12,11 +12,7 @@ use Zephyrus\Data\Database;
 use Zephyrus\Data\DatabaseException;
 
 /**
- * SessionHandlerInterface implementation that stores session data in a database table.
- *
- * Requires INSERT ... ON CONFLICT DO UPDATE (PostgreSQL 9.5+, SQLite 3.24+).
- *
- * Expected table:
+ * Session save handler that stores sessions in a database table, so servers can share them.
  *
  *   CREATE TABLE <table> (
  *       session_id VARCHAR PRIMARY KEY,
@@ -24,37 +20,12 @@ use Zephyrus\Data\DatabaseException;
  *       expire     INTEGER NOT NULL,
  *       data       TEXT NOT NULL DEFAULT ''
  *   );
- *
  *   CREATE INDEX <table>_access_idx ON <table> (access);
  *
- * gc() deletes by access, so the index belongs on access, not on expire.
- * A row past its expire, or idle for longer than session.gc_maxlifetime, is neither adopted nor read.
+ * Requires INSERT ... ON CONFLICT DO UPDATE (PostgreSQL 9.5+, SQLite 3.24+) on a primary or unique id column.
  * Columns this handler does not write stay NULL: give them a default or drop them.
- * Payloads that are not valid UTF-8, contain a NUL byte or start with "base64:" are stored base64-encoded,
- * so a `data LIKE` search does not find them.
- * A resumed session is written only while its data column still holds the bytes this handler last read or wrote:
- * when two requests change one session, the second write is refused and returns false (logged, with a PHP warning).
- * A change to another column, or a row that returned to those same bytes, is not detected.
- *
- * Register through SessionManager, which also sets the cookie flags:
- *
- *   $session = new SessionManager();
- *   $session->setHandler(new DatabaseSessionHandler($db));
- *   $session->start($config->session);
- *
- * Pass a Closure instead of the Database to register the handler before the database can be built. It runs
- * at most once, at the first callback that needs the database. When it throws or returns anything else, that
- * callback and every later callback that needs the database throw a SessionException, for the life of this
- * handler instance. After a thrown failure, the original error is its previous exception.
- * With the default serializer, a new session that stays empty is not stored. Under strict mode the next request
- * then refuses the id of a session that was never stored, so an anonymous visitor gets a new id and a new
- * Set-Cookie on each request until something is stored.
- *
- * A wrapper must forward open(), close(), create_sid() and validateId() as well as the data callbacks: close()
- * releases the advisory lock taken by read(), and without validateId() PHP skips the session.use_strict_mode check.
- * Close, regenerate or destroy the session outside a Database transaction on the same connection: a failing
- * session write aborts it and the lock stays held until the connection closes.
- * Behind transaction pooling (PgBouncer pool_mode=transaction), construct the handler with lockSessions: false.
+ * A change to another column, or a row that returned to the same data bytes, does not refuse a write.
+ * A Closure database runs at most once: after it fails, this instance throws whenever it needs the database.
  */
 final class DatabaseSessionHandler implements
     \SessionHandlerInterface,
@@ -62,98 +33,61 @@ final class DatabaseSessionHandler implements
     \SessionUpdateTimestampHandlerInterface
 {
     /**
-     * Session ids PHP can produce: sid_bits_per_character 4 to 6, sid_length 22 to 256.
-     *
-     * Broader than what create_sid() issues, for ids issued before it and for wrappers that let PHP generate them.
-     * Anchored with \A and \z: PCRE's `$` also matches before a final newline.
+     * Accepts any session id PHP can generate, wider than what create_sid() issues.
+     * Anchored with \A and \z, because $ also matches before a final newline.
      */
     public const DEFAULT_ID_PATTERN = '/\A[A-Za-z0-9,-]{22,256}\z/';
 
     /**
-     * The classid of every advisory lock taken here: "ZEPH" as a 32-bit integer.
-     *
-     * Only the two-key form is used, which PostgreSQL keeps apart from the bigint form. Another
-     * application contends with it only by using this exact classid with two keys. To check:
-     *
-     *   SELECT * FROM pg_locks
-     *    WHERE locktype = 'advisory' AND classid = 1514491976 AND objsubid = 2;
+     * The classid of every advisory lock taken here ("ZEPH"), with the two-key form only.
+     * In pg_locks: locktype = 'advisory' AND classid = 1514491976 AND objsubid = 2.
      */
     public const ADVISORY_LOCK_NAMESPACE = 0x5A455048;
 
-    /** Hexadecimal digits create_sid() draws from; each one repeated 32 times is a sample id. */
     private const ISSUED_ID_DIGITS = '0123456789abcdef';
 
-    /** A sample id mixing digits and letters, which the single-digit samples do not cover. */
     private const MIXED_ISSUED_ID_SAMPLE = '0123456789abcdef0123456789abcdef';
 
-    /**
-     * Seconds a blocked read() waits for a contended session lock before going on without it.
-     *
-     * Giving up at worst refuses one of the two writes, whichever comes second; an unbounded wait blocks every later
-     * request for that session.
-     */
+    // Bounded: an unbounded wait would block every later request of the session.
     private const LOCK_WAIT_SECONDS = 5;
 
-    /** A row is live before its expire and while idle for less than the current lifetime. */
     private const LIVE_ROW = 'expire > ? AND access > ?';
 
-    /** Marks a payload stored as base64 because the data column cannot hold it verbatim. */
     private const ENCODED_PAYLOAD_PREFIX = 'base64:';
 
-    /** Savepoint isolating the bounded lock wait inside the caller's transaction. */
     private const LOCK_SAVEPOINT = 'zephyrus_session_lock';
 
-    /** read() found a live row: this request resumed an existing session. */
     private const STATE_RESUMED = 'resumed';
 
-    /** read() found no live row: this request is creating the session. */
     private const STATE_CREATED = 'created';
 
-    /** destroy() ran: the row is deliberately gone and must stay gone. */
     private const STATE_DESTROYED = 'destroyed';
 
-    /** read() failed: the stored payload is unknown, so nothing may replace it. */
+    // The stored payload is unknown, so nothing may replace it.
     private const STATE_READ_FAILED = 'read_failed';
 
-    /**
-     * What this request knows about each session id it has handled, read through idStates(). An absent id was never
-     * read.
-     *
-     * This property, $storedData and $lockedId hold session ids and payloads, so each is wrapped to keep them out of
-     * a dump of the handler.
-     */
+    // Session ids and payloads are wrapped to keep them out of a dump of the handler.
     private SensitiveParameterValue $idStates;
 
-    /** The data column of each resumed id, as read() found it or write() last stored it, read through storedData(). */
     private SensitiveParameterValue $storedData;
 
-    /** The id whose advisory lock this handler currently holds, if any, read through lockedId(). */
     private ?SensitiveParameterValue $lockedId = null;
 
-    /** Whether read() takes the advisory lock. Turned off for the request once an unlock misses. */
     private bool $locking;
 
-    /** Memoized PDO driver name; '' once the lookup has failed. */
     private ?string $driver = null;
 
-    /** Set once the Closure has run successfully. */
     private ?Database $resolved = null;
 
-    /** Set once the Closure has failed; every later callback that needs the database throws it again. */
     private ?SessionException $unavailable = null;
 
     /**
-     * @param Database|Closure(): Database $database
-     * @param string $idPattern Accepted session id shape. Override only for ids generated in another format; the
-     *   pattern must also accept the ids create_sid() returns.
-     * @param bool $lockSessions Serialize the concurrent requests of one session (PostgreSQL only). Without the
-     *   lock, of two concurrent requests that change one session, the second write is refused rather than
-     *   overwriting the first. Pass false only behind
-     *   transaction or statement pooling: the lock would stay on a server connection after the request and fill the
-     *   shared lock table until PostgreSQL runs out of shared memory.
+     * Turns session.use_strict_mode on, unless the session is active or output has begun.
      *
-     * @throws SessionException when $idPattern is not a valid regular expression, cannot be matched, or refuses one of
-     *   the sample ids of the shape create_sid() returns.
+     * @param Database|Closure(): Database $database
+     * @param string $idPattern Must also accept the ids create_sid() returns.
+     *
+     * @throws SessionException when $idPattern is invalid, cannot be matched or refuses the ids create_sid() returns.
      */
     public function __construct(
         private readonly Database|Closure $database,
@@ -170,10 +104,6 @@ final class DatabaseSessionHandler implements
         self::forceStrictMode();
     }
 
-    /**
-     * @throws SessionException when the idPattern is not a valid regular expression, cannot be matched, or refuses
-     *   one of the sample ids of the shape create_sid() returns.
-     */
     private function checkIdPattern(): void
     {
         $warning = null;
@@ -216,13 +146,7 @@ final class DatabaseSessionHandler implements
         return [...$samples, self::MIXED_ISSUED_ID_SAMPLE];
     }
 
-    /**
-     * Turn session.use_strict_mode on from the handler's own construction.
-     *
-     * The flag must be set before session_start(): PHP calls validateId() only under strict mode, so
-     * a handler registered without SessionManager would otherwise adopt any id the client sends.
-     * PHP refuses session.* changes once the session is active or output has begun, so those cases are skipped.
-     */
+    // PHP calls validateId() only under strict mode, and refuses session.* changes once active or after output.
     private static function forceStrictMode(): void
     {
         if (ini_get('session.use_strict_mode') === '1') {
@@ -236,9 +160,6 @@ final class DatabaseSessionHandler implements
         ini_set('session.use_strict_mode', '1');
     }
 
-    /**
-     * @throws SessionException when the Closure given to the constructor failed or did not return a Database.
-     */
     private function database(): Database
     {
         if ($this->resolved !== null) {
@@ -279,20 +200,14 @@ final class DatabaseSessionHandler implements
         return true;
     }
 
-    /**
-     * Generate a new session id: 32 lowercase hexadecimal characters (128 random bits), the shape PHP generates
-     * with its default settings.
-     */
+    /** Generates a session id of 32 lowercase hexadecimal characters (128 random bits). */
     public function create_sid(): string
     {
         return bin2hex(random_bytes(16));
     }
 
     /**
-     * Decide whether PHP may adopt a client-supplied session id: it must match the pattern and have a live row.
-     *
-     * Implementing this method is what makes PHP enforce session.use_strict_mode for this handler.
-     * Refusing unknown ids only narrows session fixation: rotating the id on each privilege change defeats it.
+     * Accepts a client-supplied id only when it matches the pattern and has a live row.
      *
      * @throws SessionException when the database could not be resolved.
      */
@@ -309,11 +224,7 @@ final class DatabaseSessionHandler implements
     }
 
     /**
-     * Refresh the access window of an unchanged session without rewriting its payload.
-     *
-     * A bare UPDATE, never an upsert: an upsert would re-create a row deleted while the request was in flight,
-     * such as by a logout. Returns false when no row was refreshed. A created session with an empty payload has no
-     * row and returns true without a statement. An id this handler never read is refused.
+     * Refreshes an unchanged session with a bare UPDATE, so a row deleted meanwhile is not re-created.
      *
      * @throws SessionException when the database could not be resolved.
      * @throws DatabaseException when the statement fails.
@@ -336,12 +247,9 @@ final class DatabaseSessionHandler implements
     }
 
     /**
-     * Load the session payload and take the advisory lock that serializes concurrent writes.
+     * Returns a live row's payload and '' otherwise; on PostgreSQL, with lockSessions, it also tries to lock it.
      *
-     * An expired row reads as absent and is left in place: gc() owns removal.
-     *
-     * @throws SessionException when the database could not be resolved or the data column holds something
-     *   other than text.
+     * @throws SessionException when the database could not be resolved or the data column is not text.
      * @throws DatabaseException when the SELECT fails.
      */
     public function read(#[\SensitiveParameter] string $id): string
@@ -371,8 +279,7 @@ final class DatabaseSessionHandler implements
         }
 
         if ($stored === null) {
-            // The lock is not kept for a new session, so requests admitted before a logout
-            // may race to recreate this id.
+            // A new session keeps no lock, so requests admitted before a logout may race to recreate this id.
             $this->setIdState($id, self::STATE_CREATED);
             $this->releaseLock();
 
@@ -417,25 +324,13 @@ final class DatabaseSessionHandler implements
         return $this->lockedId?->getValue();
     }
 
-    /**
-     * Whether an id has the shape of a session id. Checked on every entry point, because the id is a primary key.
-     */
     private function isValidId(#[\SensitiveParameter] string $id): bool
     {
         return preg_match($this->idPattern, $id) === 1;
     }
 
     /**
-     * Persist the session payload.
-     *
-     * The statement depends on what read() saw. A resumed session gets an UPDATE that matches only while the data
-     * column still holds the bytes this handler last read or wrote, so a row another request deleted or changed
-     * in the meantime is left as it is and false is returned. A change to another column, or a row that returned
-     * to those same bytes, is not detected. A created session gets one INSERT ... ON CONFLICT DO UPDATE, so two concurrent
-     * creators cannot collide. An empty created session is not stored. A session whose read() failed, or an id never
-     * read, is not written.
-     *
-     * Requires the id column to be a PRIMARY KEY or carry a UNIQUE constraint.
+     * Updates a resumed session only while its data is as this handler last saw it, and upserts a non-empty new one.
      *
      * @throws SessionException when the database could not be resolved.
      * @throws DatabaseException when the statement fails.
@@ -481,9 +376,6 @@ final class DatabaseSessionHandler implements
         });
     }
 
-    /**
-     * Stored verbatim when a TEXT column keeps it intact, otherwise base64 behind the prefix.
-     */
     private static function encodePayload(string $data): string
     {
         $verbatim = !str_contains($data, "\0")
@@ -493,9 +385,6 @@ final class DatabaseSessionHandler implements
         return $verbatim ? $data : self::ENCODED_PAYLOAD_PREFIX . base64_encode($data);
     }
 
-    /**
-     * @throws SessionException when the data column holds something other than text.
-     */
     private function storedText(mixed $data): string
     {
         if (!is_string($data)) {
@@ -519,10 +408,7 @@ final class DatabaseSessionHandler implements
     }
 
     /**
-     * The checks shared by write() and updateTimestamp(), then the lock release that ends both.
-     *
-     * @param bool $nothingToStore A created session is not stored and the call succeeds without a statement.
-     * @param callable(bool): int $statement Told whether read() resumed a stored session; returns the rows it touched.
+     * @param callable(bool): int $statement
      */
     private function writeRow(#[\SensitiveParameter] string $id, bool $nothingToStore, callable $statement): bool
     {
@@ -562,7 +448,7 @@ final class DatabaseSessionHandler implements
     }
 
     /**
-     * Delete the session row. Returns true once no row remains, so session_regenerate_id(true) can proceed.
+     * Deletes the session row; true means none remains, so session_regenerate_id(true) can proceed.
      *
      * @throws SessionException when the database could not be resolved.
      * @throws DatabaseException when the statement fails.
@@ -570,7 +456,7 @@ final class DatabaseSessionHandler implements
     public function destroy(#[\SensitiveParameter] string $id): bool
     {
         if (!$this->isValidId($id)) {
-            // An invalid id cannot have been stored, so the session is already destroyed.
+            // An invalid id cannot have been stored.
             return true;
         }
 
@@ -590,7 +476,7 @@ final class DatabaseSessionHandler implements
     }
 
     /**
-     * Delete every row whose last access is older than the maximum lifetime, and return the number removed.
+     * Deletes every row idle for longer than $max_lifetime and returns their number.
      *
      * @throws SessionException when the database could not be resolved.
      * @throws DatabaseException when the statement fails.
@@ -605,7 +491,7 @@ final class DatabaseSessionHandler implements
         );
     }
 
-    /** @return array{int, int} The parameters of LIVE_ROW. */
+    /** @return array{int, int} */
     private function liveParameters(): array
     {
         $now = time();
@@ -618,15 +504,7 @@ final class DatabaseSessionHandler implements
         return (int) ini_get('session.gc_maxlifetime');
     }
 
-    /**
-     * Take the advisory lock for the id, PostgreSQL only. Released by write(), updateTimestamp(), destroy() or close().
-     *
-     * write() refuses a payload based on a stale read, so without the lock the later of two concurrent writers loses
-     * its changes.
-     * The lock is held by the connection rather than a transaction, so it survives the application's own
-     * transactions, which a SELECT ... FOR UPDATE held across the request would not. Taken in read() because
-     * open() is not told the id. Best-effort (see bestEffort() and waitForLock()); other drivers take no lock.
-     */
+    // Session-level, so it outlives the application's transactions; taken here because open() gets no id.
     private function acquireLock(#[\SensitiveParameter] string $id): void
     {
         if (!$this->locking || $this->lockedId() === $id || !$this->supportsAdvisoryLocks()) {
@@ -652,12 +530,6 @@ final class DatabaseSessionHandler implements
     }
 
     /**
-     * Block until the lock is granted or LOCK_WAIT_SECONDS pass.
-     *
-     * The lock_timeout is set inside the transaction or savepoint of the wait and rolled back with it,
-     * so a pooler cannot split the two, and the timeout never outlives the wait. The session-level
-     * advisory lock survives that rollback and is still returned as granted.
-     *
      * @param array{int, int} $key
      */
     private function waitForLock(array $key): bool
@@ -676,6 +548,7 @@ final class DatabaseSessionHandler implements
         }
 
         try {
+            // Local to this transaction or savepoint, so a pooler cannot split them; the lock survives its rollback.
             $database->query("SELECT set_config('lock_timeout', ?, true)", [self::LOCK_WAIT_SECONDS . 's']);
             $database->query('SELECT pg_advisory_lock(?, ?)', $key);
             $granted = true;
@@ -722,7 +595,6 @@ final class DatabaseSessionHandler implements
         }
     }
 
-    /** The unlock reached a connection that does not hold the lock, which is still held elsewhere. */
     private function stopLocking(): void
     {
         $this->locking = false;
@@ -736,10 +608,6 @@ final class DatabaseSessionHandler implements
     }
 
     /**
-     * Run a lock statement without letting its failure escape: locking is never a gate.
-     *
-     * Inside the caller's transaction the statement runs under its own savepoint, so a failure cannot abort it.
-     *
      * @template T
      * @param callable(): T $statement
      * @return T|null Null when the statement failed.
@@ -753,11 +621,7 @@ final class DatabaseSessionHandler implements
         }
     }
 
-    /**
-     * The objid half of the advisory lock. Derived in PHP, not with hashtext(), which is an undocumented internal.
-     *
-     * A crc32 collision serializes two unrelated sessions for one short wait, which is an acceptable cost.
-     */
+    // Not hashtext(), which is an undocumented PostgreSQL internal.
     private static function advisoryLockKey(#[\SensitiveParameter] string $id): int
     {
         $hash = crc32($id);

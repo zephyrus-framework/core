@@ -9,40 +9,18 @@ use Zephyrus\Core\App;
 use Zephyrus\Core\Config\SessionConfig;
 use Zephyrus\Exceptions\MessageValue;
 
-/**
- * Thin, testable wrapper around PHP's native session functions.
- *
- * The constructor accepts an optional override storage array. When supplied, data
- * operations target that array instead of $_SESSION, the id is simulated, and no
- * real PHP session is started. Intended for tests.
- *
- * In production, omit the override and call start() once at bootstrap:
- *
- *   $session = new SessionManager();
- *   $session->start($config->session);
- *
- * SessionManager adds no locking: concurrent requests sharing a session id are
- * serialized by the registered save handler. PHP's files handler uses flock, and
- * DatabaseSessionHandler takes a PostgreSQL advisory lock.
- */
+/** Wraps PHP's native session functions, or an in-memory array for tests. */
 final class SessionManager
 {
-    /**
-     * Injected backing store (used during tests to skip real PHP sessions).
-     *
-     * @var array<string, mixed>|null
-     */
+    /** @var array<string, mixed>|null */
     private ?array $overrideStorage;
 
-    /** The handler registered through setHandler(), when one was. */
     private ?\SessionHandlerInterface $handler = null;
 
-    /** The id override mode pretends to have. Empty when there is none. */
     private string $simulatedId = '';
 
     /**
-     * @param array<string, mixed>|null $overrideStorage When non-null, all session data is read from and
-     *   written to this array, and no real PHP session is used.
+     * @param array<string, mixed>|null $overrideStorage When non-null, replaces $_SESSION and starts no PHP session.
      */
     public function __construct(?array $overrideStorage = null)
     {
@@ -54,10 +32,7 @@ final class SessionManager
     }
 
     /**
-     * Register a custom session save handler, before start().
-     *
-     * Throws SessionException when PHP refuses the registration, and then keeps no handler.
-     * In override mode the handler is recorded but not registered.
+     * Registers a custom save handler, before start(); in override mode it is only recorded.
      *
      * @throws SessionException
      */
@@ -76,21 +51,15 @@ final class SessionManager
         $this->handler = $handler;
     }
 
-    /** The handler registered through setHandler(), or null when none was. */
     public function handler(): ?\SessionHandlerInterface
     {
         return $this->handler;
     }
 
     /**
-     * Configure PHP session parameters and start the session.
+     * Configures and starts the PHP session in strict mode; starts none when one is active or in override mode.
      *
-     * Returns immediately when a session is already active, and does nothing in override mode.
-     *
-     * Forces session.use_strict_mode on, because PHP otherwise adopts any id the client sends. This only
-     * removes one step of session fixation: rotate the id on each privilege change with regenerate().
-     * The flag is inert unless the save handler has a validateId() method, and a configured idleTimeout is
-     * enforced on read only by DatabaseSessionHandler. In debug mode, start() warns about either gap.
+     * @param bool|null $requestIsSecure Null reads $_SERVER['HTTPS'] only, never a forwarded header.
      *
      * @throws SessionException when output has already been sent or PHP refuses to start the session.
      */
@@ -153,12 +122,7 @@ final class SessionManager
         };
     }
 
-    /**
-     * Fallback for the `secure: auto` setting when the caller passed no answer.
-     *
-     * Reads $_SERVER['HTTPS'] only: without a trusted-proxy allowlist, a forwarded-protocol header
-     * must not decide it. SessionMiddleware passes the answer Request already resolved.
-     */
+    // No forwarded-protocol header here: there is no trusted-proxy allowlist to vet it.
     private static function serverReportsHttps(): bool
     {
         $https = $_SERVER['HTTPS'] ?? '';
@@ -166,7 +130,6 @@ final class SessionManager
         return is_string($https) && $https !== '' && strtolower($https) !== 'off';
     }
 
-    /** Warn, in debug only, when the idle timeout can only act as a GC age. */
     private function warnIfIdleTimeoutIsNotEnforced(SessionConfig $config): void
     {
         if ($config->idleTimeout === null || $this->handler !== null || ini_get('session.save_handler') !== 'files') {
@@ -186,7 +149,6 @@ final class SessionManager
         );
     }
 
-    /** Warn, in debug only, when the registered save handler cannot honour the strict-mode flag. */
     private function warnIfHandlerCannotHonourStrictMode(): void
     {
         // PHP calls a validateId() method whether or not the handler declares an interface for it.
@@ -210,9 +172,7 @@ final class SessionManager
     }
 
     /**
-     * Regenerate the session id, e.g. after login to prevent fixation.
-     *
-     * @param bool $deleteOld Delete the old session data when true (default).
+     * Rotates the session id, to call on each privilege change; $deleteOld removes the old data.
      *
      * @throws SessionException when no session is active or PHP refuses the rotation.
      */
@@ -232,12 +192,9 @@ final class SessionManager
     }
 
     /**
-     * Destroy the session and clear all stored data.
+     * Destroys the session and its data; does nothing when none exists.
      *
-     * Does nothing when no session exists.
-     *
-     * @throws SessionException when PHP or the save handler refuses, so a logout never reports success
-     *   while the stored session survives, or when the session is closed but still has an id.
+     * @throws SessionException when PHP or the handler refuses, or the session is closed but still has an id.
      */
     public function destroy(): void
     {
@@ -262,9 +219,7 @@ final class SessionManager
         }
     }
 
-    /**
-     * The current session id, or the simulated one in override mode. Empty string when no session is running.
-     */
+    /** The session id (simulated in override mode), or '' when there is none. */
     public function id(): string
     {
         if ($this->overrideStorage !== null) {
@@ -274,15 +229,12 @@ final class SessionManager
         return session_status() === PHP_SESSION_ACTIVE ? (string) session_id() : '';
     }
 
-    /** A hex id in the shape of a PHP session id. */
     private static function mintSimulatedId(): string
     {
         return bin2hex(random_bytes(16));
     }
 
-    /**
-     * Return true when a real PHP session is currently active. Always true in override mode.
-     */
+    /** Whether a session is active; always true in override mode. */
     public function isStarted(): bool
     {
         if ($this->overrideStorage !== null) {
@@ -292,9 +244,6 @@ final class SessionManager
         return session_status() === PHP_SESSION_ACTIVE;
     }
 
-    /**
-     * Retrieve a value from the session, or $default when the key is absent.
-     */
     public function get(string $key, mixed $default = null): mixed
     {
         $this->assertValidKey($key);
@@ -305,8 +254,6 @@ final class SessionManager
     }
 
     /**
-     * Store a value in the session.
-     *
      * @throws SessionException when no session is active.
      */
     public function set(string $key, mixed $value): void
@@ -323,9 +270,6 @@ final class SessionManager
         $_SESSION[$key] = $value;
     }
 
-    /**
-     * Return true when the session contains the given key.
-     */
     public function has(string $key): bool
     {
         $this->assertValidKey($key);
@@ -336,8 +280,6 @@ final class SessionManager
     }
 
     /**
-     * Remove a key from the session. No-op when the session was read and the key does not exist.
-     *
      * @throws SessionException when no session is active, unless the session was read and lacks the key.
      */
     public function remove(string $key): void
@@ -360,8 +302,6 @@ final class SessionManager
     }
 
     /**
-     * Return all session data as an associative array.
-     *
      * @return array<string, mixed>
      */
     public function all(): array
@@ -370,7 +310,7 @@ final class SessionManager
     }
 
     /**
-     * Read a value and immediately remove it from the session, for one-time messages across a redirect.
+     * Reads a value and removes it, for one-time messages across a redirect.
      *
      * @throws SessionException when the key exists and no session is active.
      */
@@ -393,9 +333,7 @@ final class SessionManager
     }
 
     /**
-     * The session data, or null when it has not been read: no override and no started session.
-     *
-     * @return array<string, mixed>|null
+     * @return array<string, mixed>|null Null when no session has been read.
      */
     private function loadedData(): ?array
     {
@@ -421,9 +359,7 @@ final class SessionManager
     }
 
     /**
-     * Run a session_*() call with PHP's warning swallowed, so its boolean answer is the only signal.
-     *
-     * The warning carries absolute server paths, so it is returned through $phpWarning for logging, never displayed.
+     * PHP's warning carries server paths: it is handed back for logging, never displayed.
      *
      * @param callable(): bool $call
      */

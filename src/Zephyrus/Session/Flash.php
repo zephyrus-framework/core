@@ -7,18 +7,7 @@ namespace Zephyrus\Session;
 use stdClass;
 use Zephyrus\Core\App;
 
-/**
- * Typed flash messages built on top of SessionManager, for POST, redirect, GET flows.
- *
- * Messages are cleared by the first readAll() that follows them.
- *
- *   Flash::success('Profile updated.');          // before the redirect
- *   $flash = Flash::readAll();                   // after the redirect
- *   // $flash->success === ['Profile updated.'], and error, warning and info likewise
- *
- * Flash messages are untrusted output: they often carry user input and are rendered on a later page.
- * Escape them when rendering; the Latte engine does so automatically, the PhpEngine does not.
- */
+/** Typed flash messages over SessionManager, for POST, redirect, GET flows. */
 final class Flash
 {
     private const KEY_SUCCESS = '_flash_success';
@@ -67,9 +56,7 @@ final class Flash
     }
 
     /**
-     * Read all flash messages and clear them from the session.
-     *
-     * Returns an object with the array properties success, error, warning and info.
+     * Returns and clears the messages, as an object with the arrays success, error, warning and info.
      *
      * @throws SessionException when a manager is registered, no session is active and a message is stored.
      */
@@ -95,8 +82,6 @@ final class Flash
     }
 
     /**
-     * Clear all flash messages without reading them.
-     *
      * @throws SessionException when a manager is registered, no session is active and a message is stored.
      */
     public static function clearAll(): void

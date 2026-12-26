@@ -10,9 +10,8 @@ use Zephyrus\Http\Response;
 final class Rules
 {
     /**
-     * Fails for null, '' and []; '0', 0 and false pass.
-     * The presence of this rule makes FormValidator run the field's rules on empty values.
-     * Whitespace-only strings pass (pair with notBlank to refuse them).
+     * Fails for null, '' and [] ('0', 0, false and whitespace pass).
+     * Its presence makes FormValidator run the field's rules on empty values.
      */
     public static function required(string $message = 'This field is required.'): Rule
     {
@@ -57,9 +56,8 @@ final class Rules
     }
 
     /**
-     * Accepts ints, integer strings ('5', '+5', padded with spaces, tabs, CR, LF or VT) and whole floats
-     * below 1e14 (5.0) with the default precision ini of 14.
-     * Booleans, fractional floats, '05' and '5.0' fail.
+     * Accepts ints, integer strings ('5', '+5', padded with spaces, tabs, CR, LF or VT) and whole floats below 1e14
+     * (with precision ini 14); booleans, fractional floats, '05' and '5.0' fail.
      */
     public static function integer(string $message = 'Must be an integer.'): Rule
     {
@@ -523,9 +521,6 @@ final class Rules
         );
     }
 
-    /**
-     * Accepts a valid IPv4 address.
-     */
     public static function ipv4(string $message = 'Must be a valid IPv4 address.'): Rule
     {
         return Rule::of(
@@ -534,9 +529,6 @@ final class Rules
         );
     }
 
-    /**
-     * Accepts a valid IPv6 address.
-     */
     public static function ipv6(string $message = 'Must be a valid IPv6 address.'): Rule
     {
         return Rule::of(
@@ -546,8 +538,8 @@ final class Rules
     }
 
     /**
-     * Accepts a DNS name of at most 253 characters made of labels of 1 to 63 characters (letters, digits and inner hyphens).
-     * Surrounding spaces and tabs are trimmed and the name lowercased before the check; a trailing dot is refused.
+     * Accepts dot-separated labels of letters, digits and inner hyphens (63 per label, 253 in all).
+     * Spaces and tabs around it are trimmed and it is lowercased first; a trailing dot is refused.
      */
     public static function hostname(string $message = 'Must be a valid hostname.'): Rule
     {
@@ -814,7 +806,6 @@ final class Rules
         );
     }
 
-
     /**
      * Accepts canonical padded Base64: whitespace and non-canonical padding fail; the empty string fails.
      */
@@ -910,10 +901,8 @@ final class Rules
     }
 
     /**
-     * Accepts a string with a single leading '/' (not '//'), no backslash, no space and no ASCII control character:
-     * safe as a local redirect target. Dot segments are not rejected: do not use the result as a filesystem path.
-     *
-     * @see Response::isLocalPath()
+     * Accepts a local redirect target: one leading '/' (not '//'), no backslash, space or ASCII control character.
+     * Dot segments pass: do not use the result as a filesystem path.
      */
     public static function httpPath(string $message = 'Must be a valid HTTP path.'): Rule
     {
@@ -1205,9 +1194,6 @@ final class Rules
         );
     }
 
-    /**
-     * Accepts UUID versions 1-5.
-     */
     public static function uuidV1toV5(string $message = 'Must be a valid UUID v1-v5.'): Rule
     {
         return Rule::of(
@@ -1217,9 +1203,6 @@ final class Rules
         );
     }
 
-    /**
-     * Accepts UUID version 4.
-     */
     public static function uuidV4(string $message = 'Must be a valid UUID v4.'): Rule
     {
         return Rule::of(
@@ -1229,10 +1212,6 @@ final class Rules
         );
     }
 
-    /**
-     * Accepts UUID version 6 (RFC 9562): version nibble must be 6,
-     * variant nibble must be 8, 9, a, or b (RFC 4122 variant).
-     */
     public static function uuidV6(string $message = 'Must be a valid UUID v6.'): Rule
     {
         return Rule::of(
@@ -1242,10 +1221,6 @@ final class Rules
         );
     }
 
-    /**
-     * Accepts UUID version 7 (RFC 9562): version nibble must be 7,
-     * variant nibble must be 8, 9, a, or b (RFC 4122 variant).
-     */
     public static function uuidV7(string $message = 'Must be a valid UUID v7.'): Rule
     {
         return Rule::of(
@@ -1255,10 +1230,6 @@ final class Rules
         );
     }
 
-    /**
-     * Accepts UUID version 8 (RFC 9562): version nibble must be 8,
-     * variant nibble must be 8, 9, a, or b (RFC 4122 variant).
-     */
     public static function uuidV8(string $message = 'Must be a valid UUID v8.'): Rule
     {
         return Rule::of(
@@ -1590,17 +1561,11 @@ final class Rules
         );
     }
 
-    /**
-     * Accepts an If-Modified-Since header value.
-     */
     public static function ifModifiedSince(string $message = 'Must be a valid If-Modified-Since header.'): Rule
     {
         return self::httpDate($message);
     }
 
-    /**
-     * Accepts an If-Unmodified-Since header value.
-     */
     public static function ifUnmodifiedSince(string $message = 'Must be a valid If-Unmodified-Since header.'): Rule
     {
         return self::httpDate($message);
@@ -1694,9 +1659,7 @@ final class Rules
         );
     }
 
-    /**
-     * Compares two strings of decimal digits by value, without integer conversion.
-     */
+    // Compared as strings: an integer conversion would saturate on long digit runs.
     private static function compareDigits(string $a, string $b): int
     {
         $a = ltrim($a, '0') ?: '0';

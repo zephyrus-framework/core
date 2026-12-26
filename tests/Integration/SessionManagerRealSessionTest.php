@@ -744,7 +744,7 @@ final class SessionManagerRealSessionTest extends TestCase
         $session->destroy();
     }
 
-    // Declared at run time: PHP 8.6 warns on a handler class without validateId(), and only that warning may show.
+    /** Declared at run time: PHP 8.6 warns on a handler class without validateId(), and only that warning may show. */
     private function strictModeBlindHandler(): \SessionHandlerInterface
     {
         $warnings = [];
@@ -778,7 +778,7 @@ final class SessionManagerRealSessionTest extends TestCase
         return $handler;
     }
 
-    // The buffers are reopened because PHPUnit flags a test that closes one.
+    /** The buffers are reopened because PHPUnit flags a test that closes one. */
     private function sendOutputToBrowser(): void
     {
         $levels = ob_get_level();

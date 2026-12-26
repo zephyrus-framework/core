@@ -24,8 +24,11 @@ use Zephyrus\Data\DatabaseException;
  *
  * Requires INSERT ... ON CONFLICT DO UPDATE (PostgreSQL 9.5+, SQLite 3.24+) on a primary or unique id column.
  * Columns this handler does not write stay NULL: give them a default or drop them.
- * A change to another column, or a row that returned to the same data bytes, does not refuse a write.
- * A Closure database runs at most once: after it fails, this instance throws whenever it needs the database.
+ * Payloads that are not valid UTF-8, hold a NUL or start with "base64:" are stored base64-encoded: LIKE misses them.
+ * A Closure database runs at most once: after it fails, every callback that needs the database throws, with what
+ * it threw as previous.
+ * A wrapper must forward create_sid(), validateId() and close(): without the first two PHP issues its own ids and
+ * skips its strict-mode check, and close() releases a lock still held.
  */
 final class DatabaseSessionHandler implements
     \SessionHandlerInterface,
@@ -48,7 +51,7 @@ final class DatabaseSessionHandler implements
 
     private const MIXED_ISSUED_ID_SAMPLE = '0123456789abcdef0123456789abcdef';
 
-    // Bounded: an unbounded wait would block every later request of the session.
+    /** Bounded: an unbounded wait would block every later request of the session. */
     private const LOCK_WAIT_SECONDS = 5;
 
     private const LIVE_ROW = 'expire > ? AND access > ?';
@@ -63,10 +66,10 @@ final class DatabaseSessionHandler implements
 
     private const STATE_DESTROYED = 'destroyed';
 
-    // The stored payload is unknown, so nothing may replace it.
+    /** The stored payload is unknown, so nothing may replace it. */
     private const STATE_READ_FAILED = 'read_failed';
 
-    // Session ids and payloads are wrapped to keep them out of a dump of the handler.
+    /** Session ids and payloads are wrapped to keep them out of a dump of the handler. */
     private SensitiveParameterValue $idStates;
 
     private SensitiveParameterValue $storedData;
@@ -146,7 +149,7 @@ final class DatabaseSessionHandler implements
         return [...$samples, self::MIXED_ISSUED_ID_SAMPLE];
     }
 
-    // PHP calls validateId() only under strict mode, and refuses session.* changes once active or after output.
+    /** PHP calls validateId() only under strict mode, and refuses session.* changes once active or after output. */
     private static function forceStrictMode(): void
     {
         if (ini_get('session.use_strict_mode') === '1') {
@@ -330,7 +333,9 @@ final class DatabaseSessionHandler implements
     }
 
     /**
-     * Updates a resumed session only while its data is as this handler last saw it, and upserts a non-empty new one.
+     * Updates a resumed session, refused when its row is gone or its data changed since this handler saw it (a legacy
+     * raw NUL skips the data check), and upserts a non-empty new one.
+     * A change to another column, or data back to the same bytes, does not refuse the write.
      *
      * @throws SessionException when the database could not be resolved.
      * @throws DatabaseException when the statement fails.
@@ -504,7 +509,7 @@ final class DatabaseSessionHandler implements
         return (int) ini_get('session.gc_maxlifetime');
     }
 
-    // Session-level, so it outlives the application's transactions; taken here because open() gets no id.
+    /** Session-level, so it outlives the application's transactions; taken here because open() gets no id. */
     private function acquireLock(#[\SensitiveParameter] string $id): void
     {
         if (!$this->locking || $this->lockedId() === $id || !$this->supportsAdvisoryLocks()) {
@@ -621,7 +626,7 @@ final class DatabaseSessionHandler implements
         }
     }
 
-    // Not hashtext(), which is an undocumented PostgreSQL internal.
+    /** Not hashtext(), which is an undocumented PostgreSQL internal. */
     private static function advisoryLockKey(#[\SensitiveParameter] string $id): int
     {
         $hash = crc32($id);

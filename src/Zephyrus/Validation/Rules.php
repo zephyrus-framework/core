@@ -521,6 +521,7 @@ final class Rules
         );
     }
 
+    /** Accepts an IPv4 address; CIDR notation and non-strings fail. */
     public static function ipv4(string $message = 'Must be a valid IPv4 address.'): Rule
     {
         return Rule::of(
@@ -529,6 +530,7 @@ final class Rules
         );
     }
 
+    /** Accepts an IPv6 address; CIDR notation and non-strings fail. */
     public static function ipv6(string $message = 'Must be a valid IPv6 address.'): Rule
     {
         return Rule::of(
@@ -1194,6 +1196,7 @@ final class Rules
         );
     }
 
+    /** Accepts UUID versions 1 to 5 with the RFC variant (8, 9, a or b), in either letter case. */
     public static function uuidV1toV5(string $message = 'Must be a valid UUID v1-v5.'): Rule
     {
         return Rule::of(
@@ -1203,6 +1206,7 @@ final class Rules
         );
     }
 
+    /** Accepts UUID version 4 with the RFC variant (8, 9, a or b), in either letter case. */
     public static function uuidV4(string $message = 'Must be a valid UUID v4.'): Rule
     {
         return Rule::of(
@@ -1212,6 +1216,7 @@ final class Rules
         );
     }
 
+    /** Accepts UUID version 6 with the RFC variant (8, 9, a or b), in either letter case. */
     public static function uuidV6(string $message = 'Must be a valid UUID v6.'): Rule
     {
         return Rule::of(
@@ -1221,6 +1226,7 @@ final class Rules
         );
     }
 
+    /** Accepts UUID version 7 with the RFC variant (8, 9, a or b), in either letter case. */
     public static function uuidV7(string $message = 'Must be a valid UUID v7.'): Rule
     {
         return Rule::of(
@@ -1230,6 +1236,7 @@ final class Rules
         );
     }
 
+    /** Accepts UUID version 8 with the RFC variant (8, 9, a or b), in either letter case. */
     public static function uuidV8(string $message = 'Must be a valid UUID v8.'): Rule
     {
         return Rule::of(
@@ -1561,11 +1568,13 @@ final class Rules
         );
     }
 
+    /** Accepts an IMF-fixdate only, as httpDate() does. */
     public static function ifModifiedSince(string $message = 'Must be a valid If-Modified-Since header.'): Rule
     {
         return self::httpDate($message);
     }
 
+    /** Accepts an IMF-fixdate only, as httpDate() does. */
     public static function ifUnmodifiedSince(string $message = 'Must be a valid If-Unmodified-Since header.'): Rule
     {
         return self::httpDate($message);
@@ -1659,7 +1668,7 @@ final class Rules
         );
     }
 
-    // Compared as strings: an integer conversion would saturate on long digit runs.
+    /** Compared as strings: an integer conversion would saturate on long digit runs. */
     private static function compareDigits(string $a, string $b): int
     {
         $a = ltrim($a, '0') ?: '0';

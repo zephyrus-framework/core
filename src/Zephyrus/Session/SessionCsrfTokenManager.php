@@ -6,7 +6,12 @@ namespace Zephyrus\Session;
 
 use Zephyrus\Security\CsrfTokenManagerInterface;
 
-/** CSRF synchronizer token kept in the session. */
+/**
+ * CSRF synchronizer token kept in the session.
+ *
+ * Call regenerate() with SessionManager::regenerate() after a login or a privilege change.
+ * A refused token is forged, or the session is gone, or another sign-in rotated it.
+ */
 final class SessionCsrfTokenManager implements CsrfTokenManagerInterface
 {
     public function __construct(

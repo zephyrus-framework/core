@@ -58,6 +58,8 @@ final class SessionManager
 
     /**
      * Configures and starts the PHP session in strict mode; starts none when one is active or in override mode.
+     * Strict mode is inert unless the save handler has validateId(); regenerate() on privilege change stops fixation.
+     * A configured idleTimeout is enforced on read only by DatabaseSessionHandler.
      *
      * @param bool|null $requestIsSecure Null reads $_SERVER['HTTPS'] only, never a forwarded header.
      *
@@ -122,7 +124,7 @@ final class SessionManager
         };
     }
 
-    // No forwarded-protocol header here: there is no trusted-proxy allowlist to vet it.
+    /** No forwarded-protocol header here: there is no trusted-proxy allowlist to vet it. */
     private static function serverReportsHttps(): bool
     {
         $https = $_SERVER['HTTPS'] ?? '';
@@ -219,7 +221,7 @@ final class SessionManager
         }
     }
 
-    /** The session id (simulated in override mode), or '' when there is none. */
+    /** The id of the active session (simulated in override mode), or '' when no session is active. */
     public function id(): string
     {
         if ($this->overrideStorage !== null) {
@@ -244,6 +246,7 @@ final class SessionManager
         return session_status() === PHP_SESSION_ACTIVE;
     }
 
+    /** Returns $default when the key is absent or no session was read. */
     public function get(string $key, mixed $default = null): mixed
     {
         $this->assertValidKey($key);
@@ -270,6 +273,7 @@ final class SessionManager
         $_SESSION[$key] = $value;
     }
 
+    /** True when the key is present, even with a null value; false when no session was read. */
     public function has(string $key): bool
     {
         $this->assertValidKey($key);
@@ -280,6 +284,8 @@ final class SessionManager
     }
 
     /**
+     * Does nothing when the key is absent from a session that was read.
+     *
      * @throws SessionException when no session is active, unless the session was read and lacks the key.
      */
     public function remove(string $key): void
@@ -302,6 +308,8 @@ final class SessionManager
     }
 
     /**
+     * Returns an empty array when no session was read.
+     *
      * @return array<string, mixed>
      */
     public function all(): array

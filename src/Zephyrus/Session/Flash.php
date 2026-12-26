@@ -7,7 +7,11 @@ namespace Zephyrus\Session;
 use stdClass;
 use Zephyrus\Core\App;
 
-/** Typed flash messages over SessionManager, for POST, redirect, GET flows. */
+/**
+ * Typed flash messages over SessionManager, for POST, redirect, GET flows.
+ *
+ * Messages are untrusted output: the Latte engine escapes them, the PhpEngine does not.
+ */
 final class Flash
 {
     private const KEY_SUCCESS = '_flash_success';
@@ -82,6 +86,8 @@ final class Flash
     }
 
     /**
+     * Clears all flash messages without reading them.
+     *
      * @throws SessionException when a manager is registered, no session is active and a message is stored.
      */
     public static function clearAll(): void

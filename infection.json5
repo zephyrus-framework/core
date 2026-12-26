@@ -63,9 +63,9 @@
                 "Zephyrus\\Http\\Uri::isPortNumber::113", // casts are redundant with each other
                 "Zephyrus\\Routing\\RouteSignature::validationFailure::126", // clamped or overridden by the caller
                 "Zephyrus\\Security\\AllowedHostsMiddleware::portNumber::265", // digits only, above 5 digits exceeds 65535
-                "Zephyrus\\Validation\\Rules::cardNumberLuhn::1348", // Luhn arithmetic is unchanged mod 10
-                "Zephyrus\\Validation\\Rules::port::611", // digit-only values compare the same
-                "Zephyrus\\Validation\\Rules::portRange::709", // digit-only values compare the same
+                "Zephyrus\\Validation\\Rules::cardNumberLuhn::1326", // Luhn arithmetic is unchanged mod 10
+                "Zephyrus\\Validation\\Rules::port::605", // digit-only values compare the same
+                "Zephyrus\\Validation\\Rules::portRange::703", // digit-only values compare the same
             ],
         },
         "CastString": {
@@ -84,12 +84,12 @@
                 "Zephyrus\\Routing\\RouteCollection::parameterHistogram::259", // PHP normalises array keys
                 "Zephyrus\\Routing\\RouteUrlGenerator::extractPlaceholderNames::92", // route names are unique and non-numeric
                 "Zephyrus\\Security\\ContentSecurityPolicyMiddleware::warnOnUnsafeInline::190", // directive names are never integer keys
-                "Zephyrus\\Session\\DatabaseSessionHandler::supportsAdvisoryLocks::774", // PDO already returns a string
+                "Zephyrus\\Session\\DatabaseSessionHandler::supportsAdvisoryLocks::643", // PDO already returns a string
             ],
         },
         "Coalesce": {
             "ignore": [
-                "Zephyrus\\Core\\HttpKernel::reportReadLimitBelowConfiguration::149", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
+                "Zephyrus\\Core\\HttpKernel::reportReadLimitBelowConfiguration::96", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
                 "Zephyrus\\Routing\\Router::__construct::37", // stateless final class
             ],
         },
@@ -98,7 +98,7 @@
                 "Zephyrus\\Routing\\RouteAttributeReader::joinPath::457", // Route::define normalises the path ends
                 "Zephyrus\\Routing\\RouteAttributeReader::joinPath::461", // Route::define normalises the path ends
                 "Zephyrus\\Routing\\Router::joinPath::679", // Route::define normalises the path ends
-                "Zephyrus\\Session\\SessionManager::cookieSameSite::152", // SessionConfig refuses other SameSite values
+                "Zephyrus\\Session\\SessionManager::cookieSameSite::123", // SessionConfig refuses other SameSite values
             ],
         },
         "ConcatOperandRemoval": {
@@ -109,7 +109,7 @@
                 "Zephyrus\\Routing\\Router::joinPath::679", // Route::define() roots the path; also hides the bare '/', which HttpKernelWiringTest::testResourceRoutesCoverCrudOperations kills
                 "Zephyrus\\Routing\\Router::joinPath::686", // Route::define() roots the path; also hides the other operand removals, which HttpKernelWiringTest::testGroupedRoutesAreDispatchedWithPrefixedPaths kills
                 "Zephyrus\\Routing\\Router::resource::409", // Route::define() roots the path; also hides the bare '/', which HttpKernelWiringTest::testResourceRoutesCoverCrudOperations kills
-                "Zephyrus\\Session\\SessionManager::cookieSameSite::152", // SessionConfig refuses other SameSite values
+                "Zephyrus\\Session\\SessionManager::cookieSameSite::123", // SessionConfig refuses other SameSite values
                 "Zephyrus\\Upload\\Uploader::assertContainedDirectory::383", // ancestor check refuses the same escapes first
             ],
         },
@@ -125,7 +125,7 @@
             "ignore": [
                 "Zephyrus\\Core\\Cache\\ConfigurationCache::prepare::90", // fileperms() and filegroup() fail only when the source is gone, and parseYaml() then throws before the fallback is used
                 "Zephyrus\\Core\\DebugIntegration::assertAllowedClientEntry::381", // only the slash of the address is read
-                "Zephyrus\\Core\\HttpKernel::reportReadLimitBelowConfiguration::152", // differs only on a read limit of 0, which fromGlobals() never truncates at
+                "Zephyrus\\Core\\HttpKernel::reportReadLimitBelowConfiguration::99", // differs only on a read limit of 0, which fromGlobals() never truncates at
                 "Zephyrus\\Data\\Database::floatLiteral::1154", // next width prints the same digits
                 "Zephyrus\\Data\\Database::transaction::943", // levels are never negative
                 "Zephyrus\\Data\\DatabaseActor::set::176", // implode() ignores the keys array_fill() starts at
@@ -151,7 +151,7 @@
                 "Zephyrus\\Security\\Cryptography::hashFile::254", // chunk size does not change the digest
                 "Zephyrus\\Security\\Cryptography::randomHex::324", // only changes surplus random bytes drawn
                 "Zephyrus\\Security\\Cryptography::randomString::288", // only changes surplus random bytes drawn; also hides the * 2 / 4 mutant, which testRandomStringHasCorrectLength kills
-                "Zephyrus\\Validation\\Rules::boolean::308", // the 0 and 1 shortcut is redundant
+                "Zephyrus\\Validation\\Rules::boolean::306", // the 0 and 1 shortcut is redundant
             ],
         },
         "Division": {
@@ -199,8 +199,8 @@
                 "Zephyrus\\Routing\\RouteCollection::normalizePath::753", // a bare / returns before the flag is read
                 "Zephyrus\\Security\\AllowedHostsMiddleware::matchesHost::214", // empty label check refuses it earlier
                 "Zephyrus\\Security\\AllowedHostsMiddleware::normalizeEntry::242", // a parsed entry had its port stripped
-                "Zephyrus\\Validation\\Rules::cardNumberLuhn::1351", // Luhn arithmetic is unchanged mod 10
-                "Zephyrus\\Validation\\Rules::contentRange::1689", // a size above zero is implied by a start below it
+                "Zephyrus\\Validation\\Rules::cardNumberLuhn::1329", // Luhn arithmetic is unchanged mod 10
+                "Zephyrus\\Validation\\Rules::contentRange::1663", // a size above zero is implied by a start below it
             ],
         },
         "GreaterThanOrEqualTo": {
@@ -210,8 +210,8 @@
         },
         "Identical": {
             "ignore": [
-                "Zephyrus\\Core\\HttpKernel::reportReadLimitBelowConfiguration::150", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
-                "Zephyrus\\Core\\HttpKernel::reportReadLimitBelowConfiguration::152", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
+                "Zephyrus\\Core\\HttpKernel::reportReadLimitBelowConfiguration::97", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
+                "Zephyrus\\Core\\HttpKernel::reportReadLimitBelowConfiguration::99", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
                 "Zephyrus\\Data\\Entity::parseDate::190", // new DateTimeImmutable() throws on an error, so getLastErrors() only ever reports warnings here; also hides !== 0 on the warnings, which EntityTest::testAnInvalidDateValueIsRefused kills, and !== false, which EntityTest::testAnIsoDateStringIsHydrated kills
                 "Zephyrus\\Http\\BodySize::postMaxSize::55", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
                 "Zephyrus\\Http\\Error\\HttpExceptionResponder::preferredFormat::203", // same weights, same final choice
@@ -241,7 +241,7 @@
                 "Zephyrus\\Security\\Cryptography::hashFile::254", // chunk size does not change the digest
                 "Zephyrus\\Security\\Cryptography::randomString::288", // only changes surplus random bytes drawn; also hides the / 5 mutant, which testRandomStringHasCorrectLength kills
                 "Zephyrus\\Security\\Cryptography::randomString::291", // the encoding has at least two characters beyond the requested length, so skipping one still fills it
-                "Zephyrus\\Validation\\Rules::contentRange::1690", // the end below the size already implies the start below it; also hides $m[4], which every valid range kills
+                "Zephyrus\\Validation\\Rules::contentRange::1664", // the end below the size already implies the start below it; also hides $m[4], which every valid range kills
             ],
         },
         "LessThan": {
@@ -251,7 +251,7 @@
                 "Zephyrus\\Data\\Database::floatLiteral::1154", // next width prints the same digits
                 "Zephyrus\\Http\\SapiEmitter::emitBody::68", // an empty body emits nothing either way
                 "Zephyrus\\Localization\\AcceptLanguageResolver::parseQuality::151", // same effective weight
-                "Zephyrus\\Validation\\Rules::contentRange::1690", // the end below the size already implies the start below it
+                "Zephyrus\\Validation\\Rules::contentRange::1664", // the end below the size already implies the start below it
             ],
         },
         "LessThanOrEqualTo": {
@@ -266,19 +266,19 @@
                 "Zephyrus\\Core\\ApplicationBuilder::load::1025", // Formatter also reads '' as no currency
                 "Zephyrus\\Core\\Cache\\AtomicFileWriter::replace::254", // differs only when fwrite() fails, a full disk, which a test cannot cause; chmod() and fflush() cannot fail on the file just created
                 "Zephyrus\\Core\\Config\\LocalizationConfig::fromArray::137", // resolveLocalePath never returns an empty string
-                "Zephyrus\\Core\\HttpKernel::reportReadLimitBelowConfiguration::150", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
-                "Zephyrus\\Core\\HttpKernel::reportReadLimitBelowConfiguration::152", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
+                "Zephyrus\\Core\\HttpKernel::reportReadLimitBelowConfiguration::97", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
+                "Zephyrus\\Core\\HttpKernel::reportReadLimitBelowConfiguration::99", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
                 "Zephyrus\\Http\\Error\\HttpExceptionResponder::preferredFormat::198", // same weights, same final choice
                 "Zephyrus\\Rendering\\LatteEngine::configureCacheDirectory::242", // differs only on a mkdir race
                 "Zephyrus\\Routing\\RouteSignature::buildBaseUrl::196", // the elseif body only appends an empty string
                 "Zephyrus\\Upload\\Uploader::ensureDirectory::529", // differs only on a mkdir race
                 "Zephyrus\\Upload\\Uploader::storedExtension::504", // the last segment is always in the allowlist
-                "Zephyrus\\Validation\\Rules::contentRange::1689", // the end below the size implies the other two; also hides the outer mutant, which the end equal to the size kills
+                "Zephyrus\\Validation\\Rules::contentRange::1663", // the end below the size implies the other two; also hides the outer mutant, which the end equal to the size kills
             ],
         },
         "LogicalAndAllSubExprNegation": {
             "ignore": [
-                "Zephyrus\\Core\\HttpKernel::reportReadLimitBelowConfiguration::150", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
+                "Zephyrus\\Core\\HttpKernel::reportReadLimitBelowConfiguration::97", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
                 "Zephyrus\\Data\\Entity::parseDate::190", // date parse never gives errors without warnings
                 "Zephyrus\\Routing\\RouteSignature::buildBaseUrl::196", // the elseif body only appends an empty string
                 "Zephyrus\\Upload\\Uploader::assertContainedDirectory::383", // ancestor check refuses the same escapes first
@@ -286,7 +286,7 @@
         },
         "LogicalAndNegation": {
             "ignore": [
-                "Zephyrus\\Core\\HttpKernel::reportReadLimitBelowConfiguration::150", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
+                "Zephyrus\\Core\\HttpKernel::reportReadLimitBelowConfiguration::97", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
                 "Zephyrus\\Routing\\RouteSignature::buildBaseUrl::196", // the elseif body only appends an empty string
             ],
         },
@@ -308,9 +308,9 @@
                 "Zephyrus\\Security\\AllowedHostsMiddleware::__construct::73", // a reason always implies a null entry
                 "Zephyrus\\Upload\\Uploader::assertContainedDirectory::377", // ancestor check refuses the same escapes first
                 "Zephyrus\\Upload\\Uploader::validateTargetName::450", // refused earlier by the trailing dot rule
-                "Zephyrus\\Validation\\Rules::timezone::405", // strict in_array refuses empty and non-strings
-                "Zephyrus\\Validation\\Rules::boolean::308", // only joining the 1 and 0 checks with && survives, and 1 and 0 also pass the string branch; testBooleanPassesNativeBool kills the other two
-                "Zephyrus\\Validation\\Rules::hostname::561", // only joining the two dot checks with && survives, and such a name has an empty label; testHostnameBoundaries kills the other four
+                "Zephyrus\\Validation\\Rules::timezone::403", // strict in_array refuses empty and non-strings
+                "Zephyrus\\Validation\\Rules::boolean::306", // only joining the 1 and 0 checks with && survives, and 1 and 0 also pass the string branch; testBooleanPassesNativeBool kills the other two
+                "Zephyrus\\Validation\\Rules::hostname::555", // only joining the two dot checks with && survives, and such a name has an empty label; testHostnameBoundaries kills the other four
             ],
         },
         "LogicalOrAllSubExprNegation": {
@@ -337,7 +337,7 @@
                 "Zephyrus\\Core\\Config\\EnvironmentContract::violations::138", // withRule() only stores the three typed rules, so the default arm never runs; the typed arms are killed by EnvironmentContractTest
                 "Zephyrus\\Exceptions\\MessageValue::describe::75", // get_debug_type(null) is 'null'; the other arms are killed by MessageValueTest::testDescribesEachType
                 "Zephyrus\\Http\\Request::readLimit::790", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
-                "Zephyrus\\Session\\SessionManager::cookieSameSite::148", // SessionConfig refuses every SameSite but the three arms, so the default never runs; also hides the three arms, which SessionManagerRealSessionTest::testStartAppliesTheConfiguredSameSiteValue (Strict, None) and SessionIdleTimeoutTest::testStartAppliesTheIdleTimeoutToTheStoredExpiry (Lax) kill
+                "Zephyrus\\Session\\SessionManager::cookieSameSite::119", // SessionConfig refuses every SameSite but the three arms, so the default never runs; also hides the three arms, which SessionManagerRealSessionTest::testStartAppliesTheConfiguredSameSiteValue (Strict, None) and SessionIdleTimeoutTest::testStartAppliesTheIdleTimeoutToTheStoredExpiry (Lax) kill
             ],
         },
         "MethodCallRemoval": {
@@ -357,8 +357,8 @@
         },
         "NotIdentical": {
             "ignore": [
-                "Zephyrus\\Core\\HttpKernel::reportReadLimitBelowConfiguration::150", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
-                "Zephyrus\\Core\\HttpKernel::reportReadLimitBelowConfiguration::152", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
+                "Zephyrus\\Core\\HttpKernel::reportReadLimitBelowConfiguration::97", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
+                "Zephyrus\\Core\\HttpKernel::reportReadLimitBelowConfiguration::99", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
                 "Zephyrus\\Http\\Request::readBody::775", // php://input always yields a string
                 "Zephyrus\\Http\\Request::resolveClientIp::913", // redundant with a later fallback
             ],
@@ -372,15 +372,15 @@
         },
         "PlusEqual": {
             "ignore": [
-                "Zephyrus\\Validation\\Rules::cardNumberLuhn::1355", // Luhn arithmetic is unchanged mod 10
+                "Zephyrus\\Validation\\Rules::cardNumberLuhn::1333", // Luhn arithmetic is unchanged mod 10
             ],
         },
         "PregMatchRemoveCaret": {
             "ignore": [
                 "Zephyrus\\Routing\\HandlerResolver::tryInt::350", // round-trip check refuses the value anyway
-                "Zephyrus\\Validation\\Rules::base64Url::851", // strict decode and re-encode refuse the same
-                "Zephyrus\\Validation\\Rules::hostPort::1166", // value already starts with a bracket
-                "Zephyrus\\Validation\\Rules::rfc3339DateTime::381", // round-trip refuses what the regex refuses
+                "Zephyrus\\Validation\\Rules::base64Url::844", // strict decode and re-encode refuse the same
+                "Zephyrus\\Validation\\Rules::hostPort::1157", // value already starts with a bracket
+                "Zephyrus\\Validation\\Rules::rfc3339DateTime::379", // round-trip refuses what the regex refuses
             ],
         },
         "PregMatchRemoveDollar": {
@@ -388,8 +388,8 @@
                 "Zephyrus\\Http\\Uri::isPortNumber::113", // the caller passes digits only
                 "Zephyrus\\Routing\\HandlerResolver::tryInt::350", // round-trip check refuses the value anyway
                 "Zephyrus\\Security\\AllowedHostsMiddleware::portNumber::265", // digits only, above 5 digits exceeds 65535
-                "Zephyrus\\Validation\\Rules::base64Url::851", // strict decode and re-encode refuse the same
-                "Zephyrus\\Validation\\Rules::rfc3339DateTime::381", // round-trip refuses what the regex refuses
+                "Zephyrus\\Validation\\Rules::base64Url::844", // strict decode and re-encode refuse the same
+                "Zephyrus\\Validation\\Rules::rfc3339DateTime::379", // round-trip refuses what the regex refuses
             ],
         },
         "PregMatchRemoveFlags": {
@@ -401,12 +401,12 @@
                 "Zephyrus\\Security\\AllowedHostsMiddleware::portNumber::265", // digits only, above 5 digits exceeds 65535
                 "Zephyrus\\Security\\ContentSecurityPolicy::normalizeBase64Token::156", // values are trimmed before the pattern
                 "Zephyrus\\Security\\ContentSecurityPolicy::normalizeDirectiveName::166", // values are trimmed before the pattern
-                "Zephyrus\\Validation\\Rules::base64Url::851", // strict decode and re-encode refuse the same
-                "Zephyrus\\Validation\\Rules::cardNumber::1323", // no trailing newline can occur here
-                "Zephyrus\\Validation\\Rules::cardNumberLuhn::1341", // no trailing newline can occur here
-                "Zephyrus\\Validation\\Rules::jsonPointer::1443", // no trailing newline can occur here
-                "Zephyrus\\Validation\\Rules::rfc3339DateTime::381", // round-trip refuses what the regex refuses
-                "Zephyrus\\Validation\\Rules::subnetMask::686", // no trailing newline can occur here
+                "Zephyrus\\Validation\\Rules::base64Url::844", // strict decode and re-encode refuse the same
+                "Zephyrus\\Validation\\Rules::cardNumber::1301", // no trailing newline can occur here
+                "Zephyrus\\Validation\\Rules::cardNumberLuhn::1319", // no trailing newline can occur here
+                "Zephyrus\\Validation\\Rules::jsonPointer::1421", // no trailing newline can occur here
+                "Zephyrus\\Validation\\Rules::rfc3339DateTime::379", // round-trip refuses what the regex refuses
+                "Zephyrus\\Validation\\Rules::subnetMask::680", // no trailing newline can occur here
                 "Zephyrus\\Security\\ContentSecurityPolicyMiddleware::containsHashSource::232", // D is inert without $; also hides dropping i, which testDebugModeWarnsForAnUpperCaseHashSource kills
             ],
         },
@@ -423,7 +423,7 @@
                 "Zephyrus\\Core\\Config\\Configuration::fromFile::361", // same YAML read either way
                 "Zephyrus\\Core\\Config\\SessionConfig::assertCookieCanBeStored::226", // __Host- and __Secure- are exclusive
                 "Zephyrus\\Core\\DebugIntegration::declaredProperties::597", // a cache hit recomputes the same map
-                "Zephyrus\\Core\\HttpKernel::fireExceptionEvent::334", // the Error is caught and swallowed
+                "Zephyrus\\Core\\HttpKernel::fireExceptionEvent::239", // the Error is caught and swallowed
                 "Zephyrus\\Data\\Database::fetchColumnShapeFromApcu::1422", // a miss yields false, which the is_array() test below turns into null too
                 "Zephyrus\\Data\\Database::floatLiteral::1138", // sprintf already prints NaN
                 "Zephyrus\\Data\\FilterRequest::toWhereClause::95", // duplicated by the empty parts return
@@ -458,15 +458,15 @@
                 "Zephyrus\\Security\\AllowedHostsMiddleware::parseHost::286", // unclosed bracket falls through to null
                 "Zephyrus\\Security\\AllowedHostsMiddleware::parseHost::302", // extra-colon hosts are refused by port or label
                 "Zephyrus\\Security\\SecureHeadersConfig::text::154", // empty falls through to the same return
-                "Zephyrus\\Session\\DatabaseSessionHandler::forceStrictMode::229", // strict mode is already on
-                "Zephyrus\\Session\\SessionCsrfTokenManager::isTokenValid::61", // storedToken() turns empty into null
-                "Zephyrus\\Session\\SessionManager::destroy::257", // session id is empty after destroy
+                "Zephyrus\\Session\\DatabaseSessionHandler::forceStrictMode::156", // strict mode is already on
+                "Zephyrus\\Session\\SessionCsrfTokenManager::isTokenValid::50", // storedToken() turns empty into null
+                "Zephyrus\\Session\\SessionManager::destroy::216", // session id is empty after destroy
                 "Zephyrus\\Upload\\FileUpload::listFromPhpArray::26", // flatten rebuilds the same single entry
                 "Zephyrus\\Upload\\Uploader::ensureDirectory::526", // mkdir on an existing directory fails silently
-                "Zephyrus\\Validation\\Rules::base64Url::852", // strict decode and re-encode refuse the same
-                "Zephyrus\\Validation\\Rules::jsonPointer::1440", // regex already requires a leading slash
-                "Zephyrus\\Validation\\Rules::rfc3339DateTime::382", // round-trip refuses what the regex refuses
-                "Zephyrus\\Validation\\Rules::timezone::406", // strict in_array refuses empty and non-strings
+                "Zephyrus\\Validation\\Rules::base64Url::845", // strict decode and re-encode refuse the same
+                "Zephyrus\\Validation\\Rules::jsonPointer::1418", // regex already requires a leading slash
+                "Zephyrus\\Validation\\Rules::rfc3339DateTime::380", // round-trip refuses what the regex refuses
+                "Zephyrus\\Validation\\Rules::timezone::404", // strict in_array refuses empty and non-strings
             ],
         },
         "RoundingFamily": {
@@ -479,7 +479,7 @@
         },
         "Ternary": {
             "ignore": [
-                "Zephyrus\\Core\\HttpKernel::reportReadLimitBelowConfiguration::150", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
+                "Zephyrus\\Core\\HttpKernel::reportReadLimitBelowConfiguration::97", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
             ],
         },
         "Throw_": {
@@ -514,7 +514,7 @@
                 "Zephyrus\\Routing\\HandlerResolver::describeType::422", // type string equals the type name
                 "Zephyrus\\Routing\\HandlerResolver::describeType::426", // type string equals the type name
                 "Zephyrus\\Routing\\RouteUrlGenerator::extractPlaceholderNames::92", // route names are unique and non-numeric
-                "Zephyrus\\Validation\\Rules::in::252", // implode casts like strval
+                "Zephyrus\\Validation\\Rules::in::250", // implode casts like strval
             ],
         },
         "UnwrapArrayMerge": {
@@ -633,7 +633,7 @@
         },
         "UnwrapStrToUpper": {
             "ignore": [
-                "Zephyrus\\Core\\HttpKernel::reportReadLimitBelowConfiguration::149", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
+                "Zephyrus\\Core\\HttpKernel::reportReadLimitBelowConfiguration::96", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
                 "Zephyrus\\Data\\SortRequest::toArray::109", // constructor already uppercases
             ],
         },
@@ -643,7 +643,7 @@
                 "Zephyrus\\Core\\Bootstrap\\ApplicationBootstrap::fromResolvedPaths::140", // the loader trims the path
                 "Zephyrus\\Core\\Config\\ConfigSection::getFloat::196", // filter_var already trims
                 "Zephyrus\\Core\\Config\\ConfigSection::getInt::163", // filter_var already trims
-                "Zephyrus\\Core\\HttpKernel::reportReadLimitBelowConfiguration::149", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
+                "Zephyrus\\Core\\HttpKernel::reportReadLimitBelowConfiguration::96", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
                 "Zephyrus\\Http\\Error\\HttpExceptionResponder::parseAcceptHeader::249", // a later trim covers it
                 "Zephyrus\\Http\\Error\\HttpExceptionResponder::parseAcceptHeader::255", // a later trim covers it
                 "Zephyrus\\Http\\Error\\HttpExceptionResponder::parseAcceptHeader::272", // differs only on a NUL byte after q=, which no server passes in a header
@@ -655,7 +655,7 @@
                 "Zephyrus\\Routing\\Route::assertValidParameterNames::229", // empty braces are refused by Route
                 "Zephyrus\\Routing\\RouteAttributeReader::joinPath::449", // Route::define normalises the path ends
                 "Zephyrus\\Upload\\Uploader::sniffMimeType::253", // finfo already returns trimmed lowercase
-                "Zephyrus\\Validation\\Rules::acceptLanguage::1105", // blank string fails the regex anyway
+                "Zephyrus\\Validation\\Rules::acceptLanguage::1096", // blank string fails the regex anyway
             ],
         },
     },

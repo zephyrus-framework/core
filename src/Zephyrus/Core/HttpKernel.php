@@ -22,6 +22,8 @@ use Zephyrus\Security\MaxBodySizeMiddleware;
  * Route middlewares never post-process the error response of a failing handler.
  * A failing route or handler reaches a global middleware's $next() as a response, not an exception (unless
  * rethrown): transaction handling must check its status before it commits.
+ * Global middlewares miss a RequestEvent or ResponseEvent answer, the kernel's own 413 and 400, and the error of a
+ * failing global middleware: a header every response needs also belongs at the web server or proxy.
  */
 final readonly class HttpKernel
 {

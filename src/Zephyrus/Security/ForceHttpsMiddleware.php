@@ -10,19 +10,10 @@ use Zephyrus\Http\Response;
 use Zephyrus\Http\Uri;
 
 /**
- * Redirects plain-HTTP requests to their HTTPS URL with a 308; secure requests pass through.
- *
- * 308 keeps the method and body, so POST and form submissions survive the redirect.
+ * Redirects a plain-HTTP request to its HTTPS URL with a 308, which keeps the method and body.
  * Port 80 is dropped from the target, any other port is kept.
- *
- * Usage:
- *
- *   $app = ApplicationBuilder::create()
- *       ->withMiddleware(new ForceHttpsMiddleware())
- *       ->build();
- *
- * Register it after AllowedHostsMiddleware, since the redirect target reuses the request's Host,
- * and before authentication and CSRF middleware.
+ * Register it after AllowedHostsMiddleware, since the target reuses the request's Host.
+ * Register it before the authentication and CSRF middlewares.
  */
 final class ForceHttpsMiddleware implements MiddlewareInterface
 {

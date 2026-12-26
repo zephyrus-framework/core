@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace Zephyrus\Http;
 
-/**
- * Immutable, case-insensitive HTTP header collection.
- */
+/** Immutable, case-insensitive HTTP header collection. */
 final readonly class HeaderBag
 {
     /**
@@ -36,8 +34,7 @@ final readonly class HeaderBag
 
     /**
      * Returns the token after the prefix, or null when the header is missing, blank or has no token after it.
-     *
-     * A value without the prefix is returned whole (trimmed), not rejected.
+     * A value without the prefix is returned whole, not refused.
      */
     public function bearerToken(string $headerName = 'Authorization', string $prefix = 'Bearer '): ?string
     {

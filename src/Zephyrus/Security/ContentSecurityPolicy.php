@@ -18,16 +18,7 @@ use function preg_split;
 use function strtolower;
 use function trim;
 
-/**
- * Immutable builder for Content-Security-Policy header values.
- *
- * Example:
- *   ContentSecurityPolicy::create()
- *     ->withDirective('default-src', ["'self'"])
- *     ->appendValue('img-src', 'https://images.example.com')
- *     ->withDirective('upgrade-insecure-requests')
- *     ->toHeaderValue();
- */
+/** Immutable builder for a Content-Security-Policy header value. */
 final readonly class ContentSecurityPolicy
 {
     /** @var array<string, list<string>> */
@@ -185,7 +176,6 @@ final readonly class ContentSecurityPolicy
             // Checked before the split, which would consume CR and LF.
             self::assertNoSeparators($name, $values);
 
-            // A string is a whitespace-separated source list, as documented.
             $values = preg_split('/\s+/', $values) ?: [];
         }
 
@@ -208,10 +198,7 @@ final readonly class ContentSecurityPolicy
         return array_values($normalized);
     }
 
-    /**
-     * A value is exactly one source expression: interior whitespace is refused,
-     * because "host 'unsafe-inline'" would emit two sources. Pass an array for several.
-     */
+    /** Refuses interior whitespace: "host 'unsafe-inline'" would emit two sources. */
     private static function normalizeDirectiveValue(string $name, string $value): string
     {
         $normalized = trim($value);

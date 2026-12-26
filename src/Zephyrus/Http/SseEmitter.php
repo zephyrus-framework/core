@@ -5,30 +5,13 @@ declare(strict_types=1);
 namespace Zephyrus\Http;
 
 /**
- * Streams Server-Sent Events from a \Generator to the SAPI, flushing after each event.
- *
- * Output buffering must be off first: call ob_end_clean() or otherwise ensure no buffer sits between PHP and the client.
- * Sends Content-Type text/event-stream, Cache-Control no-cache and X-Accel-Buffering no, unless headers were already sent.
- *
- * ```php
- * function ticker(): \Generator
- * {
- *     for ($i = 1; $i <= 5; $i++) {
- *         yield new SseEvent(data: (string) $i, event: 'tick', id: (string) $i);
- *         sleep(1);
- *     }
- * }
- *
- * while (ob_get_level() > 0) {
- *     ob_end_clean();
- * }
- * (new SseEmitter())->emit(ticker());
- * ```
+ * Streams Server-Sent Events from a generator, flushing after each one.
+ * Close every output buffer first, with ob_end_clean(), or PHP holds the events back.
  */
 final class SseEmitter
 {
     /**
-     * Streams every event yielded by $source, flushing after each one.
+     * Streams every event $source yields.
      *
      * @param \Generator<mixed, SseEvent, mixed, mixed> $source
      */

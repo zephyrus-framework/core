@@ -10,19 +10,8 @@ use Zephyrus\Core\Config\ConfigurationException;
 use Zephyrus\Http\Response;
 
 /**
- * Immutable configuration for the HTTP security response headers.
- *
- * Each property is one response header. An empty string means the header is not emitted.
- * HSTS is enabled by hstsMaxAge > 0, and only sent on HTTPS requests.
- *
- * Defaults:
- *   - X-Frame-Options: SAMEORIGIN
- *   - X-Content-Type-Options: nosniff
- *   - Referrer-Policy: strict-origin-when-cross-origin
- *   - X-XSS-Protection: 0 (the legacy auditor is off; it can be exploited)
- *   - HSTS: disabled (max-age must be set explicitly)
- *   - Content-Security-Policy: empty (no universal safe policy exists)
- *   - Permissions-Policy: empty (opt in per feature)
+ * Immutable configuration for the security response headers; an empty value sends no header.
+ * Strict-Transport-Security needs hstsMaxAge above 0, which binds browsers to HTTPS for that many seconds.
  */
 final readonly class SecureHeadersConfig
 {
@@ -33,7 +22,6 @@ final readonly class SecureHeadersConfig
      */
     public const string TRIMMED_CHARACTERS = " \t\r\n";
 
-    /** Accepted spellings per property, in order of preference; any other key is refused. */
     private const array SPELLINGS = [
         'xFrameOptions' => ['xFrameOptions', 'x_frame_options'],
         'xContentTypeOptions' => ['xContentTypeOptions', 'x_content_type_options'],
@@ -77,11 +65,7 @@ final readonly class SecureHeadersConfig
         }
     }
 
-    /**
-     * Sensible security-header defaults for a new application.
-     *
-     * Use this as a starting point and layer overrides with fromArray().
-     */
+    /** Returns the defaults, with Strict-Transport-Security, Content-Security-Policy and Permissions-Policy off. */
     public static function defaults(): self
     {
         return new self(
@@ -97,17 +81,10 @@ final readonly class SecureHeadersConfig
     }
 
     /**
-     * Builds the config from a key-value array, falling back to defaults() for missing keys.
-     *
-     * Each key takes its camelCase or snake_case spelling, never both.
-     * Header values are trimmed of surrounding spaces, tabs, CR and LF; a blank one is read as empty, which means
-     * not emitted.
+     * Builds the configuration from camelCase or snake_case keys, a missing one keeping its default.
      *
      * @param array<string, mixed> $values
-     * @throws ConfigurationException when a key is unknown or written in both spellings, a header value is null,
-     *         not a string or number, or holds a control character other than a horizontal tab after trimming,
-     *         hstsMaxAge is not an integer or a string of digits, or hstsIncludeSubdomains is not a recognisable
-     *         boolean.
+     * @throws ConfigurationException when a key is unknown or written in both spellings, or a value is refused.
      */
     public static function fromArray(array $values): self
     {
@@ -126,9 +103,6 @@ final readonly class SecureHeadersConfig
         );
     }
 
-    /**
-     * @throws ConfigurationException
-     */
     private static function text(ConfigKeys $keys, string $property, string $default): string
     {
         if (!$keys->has($property)) {
@@ -169,9 +143,6 @@ final readonly class SecureHeadersConfig
         return $text;
     }
 
-    /**
-     * @throws ConfigurationException
-     */
     private static function hstsMaxAge(ConfigKeys $keys, int $default): int
     {
         if (!$keys->has('hstsMaxAge')) {

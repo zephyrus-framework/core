@@ -7,14 +7,8 @@ namespace Zephyrus\Security;
 use Zephyrus\Http\Request;
 
 /**
- * Authorises a request when a named attribute holds one of the allowed values.
- *
- * An attribute name supplied by a route placeholder is always refused, by provenance
- * and before the value is read, even if a middleware later overwrote it
- * (see Request::isRouteParameter()). A URL value is caller input, and a publishing middleware
- * leaves it in place for an anonymous request. Route registration refuses placeholders named
- * after framework attributes (Route::RESERVED_PARAMETER_NAMES); application attributes
- * cannot be checked there, so this guard fails closed instead.
+ * Authorises a request when a named attribute holds one of the allowed values, compared strictly.
+ * A name the route takes from the URL is always refused, even when a middleware later overwrote its value.
  */
 final class RequestAttributeGuard implements AuthGuardInterface
 {

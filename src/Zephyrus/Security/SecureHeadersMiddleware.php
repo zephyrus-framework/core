@@ -10,25 +10,10 @@ use Zephyrus\Http\Request;
 use Zephyrus\Http\Response;
 
 /**
- * Sets the configured security headers on every response that does not already carry them with a
- * non-blank value; a blank value set by a route does not opt out.
- *
- * A header set by the inner response wins, including a looser one. A route's Content-Security-Policy
- * replaces the configured policy whole, it is not merged. Empty config values are not emitted.
- * Strict-Transport-Security is only sent on HTTPS requests.
- *
- *   $config = SecureHeadersConfig::defaults();
- *   // or, with explicit values:
- *   $config = SecureHeadersConfig::fromArray([
- *       'hsts_max_age'             => 31_536_000,
- *       'hsts_include_subdomains'  => true,
- *       'csp'                      => "default-src 'self'",
- *   ]);
- *
- *   $app = ApplicationBuilder::create()
- *       ->withMiddleware(new SecureHeadersMiddleware($config))
- *       ->build();
- *   // or, from a loaded configuration: new SecureHeadersMiddleware($configuration->security->headers)
+ * Adds the configured security headers to every response that does not already carry them.
+ * A header the route set wins, even a looser one; a blank one does not opt out.
+ * A route's Content-Security-Policy replaces the configured one whole: they are not merged.
+ * Strict-Transport-Security is sent on HTTPS requests only.
  */
 final class SecureHeadersMiddleware implements MiddlewareInterface
 {
@@ -36,7 +21,6 @@ final class SecureHeadersMiddleware implements MiddlewareInterface
     {
     }
 
-    /** The configuration this middleware sends. */
     public function config(): SecureHeadersConfig
     {
         return $this->config;
@@ -92,7 +76,6 @@ final class SecureHeadersMiddleware implements MiddlewareInterface
         return $response;
     }
 
-    /** Debug only: this csp is about to replace the policy of an outer ContentSecurityPolicyMiddleware. */
     private function warnWhenReplacingPolicy(Request $request, Response $response): void
     {
         if ($response->hasNonBlankHeader('Content-Security-Policy')
@@ -116,7 +99,6 @@ final class SecureHeadersMiddleware implements MiddlewareInterface
         return $response->hasNonBlankHeader($name) ? $response : $response->withHeader($name, $value);
     }
 
-    /** Whether the request is HTTPS. */
     private static function isSecure(Request $request): bool
     {
         return $request->uri()->isSecure();

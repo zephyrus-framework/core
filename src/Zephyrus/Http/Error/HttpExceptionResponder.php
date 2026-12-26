@@ -13,23 +13,9 @@ use Zephyrus\Routing\Exception\RouteParameterException;
 use Zephyrus\Validation\ValidationException;
 
 /**
- * Converts thrown exceptions into HTTP error responses, negotiated from the Accept header (text, JSON or problem+json).
- *
- * Built-in mappings: RouteNotFoundException and RouteParameterException to 404, MethodNotAllowedException to 405
- * with an Allow header, ValidationException to 422 with field errors in the JSON formats, any other Throwable to 500.
- *
- * Built-in responses carry fixed messages only, never the exception message or trace; a registered handler decides
- * its own body.
- *
- * Handlers from registerHandler() run first. The most specific matching class wins, and among unrelated matches
- * the first registered one.
- *
- * ```php
- * KernelBuilder::create()->withExceptionHandler(
- *     AccessDeniedException::class,
- *     fn (Throwable $e, ?Request $r): Response => Response::text('Forbidden', 403),
- * );
- * ```
+ * Converts exceptions into text, JSON or problem+json error responses, chosen from the Accept header.
+ * Built-in responses never carry the exception message or trace; a registered handler decides its own body.
+ * Only the most specific registered handler runs, before the built-in mapping; among unrelated classes, the first one.
  */
 class HttpExceptionResponder
 {
@@ -41,7 +27,7 @@ class HttpExceptionResponder
     private array $handlers = [];
 
     /**
-     * Registers a handler for an exception class. Registering the same class again replaces the handler.
+     * Registers a handler for an exception class, replacing an earlier one for the same class.
      * A handler that returns null declines: the built-in mapping applies.
      *
      * @param class-string<Throwable> $exceptionClass
@@ -60,10 +46,7 @@ class HttpExceptionResponder
         return $this->toMappedResponse($exception, $request) ?? $this->internalErrorResponse($request);
     }
 
-    /**
-     * Converts the exception with a registered handler or a built-in mapping, or returns null when only the
-     * generic 500 applies.
-     */
+    /** Returns a registered handler's response or a built-in one, or null when only the generic 500 applies. */
     public function toMappedResponse(Throwable $exception, ?Request $request = null): ?Response
     {
         $customResponse = $this->resolveCustomHandler($exception, $request);
@@ -92,9 +75,7 @@ class HttpExceptionResponder
         return null;
     }
 
-    /**
-     * The generic 500, in the format the request accepts. It never carries anything from the exception.
-     */
+    /** Returns the generic 500, which never carries anything from the exception. */
     public function internalErrorResponse(?Request $request = null): Response
     {
         return $this->format(
@@ -117,7 +98,6 @@ class HttpExceptionResponder
                 continue;
             }
 
-            // Keep the most specific match seen so far.
             if ($bestClass === null || is_subclass_of($class, $bestClass)) {
                 $bestClass = $class;
                 $bestHandler = $handler;

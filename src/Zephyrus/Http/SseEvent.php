@@ -4,19 +4,12 @@ declare(strict_types=1);
 
 namespace Zephyrus\Http;
 
-/**
- * One Server-Sent Event in the text/event-stream format.
- *
- * Only `data` is required. `event` names the type, `id` sets the last event ID and `retry` the reconnection delay in
- * milliseconds. Each line break in `data` (LF, CR or CRLF) starts a new `data:` line.
- *
- * ```php
- * $event = new SseEvent(data: '{"count":1}', event: 'tick', id: '1');
- * ```
- */
+/** One Server-Sent Event in the text/event-stream format. */
 final readonly class SseEvent
 {
     /**
+     * @param int|null $retry Reconnection delay in milliseconds.
+     *
      * @throws \InvalidArgumentException When $event or $id contains a line break or a NUL byte.
      */
     public function __construct(
@@ -45,7 +38,7 @@ final readonly class SseEvent
     }
 
     /**
-     * Serialises the event: retry, id, event, one line per data line, then a blank line.
+     * Serialises the event, each line break in $data starting a new "data:" line.
      *
      * @return non-empty-string
      */

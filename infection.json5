@@ -56,13 +56,13 @@
                 "Zephyrus\\Core\\Config\\EnvironmentContract::checkBase64Bytes::269", // value already has that type
                 "Zephyrus\\Formatting\\Formatter::duration::349", // floor() float prints the same
                 "Zephyrus\\Formatting\\Formatter::duration::350", // floor() float prints the same
-                "Zephyrus\\Http\\BodySize::iniFlag::117", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
-                "Zephyrus\\Http\\Request::portNumber::737", // numeric strings compare numerically
-                "Zephyrus\\Http\\Uri::__construct::45", // casts are redundant with each other
-                "Zephyrus\\Http\\Uri::decompose::84", // casts are redundant with each other
-                "Zephyrus\\Http\\Uri::isPortNumber::113", // casts are redundant with each other
+                "Zephyrus\\Http\\BodySize::iniFlag::112", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
+                "Zephyrus\\Http\\Request::portNumber::592", // numeric strings compare numerically
+                "Zephyrus\\Http\\Uri::__construct::41", // casts are redundant with each other
+                "Zephyrus\\Http\\Uri::decompose::76", // casts are redundant with each other
+                "Zephyrus\\Http\\Uri::isPortNumber::105", // casts are redundant with each other
                 "Zephyrus\\Routing\\RouteSignature::validationFailure::126", // clamped or overridden by the caller
-                "Zephyrus\\Security\\AllowedHostsMiddleware::portNumber::265", // digits only, above 5 digits exceeds 65535
+                "Zephyrus\\Security\\AllowedHostsMiddleware::portNumber::233", // digits only, above 5 digits exceeds 65535
                 "Zephyrus\\Validation\\Rules::cardNumberLuhn::1326", // Luhn arithmetic is unchanged mod 10
                 "Zephyrus\\Validation\\Rules::port::605", // digit-only values compare the same
                 "Zephyrus\\Validation\\Rules::portRange::703", // digit-only values compare the same
@@ -75,15 +75,15 @@
                 "Zephyrus\\Core\\Config\\EnvironmentContract::violations::86", // value already has that type
                 "Zephyrus\\FileSystem\\SafePath::isSafeRelativePath::108", // type-only casts under strict_types
                 "Zephyrus\\Formatting\\Formatter::replaceOrdinalGrouping::600", // grouping separator is never null
-                "Zephyrus\\Http\\Request::fromGlobals::194", // a SAPI always gives REQUEST_METHOD as a string
-                "Zephyrus\\Http\\Request::normalizeFileUploads::1258", // an array key casts a numeric string itself
-                "Zephyrus\\Http\\Request::readBody::763", // php://input always yields a string
-                "Zephyrus\\Http\\Request::readBody::774", // php://input always yields a string
+                "Zephyrus\\Http\\Request::fromGlobals::131", // a SAPI always gives REQUEST_METHOD as a string
+                "Zephyrus\\Http\\Request::normalizeFileUploads::1068", // an array key casts a numeric string itself
+                "Zephyrus\\Http\\Request::readBody::611", // php://input always yields a string
+                "Zephyrus\\Http\\Request::readBody::622", // php://input always yields a string
                 "Zephyrus\\Routing\\Route::assertNoQueryOrFragmentMark::188", // only matters if PCRE fails
                 "Zephyrus\\Routing\\RouteCollection::constrainedParameterHistogram::278", // PHP normalises array keys
                 "Zephyrus\\Routing\\RouteCollection::parameterHistogram::259", // PHP normalises array keys
                 "Zephyrus\\Routing\\RouteUrlGenerator::extractPlaceholderNames::92", // route names are unique and non-numeric
-                "Zephyrus\\Security\\ContentSecurityPolicyMiddleware::warnOnUnsafeInline::190", // directive names are never integer keys
+                "Zephyrus\\Security\\ContentSecurityPolicyMiddleware::warnOnUnsafeInline::159", // directive names are never integer keys
                 "Zephyrus\\Session\\DatabaseSessionHandler::supportsAdvisoryLocks::643", // PDO already returns a string
             ],
         },
@@ -131,33 +131,33 @@
                 "Zephyrus\\Data\\DatabaseActor::set::176", // implode() ignores the keys array_fill() starts at
                 "Zephyrus\\Data\\Entity::parseDate::190", // date parse never gives errors without warnings
                 "Zephyrus\\Data\\PostgresArrayParser::readUnquotedElement::159", // same result on an unterminated literal
-                "Zephyrus\\Http\\BodySize::iniFlag::117", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
-                "Zephyrus\\Http\\BodySize::measure::44", // sentinel never exceeds a limit of 1 or more
-                "Zephyrus\\Http\\Error\\HttpExceptionResponder::preferredFormat::188", // initial value is always overwritten
-                "Zephyrus\\Http\\Error\\HttpExceptionResponder::preferredFormat::190", // initial value is always overwritten
-                "Zephyrus\\Http\\IpRange::contains::53", // the shifted mask has its low bit clear, so & 254 equals & 0xff; also hides 254 << and 7 - n, which testContainsMatchesAddressAgainstRange kills
-                "Zephyrus\\Http\\IpRange::containsIpv4MappedBlock::227", // & truncates and the extra bytes are zero
-                "Zephyrus\\Http\\IpRange::netmask::235", // !== -1 only adds a zero byte, which str_pad() adds anyway below the full width and every caller's & drops at it; also hides % 7, which testTheReasonNamesTheCoveredRangeWhateverByteHoldsTheHostBits kills
-                "Zephyrus\\Http\\IpRange::netmask::236", // & 254 equals & 0xff (low bit clear); also hides 254 << and % 7, which testTheReasonNamesTheCoveredRangeWhateverByteHoldsTheHostBits kills, and 7 - n, which testInvalidEntryReasonNamesTheIpv4RangeForEmbeddedIpv4WithHostBits kills
-                "Zephyrus\\Http\\Request::hasPort::712", // the substring starts at a bracket
-                "Zephyrus\\Http\\Request::parseQueryString::580", // NUL never reaches the query parser
+                "Zephyrus\\Http\\BodySize::iniFlag::112", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
+                "Zephyrus\\Http\\BodySize::measure::41", // sentinel never exceeds a limit of 1 or more
+                "Zephyrus\\Http\\Error\\HttpExceptionResponder::preferredFormat::168", // initial value is always overwritten
+                "Zephyrus\\Http\\Error\\HttpExceptionResponder::preferredFormat::170", // initial value is always overwritten
+                "Zephyrus\\Http\\IpRange::contains::49", // the shifted mask has its low bit clear, so & 254 equals & 0xff; also hides 254 << and 7 - n, which testContainsMatchesAddressAgainstRange kills
+                "Zephyrus\\Http\\IpRange::containsIpv4MappedBlock::214", // & truncates and the extra bytes are zero
+                "Zephyrus\\Http\\IpRange::netmask::222", // !== -1 only adds a zero byte, which str_pad() adds anyway below the full width and every caller's & drops at it; also hides % 7, which testTheReasonNamesTheCoveredRangeWhateverByteHoldsTheHostBits kills
+                "Zephyrus\\Http\\IpRange::netmask::223", // & 254 equals & 0xff (low bit clear); also hides 254 << and % 7, which testTheReasonNamesTheCoveredRangeWhateverByteHoldsTheHostBits kills, and 7 - n, which testInvalidEntryReasonNamesTheIpv4RangeForEmbeddedIpv4WithHostBits kills
+                "Zephyrus\\Http\\Request::hasPort::573", // the substring starts at a bracket
+                "Zephyrus\\Http\\Request::parseQueryString::466", // NUL never reaches the query parser
                 "Zephyrus\\Localization\\AcceptLanguageResolver::parseHeader::89", // only relative positions matter
                 "Zephyrus\\Localization\\AcceptLanguageResolver::parseHeader::101", // segment never matches q= on a valid tag
                 "Zephyrus\\Localization\\Translator::formatNumber::219", // `?? 0` to `?? -1` is clamped to 0 by max(); also hides the max(-1, ...) mutant, which testNumberPipeNeverTakesANegativePrecision kills
                 "Zephyrus\\Routing\\RouteSignature::assertValidAt::94", // clamped or overridden by the caller
                 "Zephyrus\\Routing\\RouteSignature::validationFailure::107", // clamped or overridden by the caller
                 "Zephyrus\\Routing\\RouteSignature::verifyAt::78", // clamped or overridden by the caller
-                "Zephyrus\\Security\\AllowedHostsMiddleware::parseHost::300", // extra-colon hosts are refused by port or label
-                "Zephyrus\\Security\\Cryptography::hashFile::254", // chunk size does not change the digest
-                "Zephyrus\\Security\\Cryptography::randomHex::324", // only changes surplus random bytes drawn
-                "Zephyrus\\Security\\Cryptography::randomString::288", // only changes surplus random bytes drawn; also hides the * 2 / 4 mutant, which testRandomStringHasCorrectLength kills
+                "Zephyrus\\Security\\AllowedHostsMiddleware::parseHost::262", // extra-colon hosts are refused by port or label
+                "Zephyrus\\Security\\Cryptography::hashFile::191", // chunk size does not change the digest
+                "Zephyrus\\Security\\Cryptography::randomHex::253", // only changes surplus random bytes drawn
+                "Zephyrus\\Security\\Cryptography::randomString::221", // only changes surplus random bytes drawn; also hides the * 2 / 4 mutant, which testRandomStringHasCorrectLength kills
                 "Zephyrus\\Validation\\Rules::boolean::306", // the 0 and 1 shortcut is redundant
             ],
         },
         "Division": {
             "ignore": [
-                "Zephyrus\\Security\\Cryptography::randomHex::324", // only changes surplus random bytes drawn
-                "Zephyrus\\Security\\Cryptography::randomString::288", // only changes surplus random bytes drawn
+                "Zephyrus\\Security\\Cryptography::randomHex::253", // only changes surplus random bytes drawn
+                "Zephyrus\\Security\\Cryptography::randomString::221", // only changes surplus random bytes drawn
             ],
         },
         "FalseValue": {
@@ -167,7 +167,7 @@
                 "Zephyrus\\Localization\\CachedLocaleLoader::load::54", // apcu_fetch() writes $success by reference before it is read
                 "Zephyrus\\Core\\Config\\SessionConfig::fromArray::108", // default of the secure key is never read
                 "Zephyrus\\Data\\Database::fetchColumnShapeFromApcu::1416", // apcu_fetch() writes $success by reference before it is read
-                "Zephyrus\\Http\\Request::resolveClientIp::897", // every caller passes the value
+                "Zephyrus\\Http\\Request::resolveClientIp::737", // every caller passes the value
             ],
         },
         "Foreach_": {
@@ -177,35 +177,35 @@
         },
         "FunctionCallRemoval": {
             "ignore": [
-                "Zephyrus\\Http\\SseEmitter::emit::41", // not killable in-process: the CLI SAPI drops header() and flush() is unobservable
-                "Zephyrus\\Http\\SseEmitter::sendHeaders::51", // not killable in-process: the CLI SAPI drops header() and flush() is unobservable
-                "Zephyrus\\Http\\SseEmitter::sendHeaders::52", // not killable in-process: the CLI SAPI drops header() and flush() is unobservable
-                "Zephyrus\\Http\\SseEmitter::sendHeaders::53", // not killable in-process: the CLI SAPI drops header() and flush() is unobservable
+                "Zephyrus\\Http\\SseEmitter::emit::24", // not killable in-process: the CLI SAPI drops header() and flush() is unobservable
+                "Zephyrus\\Http\\SseEmitter::sendHeaders::34", // not killable in-process: the CLI SAPI drops header() and flush() is unobservable
+                "Zephyrus\\Http\\SseEmitter::sendHeaders::35", // not killable in-process: the CLI SAPI drops header() and flush() is unobservable
+                "Zephyrus\\Http\\SseEmitter::sendHeaders::36", // not killable in-process: the CLI SAPI drops header() and flush() is unobservable
                 "Zephyrus\\Routing\\RouteCollection::uniqueMiddlewares::243", // keys of an already sorted histogram
             ],
         },
         "GreaterThan": {
             "ignore": [
                 "Zephyrus\\Data\\Database::floatLiteral::1142", // INF and 1/0 are never 0
-                "Zephyrus\\Http\\BodySize::add::174", // both branches give PHP_INT_MAX at equality
-                "Zephyrus\\Http\\Error\\HttpExceptionResponder::preferredFormat::198", // same weights, same final choice
-                "Zephyrus\\Http\\Error\\HttpExceptionResponder::preferredFormat::203", // on a tie the specificity block rewrites the same values; also hides the q mutant, killed by HttpExceptionResponderTest::testTheErrorFormatFollowsTheAcceptHeader ("problem json beats a wildcard on a tie, reversed")
-                "Zephyrus\\Http\\Error\\HttpExceptionResponder::preferredFormat::215", // on a tie the specificity block rewrites the same values; also hides the q mutant, killed by HttpExceptionResponderTest::testTheErrorFormatFollowsTheAcceptHeader ("explicit json beats problem json on a tie" and "vendor json beats problem json on a tie")
-                "Zephyrus\\Http\\IpRange::containsIpv4MappedBlock::223", // refused earlier by the mapped address check
+                "Zephyrus\\Http\\BodySize::add::169", // both branches give PHP_INT_MAX at equality
+                "Zephyrus\\Http\\Error\\HttpExceptionResponder::preferredFormat::178", // same weights, same final choice
+                "Zephyrus\\Http\\Error\\HttpExceptionResponder::preferredFormat::183", // on a tie the specificity block rewrites the same values; also hides the q mutant, killed by HttpExceptionResponderTest::testTheErrorFormatFollowsTheAcceptHeader ("problem json beats a wildcard on a tie, reversed")
+                "Zephyrus\\Http\\Error\\HttpExceptionResponder::preferredFormat::195", // on a tie the specificity block rewrites the same values; also hides the q mutant, killed by HttpExceptionResponderTest::testTheErrorFormatFollowsTheAcceptHeader ("explicit json beats problem json on a tie" and "vendor json beats problem json on a tie")
+                "Zephyrus\\Http\\IpRange::containsIpv4MappedBlock::210", // refused earlier by the mapped address check
                 "Zephyrus\\Localization\\AcceptLanguageResolver::parseQuality::155", // same effective weight
                 "Zephyrus\\Localization\\AcceptLanguageResolver::resolveAcceptedLocale::208", // the empty tag is never accepted
                 "Zephyrus\\Routing\\HandlerResolver::routeParameterNames::214", // an empty segment never matches a placeholder
                 "Zephyrus\\Routing\\RouteCollection::isParameterSegment::795", // empty segments never match a placeholder
                 "Zephyrus\\Routing\\RouteCollection::normalizePath::753", // a bare / returns before the flag is read
-                "Zephyrus\\Security\\AllowedHostsMiddleware::matchesHost::214", // empty label check refuses it earlier
-                "Zephyrus\\Security\\AllowedHostsMiddleware::normalizeEntry::242", // a parsed entry had its port stripped
+                "Zephyrus\\Security\\AllowedHostsMiddleware::matchesHost::187", // empty label check refuses it earlier
+                "Zephyrus\\Security\\AllowedHostsMiddleware::normalizeEntry::211", // a parsed entry had its port stripped
                 "Zephyrus\\Validation\\Rules::cardNumberLuhn::1329", // Luhn arithmetic is unchanged mod 10
                 "Zephyrus\\Validation\\Rules::contentRange::1663", // a size above zero is implied by a start below it
             ],
         },
         "GreaterThanOrEqualTo": {
             "ignore": [
-                "Zephyrus\\Http\\Request::walkForwardedChain::995", // redundant with a later fallback
+                "Zephyrus\\Http\\Request::walkForwardedChain::828", // redundant with a later fallback
             ],
         },
         "Identical": {
@@ -213,8 +213,8 @@
                 "Zephyrus\\Core\\HttpKernel::reportReadLimitBelowConfiguration::97", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
                 "Zephyrus\\Core\\HttpKernel::reportReadLimitBelowConfiguration::99", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
                 "Zephyrus\\Data\\Entity::parseDate::190", // new DateTimeImmutable() throws on an error, so getLastErrors() only ever reports warnings here; also hides !== 0 on the warnings, which EntityTest::testAnInvalidDateValueIsRefused kills, and !== false, which EntityTest::testAnIsoDateStringIsHydrated kills
-                "Zephyrus\\Http\\BodySize::postMaxSize::55", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
-                "Zephyrus\\Http\\Error\\HttpExceptionResponder::preferredFormat::203", // same weights, same final choice
+                "Zephyrus\\Http\\BodySize::postMaxSize::51", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
+                "Zephyrus\\Http\\Error\\HttpExceptionResponder::preferredFormat::183", // same weights, same final choice
             ],
         },
         "IncrementInteger": {
@@ -224,23 +224,23 @@
                 "Zephyrus\\Data\\DatabaseActor::set::176", // implode() ignores the keys array_fill() starts at
                 "Zephyrus\\Data\\PostgresArrayParser::readQuotedElement::141", // same result on an unterminated literal
                 "Zephyrus\\Data\\PostgresArrayParser::readUnquotedElement::174", // same result on an unterminated literal
-                "Zephyrus\\Http\\BodySize::measure::44", // sentinel never exceeds a limit of 1 or more
-                "Zephyrus\\Http\\Error\\HttpExceptionResponder::preferredFormat::212", // json wins ties either way
-                "Zephyrus\\Http\\IpRange::containsIpv4MappedBlock::227", // & truncates and the extra bytes are zero
-                "Zephyrus\\Http\\IpRange::embeddedIpv4HostBitsRefusal::191", // element 0 is the same at limit 2 or 3; also hides index [1], which testInvalidEntryReasonNamesTheIpv4RangeForEmbeddedIpv4WithHostBits kills
-                "Zephyrus\\Http\\IpRange::embeddedIpv4HostBitsRefusal::204", // & truncates and the extra bytes are zero
-                "Zephyrus\\Http\\IpRange::embeddedIpv4HostBitsRefusal::211", // & truncates and the extra bytes are zero
-                "Zephyrus\\Http\\IpRange::hostBitsRefusal::156", // element 0 is the same at limit 2 or 3; also hides index [1], which testTheReasonNeverSuggestsARangeCoveringEveryPeer kills
-                "Zephyrus\\Http\\Request::parseForwardedElement::1198", // array_pad() to 3 changes nothing after explode() with a limit of 2; also hides the explode() limit of 3, which the tests kill
-                "Zephyrus\\Http\\Request::parseQueryString::580", // a limit of 3 keeps element 0, the part before the first NUL; also hides the index 1, which the tests kill
-                "Zephyrus\\Http\\Request::readBody::770", // PHP_INT_MAX - 2 differs only within a byte of PHP_INT_MAX; also hides the + 2, which the tests kill
-                "Zephyrus\\Http\\Request::walkForwardedChain::995", // redundant with a later fallback
+                "Zephyrus\\Http\\BodySize::measure::41", // sentinel never exceeds a limit of 1 or more
+                "Zephyrus\\Http\\Error\\HttpExceptionResponder::preferredFormat::192", // json wins ties either way
+                "Zephyrus\\Http\\IpRange::containsIpv4MappedBlock::214", // & truncates and the extra bytes are zero
+                "Zephyrus\\Http\\IpRange::embeddedIpv4HostBitsRefusal::180", // element 0 is the same at limit 2 or 3; also hides index [1], which testInvalidEntryReasonNamesTheIpv4RangeForEmbeddedIpv4WithHostBits kills
+                "Zephyrus\\Http\\IpRange::embeddedIpv4HostBitsRefusal::193", // & truncates and the extra bytes are zero
+                "Zephyrus\\Http\\IpRange::embeddedIpv4HostBitsRefusal::200", // & truncates and the extra bytes are zero
+                "Zephyrus\\Http\\IpRange::hostBitsRefusal::148", // element 0 is the same at limit 2 or 3; also hides index [1], which testTheReasonNeverSuggestsARangeCoveringEveryPeer kills
+                "Zephyrus\\Http\\Request::parseForwardedElement::1011", // array_pad() to 3 changes nothing after explode() with a limit of 2; also hides the explode() limit of 3, which the tests kill
+                "Zephyrus\\Http\\Request::parseQueryString::466", // a limit of 3 keeps element 0, the part before the first NUL; also hides the index 1, which the tests kill
+                "Zephyrus\\Http\\Request::readBody::618", // PHP_INT_MAX - 2 differs only within a byte of PHP_INT_MAX; also hides the + 2, which the tests kill
+                "Zephyrus\\Http\\Request::walkForwardedChain::828", // redundant with a later fallback
                 "Zephyrus\\Routing\\RouteCollection::controllerHistogram::296", // only the first element is read
                 "Zephyrus\\Routing\\RouteSignature::validationFailure::107", // clamped or overridden by the caller
-                "Zephyrus\\Security\\AllowedHostsMiddleware::parseHost::300", // extra-colon hosts are refused by port or label
-                "Zephyrus\\Security\\Cryptography::hashFile::254", // chunk size does not change the digest
-                "Zephyrus\\Security\\Cryptography::randomString::288", // only changes surplus random bytes drawn; also hides the / 5 mutant, which testRandomStringHasCorrectLength kills
-                "Zephyrus\\Security\\Cryptography::randomString::291", // the encoding has at least two characters beyond the requested length, so skipping one still fills it
+                "Zephyrus\\Security\\AllowedHostsMiddleware::parseHost::262", // extra-colon hosts are refused by port or label
+                "Zephyrus\\Security\\Cryptography::hashFile::191", // chunk size does not change the digest
+                "Zephyrus\\Security\\Cryptography::randomString::221", // only changes surplus random bytes drawn; also hides the / 5 mutant, which testRandomStringHasCorrectLength kills
+                "Zephyrus\\Security\\Cryptography::randomString::224", // the encoding has at least two characters beyond the requested length, so skipping one still fills it
                 "Zephyrus\\Validation\\Rules::contentRange::1664", // the end below the size already implies the start below it; also hides $m[4], which every valid range kills
             ],
         },
@@ -249,7 +249,7 @@
                 "Zephyrus\\Data\\Database::floatLiteral::1146", // INF and 1/0 are never 0
                 "Zephyrus\\Data\\Database::floatLiteral::1150", // same result for integral inputs
                 "Zephyrus\\Data\\Database::floatLiteral::1154", // next width prints the same digits
-                "Zephyrus\\Http\\SapiEmitter::emitBody::68", // an empty body emits nothing either way
+                "Zephyrus\\Http\\SapiEmitter::emitBody::62", // an empty body emits nothing either way
                 "Zephyrus\\Localization\\AcceptLanguageResolver::parseQuality::151", // same effective weight
                 "Zephyrus\\Validation\\Rules::contentRange::1664", // the end below the size already implies the start below it
             ],
@@ -257,7 +257,7 @@
         "LessThanOrEqualTo": {
             "ignore": [
                 "Zephyrus\\Formatting\\Formatter::truncate::447", // keep of 0 returns the same string
-                "Zephyrus\\Http\\Error\\HttpExceptionResponder::preferredFormat::193", // q of 0 is always overridden
+                "Zephyrus\\Http\\Error\\HttpExceptionResponder::preferredFormat::173", // q of 0 is always overridden
             ],
         },
         "LogicalAnd": {
@@ -268,7 +268,7 @@
                 "Zephyrus\\Core\\Config\\LocalizationConfig::fromArray::117", // resolveLocalePath never returns an empty string
                 "Zephyrus\\Core\\HttpKernel::reportReadLimitBelowConfiguration::97", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
                 "Zephyrus\\Core\\HttpKernel::reportReadLimitBelowConfiguration::99", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
-                "Zephyrus\\Http\\Error\\HttpExceptionResponder::preferredFormat::198", // same weights, same final choice
+                "Zephyrus\\Http\\Error\\HttpExceptionResponder::preferredFormat::178", // same weights, same final choice
                 "Zephyrus\\Rendering\\LatteEngine::configureCacheDirectory::242", // differs only on a mkdir race
                 "Zephyrus\\Routing\\RouteSignature::buildBaseUrl::196", // the elseif body only appends an empty string
                 "Zephyrus\\Upload\\Uploader::ensureDirectory::529", // differs only on a mkdir race
@@ -292,20 +292,20 @@
         },
         "LogicalNot": {
             "ignore": [
-                "Zephyrus\\Http\\BodySize::postMaxSize::55", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
+                "Zephyrus\\Http\\BodySize::postMaxSize::51", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
                 "Zephyrus\\Routing\\RouteSignature::buildBaseUrl::196", // the elseif body only appends an empty string
             ],
         },
         "LogicalOr": {
             "ignore": [
                 "Zephyrus\\Data\\Database::placeholder::1073", // earlier key range check refuses it
-                "Zephyrus\\Http\\BodySize::postMaxSize::55", // the one on phpParses() is killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
-                "Zephyrus\\Http\\Error\\HttpExceptionResponder::parseAcceptHeader::261", // a range with an empty part never matches
-                "Zephyrus\\Http\\Error\\HttpExceptionResponder::preferredFormat::203", // same weights, same final choice
-                "Zephyrus\\Http\\IpRange::containsIpv4MappedBlock::223", // refused earlier by the mapped address check
-                "Zephyrus\\Http\\Request::normalizeIp::1012", // redundant with a later fallback
-                "Zephyrus\\Http\\Request::parseBody::838", // dead duplicate of the fall-through return
-                "Zephyrus\\Security\\AllowedHostsMiddleware::__construct::73", // a reason always implies a null entry
+                "Zephyrus\\Http\\BodySize::postMaxSize::51", // the one on phpParses() is killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
+                "Zephyrus\\Http\\Error\\HttpExceptionResponder::parseAcceptHeader::241", // a range with an empty part never matches
+                "Zephyrus\\Http\\Error\\HttpExceptionResponder::preferredFormat::183", // same weights, same final choice
+                "Zephyrus\\Http\\IpRange::containsIpv4MappedBlock::210", // refused earlier by the mapped address check
+                "Zephyrus\\Http\\Request::normalizeIp::845", // redundant with a later fallback
+                "Zephyrus\\Http\\Request::parseBody::686", // dead duplicate of the fall-through return
+                "Zephyrus\\Security\\AllowedHostsMiddleware::__construct::55", // a reason always implies a null entry
                 "Zephyrus\\Upload\\Uploader::assertContainedDirectory::377", // ancestor check refuses the same escapes first
                 "Zephyrus\\Upload\\Uploader::validateTargetName::450", // refused earlier by the trailing dot rule
                 "Zephyrus\\Validation\\Rules::timezone::403", // strict in_array refuses empty and non-strings
@@ -315,20 +315,20 @@
         },
         "LogicalOrAllSubExprNegation": {
             "ignore": [
-                "Zephyrus\\Http\\BodySize::iniFlag::117", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
-                "Zephyrus\\Http\\BodySize::postMaxSize::55", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
-                "Zephyrus\\Http\\Request::parseBody::838", // dead duplicate of the fall-through return
+                "Zephyrus\\Http\\BodySize::iniFlag::112", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
+                "Zephyrus\\Http\\BodySize::postMaxSize::51", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
+                "Zephyrus\\Http\\Request::parseBody::686", // dead duplicate of the fall-through return
             ],
         },
         "LogicalOrNegation": {
             "ignore": [
-                "Zephyrus\\Http\\Request::parseBody::838", // dead duplicate of the fall-through return
+                "Zephyrus\\Http\\Request::parseBody::686", // dead duplicate of the fall-through return
             ],
         },
         "LogicalOrSingleSubExprNegation": {
             "ignore": [
-                "Zephyrus\\Http\\BodySize::iniFlag::117", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
-                "Zephyrus\\Http\\Request::parseBody::838", // dead duplicate of the fall-through return
+                "Zephyrus\\Http\\BodySize::iniFlag::112", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
+                "Zephyrus\\Http\\Request::parseBody::686", // dead duplicate of the fall-through return
             ],
         },
         "MatchArmRemoval": {
@@ -336,7 +336,7 @@
                 "Zephyrus\\Core\\Config\\Environment::fromString::18", // the default arm also gives Production; the other arms are killed by EnvironmentTest::testFromStringStaging, Testing and Development
                 "Zephyrus\\Core\\Config\\EnvironmentContract::violations::112", // withRule() only stores the three typed rules, so the default arm never runs; the typed arms are killed by EnvironmentContractTest
                 "Zephyrus\\Exceptions\\MessageValue::describe::67", // get_debug_type(null) is 'null'; the other arms are killed by MessageValueTest::testDescribesEachType
-                "Zephyrus\\Http\\Request::readLimit::790", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
+                "Zephyrus\\Http\\Request::readLimit::638", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
                 "Zephyrus\\Session\\SessionManager::cookieSameSite::119", // SessionConfig refuses every SameSite but the three arms, so the default never runs; also hides the three arms, which SessionManagerRealSessionTest::testStartAppliesTheConfiguredSameSiteValue (Strict, None) and SessionIdleTimeoutTest::testStartAppliesTheIdleTimeoutToTheStoredExpiry (Lax) kill
             ],
         },
@@ -345,22 +345,22 @@
                 "Zephyrus\\Data\\Database::__construct::142", // exception mode is the PHP 8 default
                 "Zephyrus\\FileSystem\\Directory::delete::146", // only matters under open_basedir
                 "Zephyrus\\Formatting\\Formatter::percent::220", // ICU raises the max fraction digits
-                "Zephyrus\\Http\\SseEmitter::emit::37", // not killable in-process: the CLI SAPI drops header() and flush() is unobservable
+                "Zephyrus\\Http\\SseEmitter::emit::20", // not killable in-process: the CLI SAPI drops header() and flush() is unobservable
                 "Zephyrus\\Rendering\\LatteEngine::configureCache::222", // loaded class hides the refresh in-process
                 "Zephyrus\\Rendering\\LatteEngine::configureCache::234", // loaded class hides the refresh in-process
             ],
         },
         "Modulus": {
             "ignore": [
-                "Zephyrus\\Http\\IpRange::netmask::235", // netmask bytes never have the low bit set
+                "Zephyrus\\Http\\IpRange::netmask::222", // netmask bytes never have the low bit set
             ],
         },
         "NotIdentical": {
             "ignore": [
                 "Zephyrus\\Core\\HttpKernel::reportReadLimitBelowConfiguration::97", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
                 "Zephyrus\\Core\\HttpKernel::reportReadLimitBelowConfiguration::99", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
-                "Zephyrus\\Http\\Request::readBody::775", // php://input always yields a string
-                "Zephyrus\\Http\\Request::resolveClientIp::913", // redundant with a later fallback
+                "Zephyrus\\Http\\Request::readBody::623", // php://input always yields a string
+                "Zephyrus\\Http\\Request::resolveClientIp::753", // redundant with a later fallback
             ],
         },
         "NullSafePropertyCall": {
@@ -385,9 +385,9 @@
         },
         "PregMatchRemoveDollar": {
             "ignore": [
-                "Zephyrus\\Http\\Uri::isPortNumber::113", // the caller passes digits only
+                "Zephyrus\\Http\\Uri::isPortNumber::105", // the caller passes digits only
                 "Zephyrus\\Routing\\HandlerResolver::tryInt::350", // round-trip check refuses the value anyway
-                "Zephyrus\\Security\\AllowedHostsMiddleware::portNumber::265", // digits only, above 5 digits exceeds 65535
+                "Zephyrus\\Security\\AllowedHostsMiddleware::portNumber::233", // digits only, above 5 digits exceeds 65535
                 "Zephyrus\\Validation\\Rules::base64Url::844", // strict decode and re-encode refuse the same
                 "Zephyrus\\Validation\\Rules::rfc3339DateTime::379", // round-trip refuses what the regex refuses
             ],
@@ -395,19 +395,19 @@
         "PregMatchRemoveFlags": {
             "ignore": [
                 "Zephyrus\\Data\\Database::shapeFollowsText::1356", // s only changes '.', which the pattern never uses; also hides dropping i, which DatabaseColumnTypeCacheTest::testAStatementLedByBlanksOrCommentsKeepsItsCachedShape kills
-                "Zephyrus\\Http\\BodySize::declared::103", // value is trimmed, D is inert
-                "Zephyrus\\Http\\Uri::isPortNumber::113", // the caller passes digits only
+                "Zephyrus\\Http\\BodySize::declared::99", // value is trimmed, D is inert
+                "Zephyrus\\Http\\Uri::isPortNumber::105", // the caller passes digits only
                 "Zephyrus\\Routing\\HandlerResolver::tryInt::350", // round-trip check refuses the value anyway
-                "Zephyrus\\Security\\AllowedHostsMiddleware::portNumber::265", // digits only, above 5 digits exceeds 65535
-                "Zephyrus\\Security\\ContentSecurityPolicy::normalizeBase64Token::156", // values are trimmed before the pattern
-                "Zephyrus\\Security\\ContentSecurityPolicy::normalizeDirectiveName::166", // values are trimmed before the pattern
+                "Zephyrus\\Security\\AllowedHostsMiddleware::portNumber::233", // digits only, above 5 digits exceeds 65535
+                "Zephyrus\\Security\\ContentSecurityPolicy::normalizeBase64Token::147", // values are trimmed before the pattern
+                "Zephyrus\\Security\\ContentSecurityPolicy::normalizeDirectiveName::157", // values are trimmed before the pattern
                 "Zephyrus\\Validation\\Rules::base64Url::844", // strict decode and re-encode refuse the same
                 "Zephyrus\\Validation\\Rules::cardNumber::1301", // no trailing newline can occur here
                 "Zephyrus\\Validation\\Rules::cardNumberLuhn::1319", // no trailing newline can occur here
                 "Zephyrus\\Validation\\Rules::jsonPointer::1421", // no trailing newline can occur here
                 "Zephyrus\\Validation\\Rules::rfc3339DateTime::379", // round-trip refuses what the regex refuses
                 "Zephyrus\\Validation\\Rules::subnetMask::680", // no trailing newline can occur here
-                "Zephyrus\\Security\\ContentSecurityPolicyMiddleware::containsHashSource::232", // D is inert without $; also hides dropping i, which testDebugModeWarnsForAnUpperCaseHashSource kills
+                "Zephyrus\\Security\\ContentSecurityPolicyMiddleware::containsHashSource::201", // D is inert without $; also hides dropping i, which testDebugModeWarnsForAnUpperCaseHashSource kills
             ],
         },
         "PregQuote": {
@@ -431,18 +431,18 @@
                 "Zephyrus\\Event\\EventDispatcher::dispatch::152", // the empty path returns the same value
                 "Zephyrus\\FileSystem\\Directory::delete::142", // exists() is false after unlink anyway
                 "Zephyrus\\FileSystem\\SafePath::within::37", // a missing root also fails the next realpath
-                "Zephyrus\\Http\\Error\\HttpExceptionResponder::preferredFormat::184", // empty list falls through to the same result
-                "Zephyrus\\Http\\Error\\HttpExceptionResponder::preferredFormat::231", // empty list falls through to the same result
-                "Zephyrus\\Http\\Error\\HttpExceptionResponder::resolveCustomHandler::109", // empty list falls through to the same result
-                "Zephyrus\\Http\\HeaderBag::bearerToken::56", // an empty prefix gives the same token
-                "Zephyrus\\Http\\HeaderBag::isJson::77", // an empty media type is not JSON either
-                "Zephyrus\\Http\\IpRange::containsIpv4MappedBlock::224", // refused earlier by the mapped address check
-                "Zephyrus\\Http\\Request::isJsonContentType::1228", // an empty media type is not JSON either
-                "Zephyrus\\Http\\Request::nearestForwardedValue::1097", // redundant with a later fallback
-                "Zephyrus\\Http\\Request::normalizeIp::1013", // redundant with a later fallback
-                "Zephyrus\\Http\\Request::parseBody::841", // dead duplicate of the fall-through return
-                "Zephyrus\\Http\\Request::resolveClientIp::904", // redundant with a later fallback
-                "Zephyrus\\Http\\SapiEmitter::emitBody::62", // an empty body emits nothing either way
+                "Zephyrus\\Http\\Error\\HttpExceptionResponder::preferredFormat::164", // empty list falls through to the same result
+                "Zephyrus\\Http\\Error\\HttpExceptionResponder::preferredFormat::211", // empty list falls through to the same result
+                "Zephyrus\\Http\\Error\\HttpExceptionResponder::resolveCustomHandler::90", // empty list falls through to the same result
+                "Zephyrus\\Http\\HeaderBag::bearerToken::53", // an empty prefix gives the same token
+                "Zephyrus\\Http\\HeaderBag::isJson::74", // an empty media type is not JSON either
+                "Zephyrus\\Http\\IpRange::containsIpv4MappedBlock::211", // refused earlier by the mapped address check
+                "Zephyrus\\Http\\Request::isJsonContentType::1041", // an empty media type is not JSON either
+                "Zephyrus\\Http\\Request::nearestForwardedValue::923", // redundant with a later fallback
+                "Zephyrus\\Http\\Request::normalizeIp::846", // redundant with a later fallback
+                "Zephyrus\\Http\\Request::parseBody::689", // dead duplicate of the fall-through return
+                "Zephyrus\\Http\\Request::resolveClientIp::744", // redundant with a later fallback
+                "Zephyrus\\Http\\SapiEmitter::emitBody::56", // an empty body emits nothing either way
                 "Zephyrus\\Localization\\AcceptLanguageResolver::normalize::175", // star falls through to the same star
                 "Zephyrus\\Localization\\AcceptLanguageResolver::parseHeader::85", // blank header parses to no entries
                 "Zephyrus\\Localization\\AcceptLanguageResolver::parseQuality::152", // same effective weight
@@ -454,10 +454,10 @@
                 "Zephyrus\\Routing\\RouteCache::load::174", // load() returns null silently on a missing file
                 "Zephyrus\\Routing\\Router::joinPath::675", // Route::define normalises the path ends
                 "Zephyrus\\Routing\\Router::joinPath::679", // Route::define normalises the path ends
-                "Zephyrus\\Security\\AllowedHostsMiddleware::parseEntry::228", // bad port is refused by the reason check
-                "Zephyrus\\Security\\AllowedHostsMiddleware::parseHost::286", // unclosed bracket falls through to null
-                "Zephyrus\\Security\\AllowedHostsMiddleware::parseHost::302", // extra-colon hosts are refused by port or label
-                "Zephyrus\\Security\\SecureHeadersConfig::text::154", // empty falls through to the same return
+                "Zephyrus\\Security\\AllowedHostsMiddleware::parseEntry::197", // bad port is refused by the reason check
+                "Zephyrus\\Security\\AllowedHostsMiddleware::parseHost::248", // unclosed bracket falls through to null
+                "Zephyrus\\Security\\AllowedHostsMiddleware::parseHost::264", // extra-colon hosts are refused by port or label
+                "Zephyrus\\Security\\SecureHeadersConfig::text::128", // empty falls through to the same return
                 "Zephyrus\\Session\\DatabaseSessionHandler::forceStrictMode::156", // strict mode is already on
                 "Zephyrus\\Session\\SessionCsrfTokenManager::isTokenValid::50", // storedToken() turns empty into null
                 "Zephyrus\\Session\\SessionManager::destroy::216", // session id is empty after destroy
@@ -472,9 +472,9 @@
         "RoundingFamily": {
             "ignore": [
                 "Zephyrus\\Data\\Database::floatLiteral::1150", // same result for integral inputs
-                "Zephyrus\\Security\\Cryptography::randomString::288", // only changes surplus random bytes drawn
-                "Zephyrus\\Security\\Cryptography::base64urlDecode::440", // round() differs only at a length of 1 modulo 4, which strict decoding refuses with or without padding; also hides floor, which testDecryptAcceptsACiphertextCarryingBase64urlPadding kills
-                "Zephyrus\\Security\\Cryptography::randomHex::324", // x / 2 ends in .0 or .5 and round() goes up; also hides floor, which testRandomHexHasCorrectLength kills
+                "Zephyrus\\Security\\Cryptography::randomString::221", // only changes surplus random bytes drawn
+                "Zephyrus\\Security\\Cryptography::base64urlDecode::350", // round() differs only at a length of 1 modulo 4, which strict decoding refuses with or without padding; also hides floor, which testDecryptAcceptsACiphertextCarryingBase64urlPadding kills
+                "Zephyrus\\Security\\Cryptography::randomHex::253", // x / 2 ends in .0 or .5 and round() goes up; also hides floor, which testRandomHexHasCorrectLength kills
             ],
         },
         "Ternary": {
@@ -504,12 +504,12 @@
         },
         "UnwrapArrayFilter": {
             "ignore": [
-                "Zephyrus\\Http\\Request::filesOf::339", // files are already a list of uploads
+                "Zephyrus\\Http\\Request::filesOf::259", // files are already a list of uploads
             ],
         },
         "UnwrapArrayMap": {
             "ignore": [
-                "Zephyrus\\Http\\Response::isCookieScope::307", // a later trim covers it
+                "Zephyrus\\Http\\Response::isCookieScope::286", // a later trim covers it
                 "Zephyrus\\Rendering\\NamespacedLoader::assertDeclared::143", // array_map callback coerces back to string
                 "Zephyrus\\Routing\\HandlerResolver::describeType::422", // type string equals the type name
                 "Zephyrus\\Routing\\HandlerResolver::describeType::426", // type string equals the type name
@@ -559,8 +559,8 @@
                 "Zephyrus\\Event\\EventDispatcher::matchingRegistryKeys::239", // keys are never read
                 "Zephyrus\\Event\\EventDispatcher::matchingRegistryKeys::245", // keys are never read
                 "Zephyrus\\Event\\EventDispatcher::removeListener::41", // keys are never read
-                "Zephyrus\\Http\\Request::filesOf::339", // files are already a list of uploads
-                "Zephyrus\\Http\\Request::uploadObjectsOf::1301", // files are already a list of uploads
+                "Zephyrus\\Http\\Request::filesOf::259", // files are already a list of uploads
+                "Zephyrus\\Http\\Request::uploadObjectsOf::1111", // files are already a list of uploads
                 "Zephyrus\\Localization\\Translator::resolveLocaleChain::78", // the chain is iterated and its first element keeps key 0
                 "Zephyrus\\Localization\\Translator::validPipeNames::308", // implode ignores keys
                 "Zephyrus\\Routing\\RouteCollection::allowedMethodsForPath::433", // sort reindexes the list
@@ -574,8 +574,8 @@
                 "Zephyrus\\Routing\\Router::middlewareGroup::136", // router re-expands and dedupes the middlewares
                 "Zephyrus\\Routing\\Router::withoutMiddleware::197", // router re-expands and dedupes the middlewares
                 "Zephyrus\\Routing\\Router::withoutMiddleware::202", // router re-expands and dedupes the middlewares
-                "Zephyrus\\Security\\ContentSecurityPolicy::normalizeDirectiveValues::208", // the list is already sequential
-                "Zephyrus\\Security\\ContentSecurityPolicyMiddleware::__construct::82", // only iterated
+                "Zephyrus\\Security\\ContentSecurityPolicy::normalizeDirectiveValues::198", // the list is already sequential
+                "Zephyrus\\Security\\ContentSecurityPolicyMiddleware::__construct::53", // only iterated
                 "Zephyrus\\Upload\\FileUpload::flattenPhpEntry::133", // a key in one list only yields nothing
                 "Zephyrus\\Upload\\Uploader::__construct::128", // list only feeds in_array and implode
                 "Zephyrus\\Upload\\Uploader::__construct::132", // list only feeds in_array and implode
@@ -586,7 +586,7 @@
         "UnwrapFinally": {
             "ignore": [
                 "Zephyrus\\Exceptions\\RegexCompilation::error::27", // preg_match cannot throw here
-                "Zephyrus\\Security\\Cryptography::hashFile::252", // handle is freed on scope exit
+                "Zephyrus\\Security\\Cryptography::hashFile::189", // handle is freed on scope exit
             ],
         },
         "UnwrapLtrim": {
@@ -622,12 +622,12 @@
             "ignore": [
                 "Zephyrus\\Core\\Config\\Configuration::fromFile::325", // extension is lowercased by the loader
                 "Zephyrus\\Core\\DebugIntegration::matchesSensitivePattern::597", // the pattern carries the i flag
-                "Zephyrus\\Http\\BodySize::iniFlag::117", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
-                "Zephyrus\\Http\\Request::httpScheme::751", // value is already lowercased upstream
-                "Zephyrus\\Http\\Request::isDefaultPortForScheme::1217", // value is already lowercased upstream
-                "Zephyrus\\Http\\Request::normalizeIp::1012", // redundant with a later fallback
-                "Zephyrus\\Http\\Response::withHeader::195", // constructor lowercases the keys again
-                "Zephyrus\\Http\\Response::withHeaders::235", // constructor lowercases the keys again
+                "Zephyrus\\Http\\BodySize::iniFlag::112", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
+                "Zephyrus\\Http\\Request::httpScheme::602", // value is already lowercased upstream
+                "Zephyrus\\Http\\Request::isDefaultPortForScheme::1030", // value is already lowercased upstream
+                "Zephyrus\\Http\\Request::normalizeIp::845", // redundant with a later fallback
+                "Zephyrus\\Http\\Response::withHeader::182", // constructor lowercases the keys again
+                "Zephyrus\\Http\\Response::withHeaders::220", // constructor lowercases the keys again
                 "Zephyrus\\Upload\\Uploader::sniffMimeType::253", // finfo already returns trimmed lowercase
             ],
         },
@@ -644,10 +644,10 @@
                 "Zephyrus\\Core\\Config\\ConfigSection::getFloat::159", // filter_var already trims
                 "Zephyrus\\Core\\Config\\ConfigSection::getInt::126", // filter_var already trims
                 "Zephyrus\\Core\\HttpKernel::reportReadLimitBelowConfiguration::96", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
-                "Zephyrus\\Http\\Error\\HttpExceptionResponder::parseAcceptHeader::249", // a later trim covers it
-                "Zephyrus\\Http\\Error\\HttpExceptionResponder::parseAcceptHeader::255", // a later trim covers it
-                "Zephyrus\\Http\\Error\\HttpExceptionResponder::parseAcceptHeader::272", // differs only on a NUL byte after q=, which no server passes in a header
-                "Zephyrus\\Http\\Request::parseForwardedElement::1198", // a later trim or lowercase compensates
+                "Zephyrus\\Http\\Error\\HttpExceptionResponder::parseAcceptHeader::229", // a later trim covers it
+                "Zephyrus\\Http\\Error\\HttpExceptionResponder::parseAcceptHeader::235", // a later trim covers it
+                "Zephyrus\\Http\\Error\\HttpExceptionResponder::parseAcceptHeader::252", // differs only on a NUL byte after q=, which no server passes in a header
+                "Zephyrus\\Http\\Request::parseForwardedElement::1011", // a later trim or lowercase compensates
                 "Zephyrus\\Localization\\AcceptLanguageResolver::parseHeader::84", // blank header parses to no entries
                 "Zephyrus\\Localization\\AcceptLanguageResolver::parseHeader::92", // a later trim covers it
                 "Zephyrus\\Localization\\AcceptLanguageResolver::parseHeader::98", // a later trim covers it

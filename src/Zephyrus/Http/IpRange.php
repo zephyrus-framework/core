@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace Zephyrus\Http;
 
 /**
- * Parses IP addresses and CIDR ranges for trusted proxy and allowlist matching.
- *
- * Input it cannot parse is a non-match. Refused: a range with bits set after its prefix, and an IPv4-mapped
- * or dotted-quad IPv6 range shorter than /96.
+ * Matches an IP address against addresses and CIDR ranges, for trusted proxies and allowlists.
+ * Refuses a range with bits set after its prefix, and an IPv4-mapped or dotted-quad IPv6 range shorter than /96.
  */
 final class IpRange
 {
@@ -16,15 +14,13 @@ final class IpRange
 
     private const string EMBEDDED_REFUSAL = 'an IPv6 range shorter than /96 that embeds an IPv4 address covers far more than the IPv4 range it names, use the IPv4 form instead, such as 10.0.0.0/8';
 
-    /** Whether $range is an address or range this class can match against. Refused forms are not valid. */
+    /** Whether $range is an IP address or a CIDR range that this class accepts. */
     public static function isValid(string $range): bool
     {
         return self::parse($range) !== null;
     }
 
-    /**
-     * Whether $ip is inside $range. A range without a prefix is an exact match. Malformed input returns false.
-     */
+    /** Whether $ip is inside $range, or equal to it without a prefix; malformed or refused input never matches. */
     public static function contains(string $range, string $ip): bool
     {
         $parsed = self::parse($range);
@@ -55,7 +51,7 @@ final class IpRange
         return (ord($ipBinary[$fullBytes]) & $mask) === (ord($networkBinary[$fullBytes]) & $mask);
     }
 
-    /** Why an address or range cannot be matched, or null when it can. */
+    /** Returns why an address or range cannot be matched, or null when it can. */
     public static function invalidEntryReason(string $entry): ?string
     {
         $parsed = self::split($entry);
@@ -79,14 +75,12 @@ final class IpRange
         return $parsed;
     }
 
-    /** The reason a parsed range is refused, or null. */
     private static function refusal(string $range, string $binary, int $prefix): ?string
     {
         return self::embeddedIpv4Refusal($range, $binary, $prefix)
             ?? self::hostBitsRefusal($range, $binary, $prefix);
     }
 
-    /** Refuses an IPv6 range shorter than /96 that embeds an IPv4 address: it masks the IPv4 part away. */
     private static function embeddedIpv4Refusal(string $range, string $binary, int $prefix): ?string
     {
         if ($prefix >= 96 || !self::embedsIpv4($range, $binary)) {
@@ -131,7 +125,6 @@ final class IpRange
         return [$binary, $prefix];
     }
 
-    /** Whether the address is IPv4-mapped, or written with a dotted quad inside an IPv6 literal. */
     private static function embedsIpv4(string $range, string $binary): bool
     {
         return self::isIpv4Mapped($binary) || (str_contains($range, '.') && str_contains($range, ':'));
@@ -142,7 +135,6 @@ final class IpRange
         return strlen($binary) === 16 && substr($binary, 0, 12) === str_repeat("\0", 10) . "\xff\xff";
     }
 
-    /** Refuses a range whose address has bits after its prefix, naming the range it really covers. */
     private static function hostBitsRefusal(string $range, string $binary, int $prefix): ?string
     {
         if (!self::hasBitsAfterPrefix($binary, $prefix)) {
@@ -182,10 +174,7 @@ final class IpRange
         );
     }
 
-    /**
-     * Refuses an IPv6 range at /96 or longer with host bits, and names the IPv4 range it means. The IPv6
-     * network is withheld only when it would cover every IPv4 peer.
-     */
+    /** Suggests no IPv6 network when it would cover every IPv4 peer. */
     private static function embeddedIpv4HostBitsRefusal(string $range, string $binary, int $prefix): string
     {
         $address = explode('/', $range, 2)[0];
@@ -215,9 +204,7 @@ final class IpRange
         );
     }
 
-    /**
-     * Whether an IPv6 network with this prefix contains every IPv4-mapped address (::ffff:0:0/96).
-     */
+    /** Whether the network contains ::ffff:0:0/96, every IPv4-mapped address. */
     private static function containsIpv4MappedBlock(string $binary, int $prefix): bool
     {
         if (strlen($binary) !== 16 || $prefix > 96) {
@@ -239,7 +226,6 @@ final class IpRange
         return str_pad($mask, $length, "\0");
     }
 
-    /** Whether any bit after the first $prefix bits of the binary address is set. */
     private static function hasBitsAfterPrefix(string $binary, int $prefix): bool
     {
         if ($prefix >= strlen($binary) * 8) {
@@ -254,7 +240,7 @@ final class IpRange
         return ltrim(substr($binary, $byte + 1), "\0") !== '';
     }
 
-    /** Rejects leading-zero octets and zone identifiers, which inet_pton may accept on some platforms. */
+    /** inet_pton() may accept leading-zero octets and zone identifiers on some platforms. */
     private static function toBinary(string $address): ?string
     {
         if (filter_var($address, FILTER_VALIDATE_IP) === false) {

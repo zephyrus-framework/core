@@ -11,40 +11,15 @@ use Zephyrus\Http\Request;
 use Zephyrus\Http\Response;
 
 /**
- * Appends a Content-Security-Policy header to responses that do not already carry one with a non-blank value.
- *
- * Accepts a ContentSecurityPolicy object or a raw string, and sends nothing when the policy is
- * blank. Report-only mode uses Content-Security-Policy-Report-Only.
- *
- * Nonces are opt-in per directive. A nonce is 16 CSPRNG bytes, base64 encoded, regenerated for
- * every request and never reused across requests. The first nonced middleware of a request mints
- * it, the others and nonce() reuse it. The policy is rebuilt per request from the immutable
- * template, so the header always carries that request's nonce.
- *
- *   $policy = ContentSecurityPolicy::create()
- *       ->withDirective('default-src', "'self'")
- *       ->withDirective('script-src', "'self'");
- *
- *   $app = ApplicationBuilder::create()
- *       ->withMiddleware(new ContentSecurityPolicyMiddleware($policy, nonceDirectives: ['script-src']))
- *       ->build();
- *
- * Template: <script nonce="{nonce()}">...</script>
- *
- * A nonce or hash makes browsers ignore 'unsafe-inline' in the same directive, which would silently
- * stop inline scripts. Debug mode warns about that combination for a ContentSecurityPolicy object only,
- * and the policy is never rewritten.
- *
- * Register this middleware AFTER SecureHeadersMiddleware, or leave its csp empty: the innermost
- * middleware writes the header first and wins, and KernelBuilder::build() refuses the reverse order
- * among global middlewares when the csp is set.
+ * Adds a Content-Security-Policy header to each response that does not already carry a non-blank one.
+ * The nonce is new on every request and shared with nonce(): never serve its page from a shared cache.
+ * A nonce or a hash makes browsers ignore 'unsafe-inline' in the same directive.
+ * Register it after SecureHeadersMiddleware, or leave that one's csp empty: the innermost middleware wins.
  */
 final readonly class ContentSecurityPolicyMiddleware implements MiddlewareInterface
 {
-    /** Request attribute carrying the nonce shared by every nonced CSP middleware of the request. */
     private const string NONCE_ATTRIBUTE = 'zephyrus.csp_nonce';
 
-    /** Request attribute listing the headers that outer nonced CSP middleware will write. */
     private const string ANNOUNCED_HEADERS_ATTRIBUTE = 'zephyrus.csp_headers';
 
     private string $policy;
@@ -55,13 +30,9 @@ final readonly class ContentSecurityPolicyMiddleware implements MiddlewareInterf
     private array $nonceDirectives;
 
     /**
-     * @param list<string> $nonceDirectives Directives that receive the
-     *   per-request nonce, e.g. ['script-src']. Empty (the default) disables
-     *   nonce generation entirely and leaves the emitted header untouched.
+     * @param list<string> $nonceDirectives Directives given the nonce, such as ['script-src']; empty for no nonce.
      *
-     * @throws InvalidArgumentException When the policy holds a control character.
-     * @throws InvalidArgumentException When nonce directives are requested for
-     *   a raw string policy, which cannot be extended safely.
+     * @throws InvalidArgumentException When the policy holds a control character, or a raw string is to take a nonce.
      */
     public function __construct(
         ContentSecurityPolicy|string $policy,
@@ -119,7 +90,6 @@ final readonly class ContentSecurityPolicyMiddleware implements MiddlewareInterf
         }
 
         if ($this->nonceDirectives === [] || $this->nonceTemplate === null) {
-            // No nonce: the static policy is sent as configured.
             if ($this->policy !== '') {
                 $request = $this->announcing($request);
             }
@@ -174,7 +144,6 @@ final readonly class ContentSecurityPolicyMiddleware implements MiddlewareInterf
         );
     }
 
-    /** Debug only: warns about 'unsafe-inline' beside a nonce or hash in the same directive. */
     private function warnOnUnsafeInline(ContentSecurityPolicy $policy): void
     {
         if (!App::isDebug()) {

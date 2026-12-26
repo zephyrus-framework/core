@@ -6,52 +6,19 @@ namespace Zephyrus\Security;
 
 use Zephyrus\FileSystem\SafePath;
 
-/**
- * Stateless cryptographic helpers built on libsodium (ext-sodium).
- *
- * Encryption is XChaCha20-Poly1305 IETF AEAD, password hashing is Argon2id and
- * hashing is BLAKE2b.
- *
- * ## Encryption format
- *
- * `encrypt()` returns base64url(nonce || ciphertext): a fresh random 24-byte
- * nonce per call, then the ciphertext with its 16-byte Poly1305 tag. The tag
- * covers the ciphertext and the context.
- *
- * ## Context binding
- *
- * `$context` is additional authenticated data: it is neither secret nor stored,
- * and `decrypt()` must receive it verbatim. A ciphertext moved to another tenant,
- * table, column or row fails to open. The empty default keeps existing ciphertext
- * opening; adopting a context on populated data means decrypting and
- * re-encrypting, there is no in-place upgrade.
- *
- * ## Key requirements
- *
- * - Encryption key: exactly 32 bytes, not all-zero (see `generateEncryptionKey()`).
- * - BLAKE2b key: `null` for an unkeyed hash, otherwise 16-64 bytes. An empty
- *   string is rejected.
- */
+/** Static helpers over libsodium: XChaCha20-Poly1305 encryption, Argon2id password hashing, BLAKE2b digests. */
 final class Cryptography
 {
-    /**
-     * Expected key length for XChaCha20-Poly1305 IETF encryption.
-     */
     public const int ENCRYPTION_KEY_BYTES = SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_KEYBYTES;
 
-    /**
-     * Nonce length for XChaCha20-Poly1305 IETF.
-     */
     private const int NONCE_BYTES = SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES;
 
     /**
-     * Encrypt a plaintext string with XChaCha20-Poly1305 AEAD.
+     * Encrypts with XChaCha20-Poly1305 under a fresh random nonce, which the base64url result carries.
      *
-     * @param string $plaintext The data to encrypt.
-     * @param string $key       A 32-byte encryption key (raw binary).
-     * @param string $context   Additional authenticated data, e.g. "tenant:42|table:client|column:ssn".
-     *                          Must be repeated verbatim by `decrypt()`.
-     * @return string Base64url-encoded nonce and ciphertext.
+     * @param string $key 32 raw bytes, from generateEncryptionKey() or decodeKey().
+     * @param string $context Authenticated, but neither secret nor stored: decrypt() needs the same string.
+     *
      * @throws CryptographyException If the key is invalid or encryption fails.
      */
     public static function encrypt(
@@ -78,14 +45,9 @@ final class Cryptography
     }
 
     /**
-     * Decrypt a ciphertext string produced by `encrypt()`.
+     * Decrypts the output of encrypt(), given the same key and context.
      *
-     * @param string $encoded The base64url-encoded ciphertext.
-     * @param string $key     The same 32-byte key used for encryption.
-     * @param string $context The same context passed to `encrypt()`; a mismatch fails like tampering.
-     * @return string The decrypted plaintext.
-     * @throws CryptographyException If the key is invalid, the payload is malformed,
-     *                               or authentication fails (wrong key or context, tampering).
+     * @throws CryptographyException If the key, the payload or the context is wrong, or the ciphertext was altered.
      */
     public static function decrypt(
         #[\SensitiveParameter] string $encoded,
@@ -121,16 +83,11 @@ final class Cryptography
     }
 
     /**
-     * Hash a password with Argon2id at the interactive limits.
+     * Hashes a password with Argon2id at the interactive limits.
+     * Changing or losing the pepper invalidates every hash made with it.
      *
-     * The pepper, a secret kept outside the database, is prepended with no delimiter,
-     * so distinct pairs can collide: pepper 'A' with password 'B' matches pepper null
-     * with password 'AB'. Use a fixed-length pepper (e.g. 32 bytes) to rule that out.
-     * The construction is kept as is, since changing it invalidates every stored peppered hash.
+     * @param string|null $pepper Secret kept outside the database, prepended with no separator: use a fixed length.
      *
-     * @param string      $password The password to hash.
-     * @param string|null $pepper   Optional secret pepper to prepend.
-     * @return string The hashed password string (suitable for storage).
      * @throws CryptographyException If hashing fails.
      */
     public static function hashPassword(
@@ -152,13 +109,7 @@ final class Cryptography
         return $hash;
     }
 
-    /**
-     * Verify a password against a hash produced by `hashPassword()`.
-     *
-     * @param string      $password The password to check.
-     * @param string      $hash     The stored hash from `hashPassword()`.
-     * @param string|null $pepper   The same pepper used during hashing (if any).
-     */
+    /** Checks a password against a hash from hashPassword(), with the same pepper; false when the hash is malformed. */
     public static function verifyPassword(
         #[\SensitiveParameter] string $password,
         #[\SensitiveParameter] string $hash,
@@ -173,10 +124,7 @@ final class Cryptography
         }
     }
 
-    /**
-     * Check if a password hash needs to be rehashed (e.g. after security
-     * parameter changes). Returns true when the hash cannot be parsed.
-     */
+    /** Whether a hash was made with other parameters or cannot be parsed. */
     public static function needsRehash(#[\SensitiveParameter] string $hash): bool
     {
         try {
@@ -191,16 +139,12 @@ final class Cryptography
     }
 
     /**
-     * Compute a BLAKE2b hash of the given data.
+     * Returns the hex BLAKE2b digest of $data, keyed when $key is given.
      *
-     * Pass `null` (or omit the key) for an unkeyed digest. An empty key is rejected.
+     * @param string|null $key 16 to 64 bytes; an empty string is refused, null is the unkeyed hash.
+     * @param int $length Digest size in bytes, 16 to 64.
      *
-     * @param string      $data   The data to hash.
-     * @param string|null $key    Optional 16-64 byte key for keyed hashing.
-     * @param int         $length Output length in bytes (16-64, default 32).
-     * @return string Hex-encoded hash.
-     * @throws CryptographyException If the key is present but not 16-64 bytes,
-     *                               or $length is outside 16-64.
+     * @throws CryptographyException If the key or the length is out of range.
      */
     public static function hash(
         #[\SensitiveParameter] string $data,
@@ -219,16 +163,9 @@ final class Cryptography
     }
 
     /**
-     * Compute a BLAKE2b hash of a file's contents, read in 8 KB chunks.
+     * Returns the digest of a file, read in chunks, with the $key and $length rules of hash().
      *
-     * Pass `null` (or omit the key) for an unkeyed digest. An empty key is rejected.
-     *
-     * @param string      $path   Absolute path to the file.
-     * @param string|null $key    Optional 16-64 byte key for keyed hashing.
-     * @param int         $length Output length in bytes (16-64, default 32).
-     * @return string Hex-encoded hash.
-     * @throws CryptographyException If the key is invalid, the file is missing or
-     *                               unreadable, or hashing fails.
+     * @throws CryptographyException If the file is missing or unreadable, or the key or the length is out of range.
      */
     public static function hashFile(
         string $path,
@@ -270,12 +207,8 @@ final class Cryptography
     }
 
     /**
-     * Generate a cryptographically secure random string.
+     * Returns a secure random string of A-Z, a-z, 0-9, "-" and "_".
      *
-     * Uses a URL-safe base64 alphabet (A-Z, a-z, 0-9, -, _).
-     *
-     * @param int $length Desired string length in characters.
-     * @return string Random URL-safe string of the requested length.
      * @throws CryptographyException If $length is below 1.
      */
     public static function randomString(int $length): string
@@ -292,10 +225,8 @@ final class Cryptography
     }
 
     /**
-     * Generate cryptographically secure random bytes.
+     * Returns cryptographically secure random bytes.
      *
-     * @param int $length Number of bytes.
-     * @return string Raw random bytes.
      * @throws CryptographyException If $length is below 1.
      */
     public static function randomBytes(int $length): string
@@ -308,10 +239,8 @@ final class Cryptography
     }
 
     /**
-     * Generate a cryptographically secure random hex string.
+     * Returns a secure random hex string of $length characters, 4 bits each.
      *
-     * @param int $length Number of hex characters (must be even for full bytes).
-     * @return string Hex string.
      * @throws CryptographyException If $length is below 1.
      */
     public static function randomHex(int $length): string
@@ -325,29 +254,22 @@ final class Cryptography
         return substr(bin2hex(random_bytes($bytesNeeded)), 0, $length);
     }
 
-    /**
-     * Generate a cryptographically secure random integer in the given range.
-     * A $min greater than $max raises a ValueError.
-     */
+    /** Returns a secure random integer from $min to $max, both included; $min above $max raises a ValueError. */
     public static function randomInt(int $min, int $max): int
     {
         return random_int($min, $max);
     }
 
-    /**
-     * Generate a new random encryption key for XChaCha20-Poly1305.
-     *
-     * @return string 32-byte raw binary key.
-     */
+    /** Returns a new random key for encrypt(), as 32 raw bytes; encodeKey() gives the form to store. */
     public static function generateEncryptionKey(): string
     {
         return sodium_crypto_aead_xchacha20poly1305_ietf_keygen();
     }
 
     /**
-     * Generate a new Ed25519 signing keypair.
+     * Returns a new Ed25519 signing key pair, hex-encoded.
      *
-     * @return array{publicKey: string, secretKey: string} Hex-encoded keys.
+     * @return array{publicKey: string, secretKey: string}
      */
     public static function generateSigningKeyPair(): array
     {
@@ -359,21 +281,16 @@ final class Cryptography
         ];
     }
 
-    /**
-     * Encode an encryption key as base64url for safe storage in config/env.
-     */
+    /** Encodes a raw key as base64url, to keep in the environment and never in the repository. */
     public static function encodeKey(#[\SensitiveParameter] string $key): string
     {
         return self::base64urlEncode($key);
     }
 
     /**
-     * Decode a base64url-encoded encryption key to raw bytes.
+     * Decodes an encryption key from base64url, refusing a wrong length and the all-zero key.
      *
-     * The decoded bytes are validated as an encryption key, so an empty value is refused.
-     *
-     * @throws CryptographyException If the value is not base64url, or does not
-     *                               decode to a valid 32-byte encryption key.
+     * @throws CryptographyException If the value is not base64url or not a valid encryption key.
      */
     public static function decodeKey(#[\SensitiveParameter] string $encoded): string
     {
@@ -387,11 +304,7 @@ final class Cryptography
         return $key;
     }
 
-    /**
-     * Rejects wrong lengths and the all-zero key, which a configuration mistake produces.
-     *
-     * The zero-key check uses hash_equals, not ===, so it is constant-time.
-     */
+    /** hash_equals(), not ===, keeps the all-zero check constant-time. */
     private static function validateEncryptionKey(#[\SensitiveParameter] string $key): void
     {
         if (strlen($key) !== self::ENCRYPTION_KEY_BYTES) {
@@ -409,10 +322,7 @@ final class Cryptography
         }
     }
 
-    /**
-     * An empty key is refused: libsodium reads it as no key, which would return an
-     * unkeyed digest that looks like a MAC. `null` remains the explicit unkeyed choice.
-     */
+    /** libsodium reads an empty key as no key, and would return an unkeyed digest that looks like a MAC. */
     private static function validateHashKey(#[\SensitiveParameter] ?string $key): void
     {
         if ($key === null) {

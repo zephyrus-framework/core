@@ -20,10 +20,7 @@ use function substr;
 use function trim;
 
 /**
- * The size of a request body: one measure for Request::fromGlobals(), which truncates a body over its read limit, and
- * MaxBodySizeMiddleware, which refuses one over its budget (its docblock describes the measure). Also the rules
- * Request::fromGlobals() and HttpKernel share on what PHP parses and on an incomplete body. In Http because the
- * request is measured before any middleware exists.
+ * Judges the size and completeness of a request body the same way for every caller.
  *
  * @internal
  */
@@ -45,10 +42,9 @@ final class BodySize
     }
 
     /**
-     * PHP's post_max_size in bytes when PHP parses this body itself under a server API that applies the limit, 0
-     * otherwise (the CLI, no limit, or a body PHP leaves whole in php://input).
+     * Returns PHP's post_max_size in bytes, or 0 when PHP applies no such limit to this body, as under the CLI.
      *
-     * @param string $method The method as the server gave it: PHP parses a POST only, case-sensitively.
+     * @param string $method As the server gave it: PHP parses a POST only, case-sensitively.
      */
     public static function postMaxSize(string $method, ?string $contentType): int
     {
@@ -56,15 +52,15 @@ final class BodySize
             return 0;
         }
 
-        // Silenced: PHP already warned at startup about an invalid value, and reads it the same way.
+        // Silenced: PHP already warned at startup about an invalid value.
         return max(0, @ini_parse_quantity((string) ini_get('post_max_size')));
     }
 
     /**
-     * Whether the body ended early: an upload PHP ended without its boundary (UPLOAD_ERR_PARTIAL), or fewer bytes than
-     * its Content-Length. A Content-Encoding makes the length count the encoded bytes, so it is not compared.
+     * Whether the body ended early: a partial upload, or fewer bytes than its Content-Length.
+     * With a Content-Encoding the length counts the encoded bytes, so it is not compared.
      *
-     * @param string|null $raw Null when PHP parsed the body and kept none to compare (see phpConsumes()).
+     * @param string|null $raw Null when PHP parsed the body and kept none to compare.
      * @param array<string, FileUpload|array<int, FileUpload>> $files
      */
     public static function isIncomplete(HeaderBag $headers, ?string $raw, array $files): bool
@@ -84,7 +80,7 @@ final class BodySize
     /**
      * Whether PHP parses this body itself and leaves php://input empty: a multipart POST.
      *
-     * @param string $method The method as the server gave it.
+     * @param string $method As the server gave it.
      */
     public static function phpConsumes(string $method, ?string $contentType): bool
     {
@@ -103,7 +99,6 @@ final class BodySize
         return preg_match('/^\d+$/D', $contentLength) === 1 ? (int) $contentLength : null;
     }
 
-    /** Whether PHP parses this body into $_POST and $_FILES before the application runs. */
     private static function phpParses(string $method, ?string $contentType): bool
     {
         return $method === 'POST'
@@ -111,13 +106,13 @@ final class BodySize
             && in_array(self::mediaType($contentType), ['application/x-www-form-urlencoded', 'multipart/form-data'], true);
     }
 
-    /** An ini boolean read as PHP reads it: on, yes or true in any case, or a non-zero number. */
+    /** PHP reads on, yes and true, in any case, and any non-zero number as true. */
     private static function iniFlag(string $value): bool
     {
         return in_array(strtolower($value), ['on', 'yes', 'true'], true) || (int) $value !== 0;
     }
 
-    /** The media type PHP matches its body parsers against: lowercased, cut at the first ";", "," or space. */
+    /** Cut where PHP cuts it to match its body parsers. */
     private static function mediaType(?string $contentType): string
     {
         $contentType ??= '';

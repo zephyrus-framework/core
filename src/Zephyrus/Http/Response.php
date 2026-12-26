@@ -9,19 +9,14 @@ use Zephyrus\Exceptions\MessageValue;
 
 final readonly class Response
 {
-    /** RFC 9110 token: the characters a header field name may contain. */
     private const HEADER_NAME_PATTERN = "/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/D";
 
-    /**
-     * A single leading "/" (not "//"), then no backslash and no ASCII control character. Browsers read "/\" like "//",
-     * another host.
-     */
+    /** Browsers read "/\" like "//", another host. */
     private const LOCAL_PATH_PATTERN = '#^/(?![/\\\\])[^\x00-\x1F\x7F\\\\]*+$#D';
 
     /** RFC 9110 allows HTAB as the only control character in a field value. */
     private const HEADER_VALUE_FORBIDDEN_PATTERN = '/[\x00-\x08\x0A-\x1F\x7F]/';
 
-    /** A leading "/", then printable ASCII without space, "," or ";". */
     private const COOKIE_PATH_PATTERN = '#^/[\x21-\x2B\x2D-\x3A\x3C-\x7E]*+$#D';
 
     private const COOKIE_DOMAIN_PATTERN = '/^\.?[A-Za-z0-9-]++(?:\.[A-Za-z0-9-]++)*+$/D';
@@ -65,12 +60,12 @@ final readonly class Response
     public array $headers;
 
     /**
-     * Header values and cookies are stored as given; use withHeader() and withCookie() for computed or request values.
+     * Stores headers and cookies unchecked: use withHeader() and withCookie() for a computed or request value.
      *
      * @param array<string, string> $headers
-     * @param array<array-key, string> $cookies A list of Set-Cookie values, each emitted on its own line after the headers.
+     * @param array<array-key, string> $cookies A list of Set-Cookie values, never a name => value map.
      *
-     * @throws InvalidArgumentException When $cookies is not a list: use withCookie() to name a cookie.
+     * @throws InvalidArgumentException When $cookies is not a list.
      */
     public function __construct(
         public string $body = '',
@@ -87,9 +82,7 @@ final readonly class Response
         $this->headers = array_change_key_case($headers);
     }
 
-    /**
-     * Whether a header value is free of control characters other than HTAB, the RFC 9110 rule for field values.
-     */
+    /** Whether a header value holds no control character other than HTAB. */
     public static function isValidHeaderValue(string $value): bool
     {
         return preg_match(self::HEADER_VALUE_FORBIDDEN_PATTERN, $value) !== 1;
@@ -109,9 +102,7 @@ final readonly class Response
         ]);
     }
 
-    /**
-     * @param mixed $payload Any value supported by json_encode
-     */
+    /** Encodes $payload as JSON, or throws a JsonException when it cannot, such as on invalid UTF-8. */
     public static function json(mixed $payload, int $status = 200): self
     {
         return new self(
@@ -129,9 +120,9 @@ final readonly class Response
     }
 
     /**
-     * Redirects to $url with an empty body. Never pass user input here: use localRedirect().
+     * Redirects to $url with an empty body. Never pass it request input: use localRedirect().
      *
-     * Default status 302. 301 and 308 are cacheable, 303 suits redirect-after-POST, 307 and 308 keep the method.
+     * @param int $status 303 suits a redirect after a POST, 307 and 308 keep the method, 301 and 308 are cacheable.
      *
      * @throws InvalidArgumentException When $url holds a control character other than HTAB.
      */
@@ -148,10 +139,7 @@ final readonly class Response
     }
 
     /**
-     * Redirects to $target when it is a local path, otherwise to $fallback. Use it for targets read from a request.
-     *
-     * See isLocalPath() for what counts as local. A non-string $target falls back too. A percent-encoded CRLF stays
-     * local: it is inert in a Location header.
+     * Redirects to $target when isLocalPath() accepts it, otherwise to $fallback: use it for request input.
      *
      * @throws InvalidArgumentException When $fallback is not a local path.
      */
@@ -171,8 +159,8 @@ final readonly class Response
     }
 
     /**
-     * Whether $path is a local path: a single leading "/", no backslash and no ASCII control character.
-     * A redirect target, not a filesystem path: dot segments are allowed.
+     * Whether $path starts with a single "/" and holds no backslash and no ASCII control character.
+     * For a redirect target, not a filesystem path: dot segments are allowed.
      */
     public static function isLocalPath(string $path): bool
     {
@@ -180,10 +168,9 @@ final readonly class Response
     }
 
     /**
-     * Returns a copy with the header set. The name and the value are validated.
+     * Returns a copy with the header set, once its name and value are validated.
      *
-     * @throws InvalidArgumentException When $name is not a valid header name.
-     * @throws InvalidArgumentException When $value holds a control character other than HTAB.
+     * @throws InvalidArgumentException When the name is invalid or the value holds a control character other than HTAB.
      */
     #[\NoDiscard]
     public function withHeader(string $name, string $value): self
@@ -206,10 +193,8 @@ final readonly class Response
      * Returns a copy with the headers set, as withHeader() does.
      *
      * @param array<string, string> $headers
-     * @throws InvalidArgumentException When a key is an integer: a list, or a numeric name PHP cast to int.
-     * @throws InvalidArgumentException When any name is not a valid header name.
-     * @throws InvalidArgumentException When a value is not a string.
-     * @throws InvalidArgumentException When any value holds a control character other than HTAB.
+     *
+     * @throws InvalidArgumentException When a name or a value is not a string, or withHeader() would refuse it.
      */
     #[\NoDiscard]
     public function withHeaders(array $headers): self
@@ -244,18 +229,12 @@ final readonly class Response
     }
 
     /**
-     * Returns a copy that sets a cookie on its own Set-Cookie line, replacing an earlier cookie of the same name, domain
-     * and path (never a constructor line without Path=, which browsers scope to the request's directory, nor one marked
-     * Partitioned, which browsers store apart).
+     * Returns a copy that sets a cookie on its own Set-Cookie line, replacing one of the same name, domain and path.
+     * Secure is on whatever the session setting says: pass $secure = false for plain-HTTP development.
      *
-     * Secure, HttpOnly, SameSite=Lax and the path "/" unless told otherwise; Secure is on even where the session
-     * setting is "auto", so pass $secure = false explicitly for plain-HTTP development. The value is percent-encoded as
-     * setcookie() does, and the value is hidden from a stack trace's arguments. A null $maxAge makes a browser-session
-     * cookie; 0 expires the cookie.
+     * @param int|null $maxAge In seconds: null for a browser-session cookie, 0 to expire it.
      *
-     * @throws InvalidArgumentException When $name is not a token, or $maxAge, $path, $domain or $sameSite is invalid.
-     * @throws InvalidArgumentException When browsers would discard the cookie: SameSite=None, or a __Secure- or
-     *     __Host- name, without Secure; a __Host- name with a domain or a path other than "/".
+     * @throws InvalidArgumentException When an argument is invalid or browsers would discard the cookie.
      */
     #[\NoDiscard]
     public function withCookie(
@@ -301,7 +280,7 @@ final readonly class Response
         );
     }
 
-    /** Whether a Set-Cookie line is the cookie browsers identify by this name, domain and path; a partitioned line never is. */
+    /** Browsers store a Partitioned cookie apart, so its line never matches. */
     private static function isCookieScope(string $line, string $name, ?string $domain, string $path): bool
     {
         $parts = array_map('trim', explode(';', $line));
@@ -328,7 +307,7 @@ final readonly class Response
             && $linePath === $path;
     }
 
-    /** Lowercases a cookie domain and drops one leading dot, as browsers compare domains. */
+    /** Browsers compare domains without case or a leading dot. */
     private static function normalizeCookieDomain(?string $domain): ?string
     {
         if ($domain === null) {
@@ -338,9 +317,6 @@ final readonly class Response
         return strtolower(str_starts_with($domain, '.') ? substr($domain, 1) : $domain);
     }
 
-    /**
-     * @throws InvalidArgumentException
-     */
     private static function assertValidCookieAttributes(
         string $name,
         ?int $maxAge,
@@ -389,11 +365,7 @@ final readonly class Response
         }
     }
 
-    /**
-     * Refuses the combinations browsers silently drop. Prefixes are matched case-insensitively, as browsers do.
-     *
-     * @throws InvalidArgumentException
-     */
+    /** Browsers drop these cookies silently, and match the prefixes case-insensitively. */
     private static function assertBrowsersKeepCookie(
         string $name,
         string $path,
@@ -423,11 +395,6 @@ final readonly class Response
         }
     }
 
-    /**
-     * Refuses a name outside the RFC 9110 token charset.
-     *
-     * @throws InvalidArgumentException
-     */
     private static function assertValidHeaderName(string $name): void
     {
         if (preg_match(self::HEADER_NAME_PATTERN, $name) !== 1) {
@@ -438,11 +405,6 @@ final readonly class Response
         }
     }
 
-    /**
-     * Refuses a control character other than HTAB.
-     *
-     * @throws InvalidArgumentException
-     */
     private static function assertValidHeaderValue(string $name, string $value): void
     {
         if (!self::isValidHeaderValue($value)) {
@@ -453,19 +415,13 @@ final readonly class Response
         }
     }
 
-    /**
-     * Whether a header is present, whatever its value. The name is matched case-insensitively.
-     * "Set-Cookie" is also present when withCookie() added a cookie.
-     */
+    /** Whether a header is present, its name in any letter case; the cookies count as "Set-Cookie". */
     public function hasHeader(string $name): bool
     {
         return $this->getHeader($name) !== null || ($this->cookies !== [] && strcasecmp($name, 'set-cookie') === 0);
     }
 
-    /**
-     * The stored value of a header, or null when it is absent. The name is matched case-insensitively.
-     * Cookies added by withCookie() are not headers: they are in $cookies.
-     */
+    /** Returns a header's value, its name in any letter case, or null; withCookie() cookies are only in $cookies. */
     public function getHeader(string $name): ?string
     {
         foreach ($this->headers as $existing => $value) {
@@ -477,10 +433,7 @@ final readonly class Response
         return null;
     }
 
-    /**
-     * Whether a header is present with a non-blank value. A blank value counts as absent.
-     * "Set-Cookie" is also present when withCookie() added a cookie.
-     */
+    /** Whether a header is present with a non-blank value; the cookies count as "Set-Cookie". */
     public function hasNonBlankHeader(string $name): bool
     {
         return ($this->cookies !== [] && strcasecmp($name, 'set-cookie') === 0)
@@ -488,8 +441,8 @@ final readonly class Response
     }
 
     /**
-     * Returns a copy without a header. Removing "Set-Cookie" removes the cookies of withCookie() and the constructor;
-     * those PHP queued itself (session_start(), setcookie()) are still sent.
+     * Returns a copy without a header. "Set-Cookie" also removes every cookie of the response,
+     * but not those PHP queued itself (session_start(), setcookie()).
      */
     #[\NoDiscard]
     public function withoutHeader(string $name): self
@@ -529,8 +482,7 @@ final readonly class Response
     }
 
     /**
-     * The header lines send() emits, e.g. "x-trace-id: abc", then one "set-cookie" line per cookie. Does not touch
-     * the SAPI.
+     * Returns the header lines send() emits, such as "x-trace-id: abc", with one "set-cookie" line per cookie.
      *
      * @return list<string>
      */

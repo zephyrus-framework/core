@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace Zephyrus\Http;
 
-/**
- * Wraps the rest of the pipeline. See the Middleware section of the README for an example.
- */
+/** Wraps the rest of the pipeline: calls $next, or answers in its place. */
 interface MiddlewareInterface
 {
     /**

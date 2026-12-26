@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace Zephyrus\Http;
 
-/**
- * Immutable, read-only collection of request cookies.
- */
+/** Immutable, read-only collection of request cookies. */
 final readonly class CookieJar
 {
     /**

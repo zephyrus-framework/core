@@ -6,10 +6,7 @@ namespace Zephyrus\Security;
 
 use Zephyrus\Http\Request;
 
-/**
- * Decides whether a request may proceed. Wrap in AuthGuardMiddleware (401 on false);
- * PredicateAuthGuard covers a closure.
- */
+/** Decides whether a request may proceed; AuthGuardMiddleware answers a refusal, with a 401 by default. */
 interface AuthGuardInterface
 {
     public function isAuthorized(Request $request): bool;

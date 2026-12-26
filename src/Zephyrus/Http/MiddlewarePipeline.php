@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace Zephyrus\Http;
 
-/**
- * Immutable chain of middlewares. The first one piped runs outermost.
- */
+/** Immutable chain of middlewares. The first one piped runs outermost. */
 final class MiddlewarePipeline
 {
     /**

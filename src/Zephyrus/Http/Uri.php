@@ -5,15 +5,13 @@ declare(strict_types=1);
 namespace Zephyrus\Http;
 
 /**
- * Immutable value object representing a parsed URI.
- *
- * Built from a full URL string, with typed accessors per component. Malformed input never throws: an unreadable
- * authority is kept as written, and refusing such a request is up to the caller.
+ * Immutable URI, parsed from a full URL.
+ * Malformed input never throws: an unreadable authority is kept as written, for the caller to refuse.
  */
 final readonly class Uri
 {
     /**
-     * A C0 control character or DEL, not a general sanitiser.
+     * Matches a C0 control character or DEL; not a general sanitiser.
      *
      * @internal
      */
@@ -29,9 +27,7 @@ final readonly class Uri
     private string $queryString;
     private string $fragment;
 
-    /**
-     * @param string $url Full URL string (e.g. "https://example.com:8443/users?page=2#top").
-     */
+    /** @param string $url Full URL, such as "https://example.com:8443/users?page=2#top". */
     public function __construct(private string $url)
     {
         $parts = parse_url($url);
@@ -49,10 +45,7 @@ final readonly class Uri
     }
 
     /**
-     * Splits a URL that parse_url() refused, keeping each part as written.
-     *
-     * Nothing is invented: an unreadable authority is not replaced by "localhost", so the scheme and host the
-     * caller sees are the ones sent. "localhost" is the default only when the URL has no authority.
+     * Keeps an unreadable host as written, so the caller sees what was sent; "localhost" stands for a missing one only.
      *
      * @return array{scheme?: string, host?: string, port?: int, path?: string, query?: string, fragment?: string}
      */
@@ -76,8 +69,7 @@ final readonly class Uri
 
             $host = $authority;
 
-            // Only a valid port number is split off; anything else stays in the host, so a host
-            // allowlist never approves a host that was not sent.
+            // An invalid port stays in the host, so an allowlist never approves a host that was not sent.
             if (preg_match('#^(\[[^\]]*\]|[^:]*):(\d+)$#D', $authority, $portMatch) === 1
                 && self::isPortNumber($portMatch[2])) {
                 $host = $portMatch[1];
@@ -124,8 +116,8 @@ final readonly class Uri
     }
 
     /**
-     * The authority as written (userinfo and port included, not lowercased), or the lowercased host when the URL
-     * has no scheme. Do not build URLs from it: it keeps the userinfo.
+     * Returns the authority as written, or the lowercased host when the URL has no scheme.
+     * Never build a URL from it: it keeps the userinfo.
      */
     public function authority(): string
     {
@@ -148,11 +140,7 @@ final readonly class Uri
         return $this->queryString;
     }
 
-    /**
-     * Whether the path as written holds a control character or DEL.
-     *
-     * path() shows such a byte as "_", except when parse_url() refused the URL: the path is then kept as written.
-     */
+    /** Whether the path as written holds a control character or DEL, which path() may show as "_". */
     public function pathHasControlCharacter(): bool
     {
         return preg_match(self::CONTROL_CHARACTER_PATTERN, self::rawPath($this->url)) === 1;
@@ -180,7 +168,6 @@ final readonly class Uri
         return $base;
     }
 
-    /** The URL as given to the constructor. */
     public function full(): string
     {
         return $this->url;
@@ -191,7 +178,6 @@ final readonly class Uri
         return $this->url;
     }
 
-    /** The text between "scheme://" and the first "/", "?" or "#", or null without a scheme. */
     private static function rawAuthority(string $url): ?string
     {
         if (preg_match(self::SCHEME_PATTERN, $url, $matches) !== 1) {
@@ -201,7 +187,6 @@ final readonly class Uri
         return self::cutAuthority(substr($url, strlen($matches[0])));
     }
 
-    /** The text from the end of the authority (if any) up to the first "?" or "#". */
     private static function rawPath(string $url): string
     {
         if (preg_match(self::SCHEME_PATTERN, $url, $matches) === 1) {
@@ -212,7 +197,6 @@ final readonly class Uri
         return substr($url, 0, strcspn($url, '?#'));
     }
 
-    /** The authority at the start of the text after "scheme://". */
     private static function cutAuthority(string $afterScheme): string
     {
         return substr($afterScheme, 0, strcspn($afterScheme, '/?#'));

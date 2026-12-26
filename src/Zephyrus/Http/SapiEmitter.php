@@ -5,15 +5,9 @@ declare(strict_types=1);
 namespace Zephyrus\Http;
 
 /**
- * Emits a {@see Response} to the PHP SAPI: status line, all headers, then body.
- *
- * The body is written in chunks of $chunkSize bytes (default 8192, must be positive).
- * Headers are skipped when they have already been sent. A header replaces one PHP already queued under the same
- * name, except Set-Cookie: each cookie line is added, so the session cookie and setcookie() calls survive.
- *
- * ```php
- * (new SapiEmitter(chunkSize: 4096))->emit($kernel->handle(Request::fromGlobals()));
- * ```
+ * Emits a Response to the PHP SAPI: status line, headers, then the body in chunks.
+ * Skips the headers when some have already been sent, and still writes the body.
+ * Adds each Set-Cookie line to those PHP queued, so the session cookie survives; other headers replace the queued one.
  */
 final class SapiEmitter implements EmitterInterface
 {

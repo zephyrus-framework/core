@@ -9,45 +9,13 @@ use Zephyrus\Routing\RouteMatch;
 use Zephyrus\Upload\FileUpload;
 use Zephyrus\Upload\UploadException;
 
-/**
- * Immutable HTTP request value object.
- *
- * Exposes uri(), body(), headers() and cookies() as sub-objects. Query
- * parameters, uploaded files, route attributes and client IP are flat
- * properties with convenience accessors.
- */
+/** Immutable HTTP request: every with*() method returns a copy. */
 final readonly class Request
 {
-    /**
-     * Set to true by HttpKernel when no route matched (the response is a 404 or 405).
-     *
-     * Validating middlewares can read it to decline answering for a resource that
-     * does not exist. Decorating middlewares (security headers, CSP) must ignore it
-     * and keep running, so error responses still get their headers. Never set on a
-     * matched route. See CsrfMiddleware for the reference use.
-     */
+    /** Set to true when no route matched: a validating middleware passes it through, a decorating one ignores it. */
     public const ATTRIBUTE_UNMATCHED_ROUTE = '_zephyrus.unmatched_route';
 
-    /**
-     * The placeholders this request took from its URL, keyed by name. Empty when no route matched
-     * or the Request was built outside the kernel; use withRouteParameters() in tests.
-     *
-     * They are also merged into $attributes, so a guard must check isRouteParameter()
-     * before trusting an attribute. Provenance is kept by name and survives an
-     * overwrite: a later middleware setting the same name does not make the URL value
-     * safe. Route registration refuses a placeholder named after a framework attribute;
-     * see Route::RESERVED_PARAMETER_NAMES. See RequestAttributeGuard.
-     *
-     * @var array<string, string>
-     */
-
-    /**
-     * Forwarding headers read by default once REMOTE_ADDR is a trusted proxy: the X-Forwarded-* family only.
-     *
-     * Each is safe only when the nearest proxy writes it on every request, see fromGlobals(). A proxy
-     * passes other forwarding headers through, so reading one of those would trust a value the caller
-     * controls. Opt into Forwarded or a vendor header by name through $trustedHeaders.
-     */
+    /** Read by default from a trusted proxy. Each is safe only when the nearest proxy writes it on every request. */
     public const TRUSTED_HEADERS_DEFAULT = [
         'x-forwarded-for',
         'x-forwarded-host',
@@ -55,10 +23,7 @@ final readonly class Request
         'x-forwarded-port',
     ];
 
-    /**
-     * Every forwarding header this class can read. Configuration rejects any other
-     * name (SecurityConfig::fromArray()), since an unknown name would have no effect.
-     */
+    /** Every forwarding header this class can read; the configuration refuses any other name. */
     public const TRUSTED_HEADERS_SUPPORTED = [
         'x-forwarded-for',
         'x-forwarded-host',
@@ -87,8 +52,7 @@ final readonly class Request
     private CookieJar $cookieJar;
 
     /**
-     * A path without a leading "/" is read as rooted, and "*" as "/", as fromGlobals() does;
-     * an http(s) URL is kept as it is.
+     * Reads a path without a leading "/" as rooted, and "*" as "/".
      *
      * @param RequestBody|array<string, mixed> $body
      * @param array<int|string, mixed>|null $query Null derives the query from the URI.
@@ -96,8 +60,7 @@ final readonly class Request
      * @param CookieJar|array<string, string> $cookies
      * @param array<string, mixed> $attributes
      * @param array<string, mixed> $files Native $_FILES entries or FileUpload values.
-     * @param array<string, string> $routeParameters Placeholders taken from the URL, see $routeParameters.
-     * @param Route|null $matchedRoute The route this request was dispatched to, see route().
+     * @param array<string, string> $routeParameters Taken from the URL; the kernel also merges them into $attributes.
      */
     public function __construct(
         public string $method,
@@ -128,45 +91,19 @@ final readonly class Request
     }
 
     /**
-     * Build a Request from PHP superglobals. This is the primary entry point
-     * for production use in public/index.php.
+     * Builds the request from the PHP superglobals, or from the arrays given in their place.
+     * The nearest proxy must write each trusted header on every request, or the caller chooses its value.
+     * A chunked or Content-Encoding body cut short, or a multipart POST cut in its text fields, can pass for complete.
      *
-     * The nearest proxy must write each header in $trustedHeaders on every request, by overwriting
-     * or appending; one that writes it only sometimes lets the caller choose the value. Apache's
-     * mod_proxy appends X-Forwarded-Host only when the request has a Host and never writes -Proto
-     * or -Port: add `RequestHeader unset X-Forwarded-Host early`, `RequestHeader set X-Forwarded-Proto
-     * expr=%{REQUEST_SCHEME}`, and in each vhost `RequestHeader set X-Forwarded-Port` with the port
-     * that vhost listens on (443 for TLS, 80 otherwise). List allowed_hosts in production.
-     *
-     * A body shorter than its Content-Length (without a Content-Encoding), or holding an upload PHP ended without its
-     * boundary (UPLOAD_ERR_PARTIAL), is incomplete: fields and raw body empty, files still listed,
-     * RequestBody::isMalformed() true, and HttpKernel refuses it with a 400. A chunked body cut short, a multipart
-     * POST cut in or between its text fields (CSRF does not catch it when the token travels in a header), and a body
-     * with a Content-Encoding cut short, cannot be told from a complete one.
-     *
-     * @param array<string, mixed>|null  $server
-     * @param array<string, mixed>|null  $get
-     * @param array<string, mixed>|null  $post
+     * @param array<string, mixed>|null $server
+     * @param array<string, mixed>|null $get
+     * @param array<string, mixed>|null $post
      * @param array<string, string>|null $cookie
-     * @param array<string, mixed>|null  $files
-     * @param string|null                $rawBody        Injected for testing; defaults to php://input.
-     * @param string[]                   $trustedProxies IP addresses/CIDR ranges whose forwarded
-     *                                                   headers are trusted. Use ['*'] for all.
-     * @param string[]                   $trustedHeaders Which forwarding headers may be read once
-     *                                                   the peer is a trusted proxy. Names are
-     *                                                   case-insensitive. Defaults to the
-     *                                                   X-Forwarded-* family; pass [] to read none.
-     * @param int                        $maxBodySize    The read limit, 2 MB by default: pass
-     *                                                   $config->security->maxBodySize. A body is read at most one
-     *                                                   byte past it. A body over it, or a declared Content-Length
-     *                                                   over it (raw body then empty), is left unparsed and
-     *                                                   truncated (RequestBody::isTruncated()), even on a GET, and
-     *                                                   refused before any controller (413 by default). A multipart
-     *                                                   body, which PHP parses itself, is measured on its fields and
-     *                                                   files as MaxBodySizeMiddleware measures it, and truncated
-     *                                                   the same way over the limit. 0 reads the whole body. A form
-     *                                                   POST (urlencoded or multipart) that PHP parses itself is read
-     *                                                   with post_max_size instead when it is smaller or this is 0.
+     * @param array<string, mixed>|null $files
+     * @param string|null $rawBody Null reads php://input.
+     * @param string[] $trustedProxies IP addresses or CIDR ranges; ['*'] trusts every peer and is for development only.
+     * @param string[] $trustedHeaders Names read from a trusted proxy, in any case; an unknown one is ignored.
+     * @param int $maxBodySize Read limit in bytes, 0 for none; post_max_size also caps a form POST.
      *
      * @throws \InvalidArgumentException When $maxBodySize is negative.
      */
@@ -232,11 +169,7 @@ final readonly class Request
     }
 
     /**
-     * Convenience factory for testing. Accepts plain arrays for all parameters
-     * and constructs sub-objects internally. It does not parse $rawBody: to test
-     * a malformed body, use the constructor with `new RequestBody([], $raw, malformed: true)`.
-     * A path without a leading "/" is read as rooted, and "*" as "/", as fromGlobals() does;
-     * an http(s) URL is kept as it is.
+     * Builds a request from plain arrays, for tests; it does not parse $rawBody.
      *
      * @param array<string, mixed> $body
      * @param array<int|string, mixed>|null $query Null derives the query from the URI.
@@ -272,23 +205,14 @@ final readonly class Request
         );
     }
 
-    // ------------------------------------------------------------------
-    // Sub-object accessors
-    // ------------------------------------------------------------------
-
     public function uri(): Uri
     {
         return $this->uri;
     }
 
     /**
-     * The request path as sent: still percent-encoded, with a leading run of slashes collapsed.
-     *
-     * Use this rather than uri()->path() for any decision (guards, allowlists, rate-limit
-     * keys): a literal route segment is matched against these raw bytes, so a prefix
-     * check here sees what the router dispatches. A parameter segment stays encoded
-     * here, so read its decoded value with routeParameter(). A trailing slash is kept
-     * here; the router ignores it unless trailing-slash tolerance is off.
+     * Returns the path as sent, still percent-encoded, with a leading run of slashes collapsed.
+     * Use it, not uri()->path(), for guards and allowlists; it keeps a trailing slash the router ignores by default.
      */
     public function path(): string
     {
@@ -309,10 +233,6 @@ final readonly class Request
     {
         return $this->cookieJar;
     }
-
-    // ------------------------------------------------------------------
-    // Flat accessors (query, files, attributes, method, client IP)
-    // ------------------------------------------------------------------
 
     public function query(string $key, mixed $default = null): mixed
     {
@@ -347,21 +267,15 @@ final readonly class Request
         return $this->attributes[$key] ?? $default;
     }
 
-    /**
-     * The value this request took from its URL under $name, or $default.
-     *
-     * Unlike attribute(), it never returns a value a middleware published.
-     */
+    /** Returns a value taken from the URL, or $default; unlike attribute(), never one a middleware published. */
     public function routeParameter(string $name, ?string $default = null): ?string
     {
         return $this->routeParameters[$name] ?? $default;
     }
 
     /**
-     * Whether $name was supplied by a URL segment of the matched route.
-     *
-     * An authorisation decision keyed on an attribute must check this first: a URL
-     * value says nothing about the caller. See RequestAttributeGuard.
+     * Whether the URL supplied $name, even when a middleware later overwrote the attribute.
+     * Check it before an authorisation decision on an attribute: a URL value says nothing about the caller.
      */
     public function isRouteParameter(string $name): bool
     {
@@ -374,8 +288,8 @@ final readonly class Request
     }
 
     /**
-     * The client IP: the forwarded client when REMOTE_ADDR is a trusted proxy, REMOTE_ADDR otherwise.
-     * When that is null, the valid `client_ip` request attribute is used, then $default.
+     * Returns the forwarded client when REMOTE_ADDR is a trusted proxy, REMOTE_ADDR otherwise.
+     * When that is null, falls back to a valid `client_ip` attribute, then to $default.
      */
     public function clientIp(?string $default = null): ?string
     {
@@ -394,13 +308,7 @@ final readonly class Request
         return $default;
     }
 
-    // ------------------------------------------------------------------
-    // Convenience accessors
-    // ------------------------------------------------------------------
-
-    /**
-     * Get a parameter from the request body first, then query string.
-     */
+    /** Reads the body first, then the query string. */
     public function getParameter(string $name, mixed $default = null): mixed
     {
         if ($this->body->has($name)) {
@@ -410,7 +318,7 @@ final readonly class Request
     }
 
     /**
-     * Get all parameters merged from body and query.
+     * Merges the query string and the body, which wins on a shared string key.
      *
      * @return array<int|string, mixed>
      */
@@ -419,17 +327,10 @@ final readonly class Request
         return array_merge($this->query, $this->body->all());
     }
 
-    /**
-     * Get a header value by name.
-     */
     public function getHeader(string $name, ?string $default = null): ?string
     {
         return $this->headerBag->get($name, $default);
     }
-
-    // ------------------------------------------------------------------
-    // Immutable attribute mutation
-    // ------------------------------------------------------------------
 
     #[\NoDiscard]
     public function withAttribute(string $key, mixed $value): self
@@ -474,7 +375,7 @@ final readonly class Request
     }
 
     /**
-     * Publish placeholders into $attributes and record them in $routeParameters.
+     * Records values taken from the URL and merges them into $attributes.
      *
      * @param array<string, string> $parameters
      */
@@ -484,9 +385,7 @@ final readonly class Request
         return $this->withPublishedParameters($parameters, $this->matchedRoute);
     }
 
-    /**
-     * Record the matched route and publish its parameters, as withRouteParameters() does.
-     */
+    /** Records the matched route and publishes its parameters, as withRouteParameters() does. */
     #[\NoDiscard]
     public function withMatchedRoute(RouteMatch $match): self
     {
@@ -513,18 +412,11 @@ final readonly class Request
         );
     }
 
-    /**
-     * The route this request was dispatched to, or null before routing. Use it
-     * to identify the handler's route; path() keeps spelling the URL as sent.
-     */
+    /** Returns the matched route, or null before routing and when none matched. */
     public function route(): ?Route
     {
         return $this->matchedRoute;
     }
-
-    // ------------------------------------------------------------------
-    // Private: fromGlobals helpers
-    // ------------------------------------------------------------------
 
     /**
      * @param  array<string, mixed> $server
@@ -552,12 +444,6 @@ final readonly class Request
         return $headers;
     }
 
-    /**
-     * Canonicalise the URI of every Request, whichever construction path it came from.
-     *
-     * A string is rooted as a target. A Uri is rooted unless it is absolute (`scheme://`), and is
-     * returned unchanged when already canonical.
-     */
     private static function canonicalizeUri(Uri|string $uri): Uri
     {
         if (!$uri instanceof Uri) {
@@ -582,15 +468,9 @@ final readonly class Request
         return $query;
     }
 
-    /**
-     * Canonicalise an origin-form target ("/admin") or an absolute URL ("https://host/admin").
-     *
-     * Only the path is touched: the "//" after a scheme is structural and must survive.
-     */
     private static function canonicalizeUrl(string $url): string
     {
-        // Absolute form, anchored so a query value such as
-        // "/redirect?to=http://elsewhere" is not mistaken for a scheme.
+        // Anchored, so the URL in "/redirect?to=http://elsewhere" is not read as a scheme.
         if (preg_match(self::SCHEME_PATTERN, $url, $matches) !== 1) {
             return self::collapseLeadingSlashes($url);
         }
@@ -601,14 +481,7 @@ final readonly class Request
         return substr($url, 0, $pathStart) . self::collapseLeadingSlashes(substr($url, $pathStart));
     }
 
-    /**
-     * Collapse a leading run of slashes in an origin-form request target.
-     *
-     * Same collapse as RouteCollection::normalizePath(): on a bare path parse_url() reads a
-     * leading "//token" as an authority, so path() and the dispatched route would otherwise
-     * disagree. Collapsing rather than rejecting keeps request construction free of a new
-     * failure path. Interior duplicate slashes are left alone.
-     */
+    /** parse_url() reads a leading "//token" as an authority, so path() and the router would disagree. */
     private static function collapseLeadingSlashes(string $requestUri): string
     {
         if (!str_starts_with($requestUri, '//')) {
@@ -618,11 +491,6 @@ final readonly class Request
         return '/' . ltrim($requestUri, '/');
     }
 
-    /**
-     * Root an origin-form target: "*" and "" become "/", and a missing leading slash is added.
-     *
-     * An http(s) absolute URL is returned unchanged.
-     */
     private static function rootTarget(string $target): string
     {
         if (preg_match(self::HTTP_URL_PATTERN, $target) === 1) {
@@ -637,17 +505,11 @@ final readonly class Request
     }
 
     /**
-     * Build the absolute request URL from the server values and the forwarded headers.
-     *
-     * Forwarded inputs are gated by $trustedHeaders, the same allowlist as the client
-     * IP. An empty list means nothing is read forwarded. X-Forwarded-Host, -Proto and
-     * -Port keep their last entry, read as absent when empty; see fromGlobals() for what
-     * the nearest proxy must do. An absolute-form target gives only its path and query,
-     * whatever the peer.
+     * An absolute-form target gives only its path and query, whatever the peer.
      *
      * @param array<string, mixed> $server
-     * @param list<string>         $trustedHeaders
-     * @param string[]             $trustedProxies
+     * @param list<string> $trustedHeaders
+     * @param string[] $trustedProxies
      */
     private static function buildUri(array $server, array $trustedHeaders = [], array $trustedProxies = []): string
     {
@@ -704,7 +566,6 @@ final readonly class Request
         return $scheme . '://' . $host . $requestUri;
     }
 
-    /** Whether an authority carries a port: after the "]" of a bracketed IP literal, after the name otherwise. */
     private static function hasPort(string $authority): bool
     {
         $closingBracket = strrpos($authority, ']');
@@ -712,10 +573,7 @@ final readonly class Request
         return str_contains($closingBracket === false ? $authority : substr($authority, $closingBracket + 1), ':');
     }
 
-    /**
-     * Returns the host unchanged when it is a host name or bracketed IP literal, with
-     * its port only when portNumber() accepts it. Any other value is percent-encoded whole.
-     */
+    /** A malformed host is percent-encoded whole, so it cannot add a path or a user to the URL. */
     private static function authorityHost(string $host): string
     {
         if (preg_match('/^(\[[0-9A-Fa-f:.]+\]|[A-Za-z0-9._~-]+)(?::([0-9]+))?$/D', $host, $matches) !== 1) {
@@ -729,9 +587,6 @@ final readonly class Request
         return $host;
     }
 
-    /**
-     * The port when it is a decimal number without leading zeros, at most 65535, otherwise null.
-     */
     private static function portNumber(?string $port): ?string
     {
         if ($port === null || preg_match('/^[1-9][0-9]{0,4}$/D', $port) !== 1 || (int) $port > 65535) {
@@ -741,11 +596,7 @@ final readonly class Request
         return $port;
     }
 
-    /**
-     * The scheme when it is http or https, otherwise null.
-     *
-     * @return 'http'|'https'|null
-     */
+    /** @return 'http'|'https'|null */
     private static function httpScheme(?string $scheme): ?string
     {
         $scheme = strtolower((string) $scheme);
@@ -753,10 +604,7 @@ final readonly class Request
         return in_array($scheme, ['http', 'https'], true) ? $scheme : null;
     }
 
-    /**
-     * Reads the body, at most $maxBytes + 1 bytes when $maxBytes is positive, and nothing when the declared length is
-     * over it. $cut is set when the body was read past $maxBytes, so it is not parsed.
-     */
+    /** Reads at most one byte past a positive $maxBytes, enough to know the body goes over it. */
     private static function readBody(?string $injected, ?int $declared, int $maxBytes, bool &$cut): string
     {
         if ($maxBytes === 0) {
@@ -784,7 +632,7 @@ final readonly class Request
         return $raw;
     }
 
-    /** $maxBodySize, lowered to post_max_size when PHP applies it: PHP drops or cuts a form POST's fields past it. */
+    /** PHP drops or cuts the fields of a form POST past post_max_size. */
     private static function readLimit(int $maxBodySize, int $postMaxSize): int
     {
         return match (true) {
@@ -857,8 +705,7 @@ final readonly class Request
             return $method;
         }
 
-        // A non-scalar body override is ignored: casting it would raise an E_WARNING
-        // ("Array to string conversion") before the kernel's error handling exists.
+        // Casting an array would raise a warning before the kernel's error handling exists.
         $bodyOverride = $parsedBody['_method'] ?? null;
 
         $override = $headers['x-http-method-override']
@@ -877,19 +724,12 @@ final readonly class Request
     }
 
     /**
-     * Resolve the IP of the original caller, for rate limiting, allowlists and audit records.
+     * A malformed Forwarded header yields null, not REMOTE_ADDR, so an allowlist denies it.
      *
-     * Headers are read only when REMOTE_ADDR is a trusted proxy and the header is in
-     * $trustedHeaders. The forwarded chain is walked from the right, skipping trusted
-     * proxies: a conforming proxy appends to the right, so a caller can only prepend.
-     * The first untrusted hop is the client. The leftmost entry is the answer only
-     * when every hop is a trusted proxy. A malformed Forwarded header yields null, not
-     * REMOTE_ADDR, so an allowlist denies it.
-     *
-     * @param array<string, mixed>  $server
+     * @param array<string, mixed> $server
      * @param array<string, string> $headers
-     * @param string[]              $trustedProxies
-     * @param list<string>          $trustedHeaders already normalized and gated on the peer
+     * @param string[] $trustedProxies
+     * @param list<string> $trustedHeaders
      */
     private static function resolveClientIp(
         array $server,
@@ -917,8 +757,7 @@ final readonly class Request
             return self::walkForwardedChain($chain, $trustedProxies);
         }
 
-        // Single-value vendor headers are read only when no chain header yielded a hop. They
-        // are trusted only if the nearest proxy overwrites them, which is why they are not in TRUSTED_HEADERS_DEFAULT.
+        // Safe only when the nearest proxy overwrites them, so they are not in TRUSTED_HEADERS_DEFAULT.
         foreach (['x-real-ip', 'cf-connecting-ip', 'x-client-ip'] as $header) {
             if (!in_array($header, $trustedHeaders, true)) {
                 continue;
@@ -934,15 +773,11 @@ final readonly class Request
     }
 
     /**
-     * The forwarded hops as IP addresses, outermost first, without REMOTE_ADDR.
+     * A malformed Forwarded header yields null: the caller must not fall back to another header.
      *
-     * RFC 7239 Forwarded wins over X-Forwarded-For when both yield hops. Entries that
-     * are not IPs are dropped, not fatal: the walk never reaches junk left of the client.
-     * A malformed Forwarded header yields null, and the caller must not fall back to other headers.
-     *
-     * @param  array<string, string> $headers
-     * @param  list<string>          $trustedHeaders
-     * @return list<string>|null
+     * @param array<string, string> $headers
+     * @param list<string> $trustedHeaders
+     * @return list<string>|null Outermost first, without REMOTE_ADDR.
      */
     private static function forwardedChain(array $headers, array $trustedHeaders): ?array
     {
@@ -983,12 +818,10 @@ final readonly class Request
     }
 
     /**
-     * Return the outermost hop that is not a trusted proxy, scanning from the innermost end.
+     * Scans from the right, where a conforming proxy appends: a caller can only prepend.
      *
-     * Hops are popped by membership in $trustedProxies, not by count, so adding or removing a proxy layer needs no change.
-     *
-     * @param list<string> $chain          outermost first, innermost last
-     * @param string[]     $trustedProxies
+     * @param list<string> $chain Outermost first.
+     * @param string[] $trustedProxies
      */
     private static function walkForwardedChain(array $chain, array $trustedProxies): ?string
     {
@@ -998,7 +831,7 @@ final readonly class Request
             }
         }
 
-        // Every hop is trusted, so the outermost entry is the best answer available (also for ['*']).
+        // Every hop is trusted, so the outermost entry is the best answer available.
         return $chain[0] ?? null;
     }
 
@@ -1036,12 +869,7 @@ final readonly class Request
     }
 
     /**
-     * Lowercase, trim and de-duplicate the header names, dropping any not in TRUSTED_HEADERS_SUPPORTED.
-     *
-     * Dropping is safe because an unknown name enables nothing; SecurityConfig::fromArray()
-     * rejects it at boot, so the typo is reported there.
-     *
-     * @param  array<mixed> $trustedHeaders
+     * @param array<mixed> $trustedHeaders
      * @return list<string>
      */
     private static function normalizeTrustedHeaders(array $trustedHeaders): array
@@ -1088,9 +916,7 @@ final readonly class Request
         return false;
     }
 
-    /**
-     * The last entry of an X-Forwarded-* value, lowercased: the value the nearest proxy wrote. Null when it is empty.
-     */
+    /** The last entry is the one the nearest proxy wrote; an empty one counts as absent. */
     private static function nearestForwardedValue(mixed $value): ?string
     {
         if (!is_scalar($value)) {
@@ -1105,14 +931,10 @@ final readonly class Request
     }
 
     /**
-     * The proto, host and port of the Forwarded element that the outermost trusted proxy appended, for buildUri().
-     *
-     * The walk starts from the right, where a conforming proxy appends: a caller can only
-     * prepend. It stops at the first element whose "for" is not a
-     * trusted proxy. When every element is trusted, the first one wins. An unclosed quoted string yields null.
+     * Read from the right, where a conforming proxy appends: a caller can only prepend.
      *
      * @param string[] $trustedProxies
-     * @return array{proto?: string, host?: string, port?: string}|null
+     * @return array{proto?: string, host?: string, port?: string}|null Null when a quoted string is left open.
      */
     private static function parseForwardedHeader(?string $header, array $trustedProxies): ?array
     {
@@ -1144,12 +966,7 @@ final readonly class Request
         return $result;
     }
 
-    /**
-     * Split on a separator that sits outside quoted strings. A backslash inside
-     * quotes escapes the next character. Returns null when a quoted string is left open.
-     *
-     * @return list<string>|null
-     */
+    /** @return list<string>|null Null when a quoted string is left open. */
     private static function splitOutsideQuotes(string $value, string $separator): ?array
     {
         $parts    = [];
@@ -1185,11 +1002,7 @@ final readonly class Request
         return $parts;
     }
 
-    /**
-     * Parse one RFC 7239 forwarding element ("for=1.2.3.4;proto=https") into lowercased names mapped to unquoted values.
-     *
-     * @return array<string, string>
-     */
+    /** @return array<string, string> */
     private static function parseForwardedElement(string $element): array
     {
         $parameters = [];
@@ -1235,10 +1048,7 @@ final readonly class Request
 
     /**
      * @param array<string, mixed> $files
-     * @param bool $strict Throw on an unreadable entry instead of skipping it.
      * @return array<string, FileUpload|array<int, FileUpload>>
-     *
-     * @throws \InvalidArgumentException When $strict and a field holds no readable upload.
      */
     private static function normalizeFileUploads(array $files, bool $strict = false): array
     {

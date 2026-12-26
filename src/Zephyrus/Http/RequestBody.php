@@ -4,17 +4,12 @@ declare(strict_types=1);
 
 namespace Zephyrus\Http;
 
-/**
- * Immutable value object wrapping the parsed request body data and the raw body string.
- */
+/** Immutable request body: the parsed fields and the raw content. */
 final readonly class RequestBody
 {
     /**
-     * @param array<string, mixed> $data Parsed body parameters (form or JSON).
-     * @param string $raw Raw body content (from php://input).
-     * @param bool $malformed True when a JSON body could not be decoded into an array, or arrived incomplete.
-     * @param ?int $readLimit The limit Request::fromGlobals() read the body with (0 for none), null otherwise.
-     * @param bool $truncated True when the body went over $readLimit and was not read whole.
+     * @param array<string, mixed> $data Parsed form or JSON fields.
+     * @param ?int $readLimit The limit Request::fromGlobals() read the body with, 0 for none; null otherwise.
      */
     public function __construct(
         private array $data = [],
@@ -49,8 +44,8 @@ final readonly class RequestBody
     }
 
     /**
-     * Check this before validating: a malformed JSON body, a truncated one, or one Request::fromGlobals() received
-     * incomplete (shorter than its Content-Length, or with an upload PHP ended without its boundary) reads as empty.
+     * Whether the body was malformed JSON, truncated or incomplete; its fields then read as empty.
+     * Check it before validating.
      */
     public function isMalformed(): bool
     {
@@ -58,25 +53,21 @@ final readonly class RequestBody
     }
 
     /**
-     * Whether the body went over the read limit of Request::fromGlobals(), so it was cut or not read at all.
-     * Its fields are empty; files PHP received stay listed. Refused before any controller (413 by default).
+     * Whether the body went over the read limit of Request::fromGlobals(): no fields, but PHP's files stay listed.
+     * Such a request is refused before any controller, with a 413 by default.
      */
     public function isTruncated(): bool
     {
         return $this->truncated;
     }
 
-    /**
-     * The limit Request::fromGlobals() read the body with: 0 for none, null for a body it did not build.
-     */
+    /** Returns the limit Request::fromGlobals() read the body with: 0 for none, null for a body it did not build. */
     public function readLimit(): ?int
     {
         return $this->readLimit;
     }
 
-    /**
-     * Raw body content as received, e.g. for webhook signature verification.
-     */
+    /** Returns the raw body as received, such as to verify a webhook signature. */
     public function raw(): string
     {
         return $this->raw;

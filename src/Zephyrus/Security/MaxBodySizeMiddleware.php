@@ -17,41 +17,22 @@ use function str_contains;
 use function strtolower;
 
 /**
- * Refuses a request whose body exceeds a byte budget with a 413: text/plain when Accept lists text/html, JSON otherwise.
- *
- * Opt-in by design: a registration driven by config would duplicate the copy an application
- * already adds. ApplicationBuilder::build() refuses to boot when security.maxBodySize is positive
- * and either no global instance of this middleware is registered or one has a looser limit (larger, or 0),
- * unless the key is acknowledged with withAcknowledgedSecurityKeys(['maxBodySize']).
- *
- *   $builder->withMiddleware(new MaxBodySizeMiddleware($config->security->maxBodySize));
- *
- * The measure is the largest of a valid declared Content-Length, the raw body and the parsed-body measure, so a false
- * length cannot hide a raw body or an uploaded file. PHP parses a multipart body into $_FILES and $_POST itself and its
- * raw body is then empty: an empty raw body means the keys and values of the text fields count, whatever the
- * Content-Type, and the uploaded files always count. A urlencoded or JSON body keeps its raw body, measured as is.
- * Without a Content-Length, a body PHP parsed is measured on what PHP kept (a repeated name keeps its last value).
- * A total past PHP_INT_MAX counts as PHP_INT_MAX.
- * Request::fromGlobals() measures a body the same way and truncates one over its read limit (2 MB unless given one,
- * post_max_size for a form POST PHP parses when that is smaller), which this middleware refuses whatever its budget,
- * even 0, at the smaller of the two limits: pass it the same limit, Request::fromGlobals(maxBodySize: ...).
- * Register it before CsrfMiddleware: a body too large reads as empty, so a token sent in the form is missing and the
- * request gets the CSRF 403, not the 413.
- * This is a budget, not a defence: a client that lies about its length is stopped by the web
- * server limit (client_max_body_size, LimitRequestBody) and by post_max_size, which must be set too.
+ * Refuses with a 413 a request whose body exceeds a byte budget.
+ * Measures the largest of the Content-Length, the raw body, and the files plus, without a raw body, the fields.
+ * A body that Request::fromGlobals() truncated is refused whatever this budget: give both the same limit.
+ * Register it before CsrfMiddleware: a body too large reads as empty, so its form token is missing.
+ * A budget, not a defence: set the web server's body limit and post_max_size too.
  */
 final class MaxBodySizeMiddleware implements MiddlewareInterface
 {
     private const string DEFAULT_MESSAGE = 'Request body too large.';
 
     /**
-     * @param int $maxBytes Maximum accepted body size; 0 means unlimited,
-     *                      matching SecurityConfig::$maxBodySize.
-     * @param string $message Sent verbatim: as plain text to a browser, or as the JSON "error" otherwise.
-     *                        Write it in your users' language.
-     * @param (Closure(Request, BodyTooLarge): ?Response)|null $onFailure Answers a refusal; returning null keeps the
-     *        default 413 response: text/plain when Accept lists text/html, JSON otherwise. It receives
-     *        attacker-controlled input: only answer the refusal, never replay the request or act on the account.
+     * $onFailure receives input an attacker controls: never replay the request or act on the account.
+     *
+     * @param int $maxBytes 0 means unlimited.
+     * @param string $message Sent verbatim, as plain text or JSON: write it in your users' language.
+     * @param (Closure(Request, BodyTooLarge): ?Response)|null $onFailure Returning null keeps the default 413.
      * @throws InvalidArgumentException When $maxBytes is negative.
      */
     public function __construct(
@@ -64,7 +45,6 @@ final class MaxBodySizeMiddleware implements MiddlewareInterface
         }
     }
 
-    /** The maximum accepted body size in bytes; 0 means unlimited. */
     public function maxBytes(): int
     {
         return $this->maxBytes;
@@ -91,10 +71,6 @@ final class MaxBodySizeMiddleware implements MiddlewareInterface
         return $next($request);
     }
 
-    /**
-     * Refuses a truncated body at the limit that cut it, the smaller positive one of this budget and the read limit,
-     * with a size past both limits.
-     */
     private function truncatedBodyRefusal(Request $request): BodyTooLarge
     {
         $readLimit = $request->body()->readLimit() ?? 0;
@@ -115,10 +91,6 @@ final class MaxBodySizeMiddleware implements MiddlewareInterface
         return $limit < PHP_INT_MAX ? $limit + 1 : $limit;
     }
 
-    /**
-     * Answers a refusal: the $onFailure response if it returns one, otherwise a 413 as text/plain when Accept
-     * lists text/html, or as JSON {"error": ...} for every other client.
-     */
     private function refuse(Request $request, BodyTooLarge $refusal): Response
     {
         if ($this->onFailure !== null) {
@@ -133,9 +105,9 @@ final class MaxBodySizeMiddleware implements MiddlewareInterface
     }
 
     /**
-     * The 413 without onFailure: text/plain when Accept lists text/html, JSON {"error": ...} otherwise.
+     * Returns the default 413: text/plain when Accept lists text/html, JSON {"error": ...} otherwise.
      *
-     * @internal Shared with HttpKernel, which answers a truncated body this way when no instance is mounted.
+     * @internal Shared with HttpKernel.
      */
     public static function defaultRefusal(Request $request, string $message = self::DEFAULT_MESSAGE): Response
     {

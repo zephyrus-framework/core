@@ -19,43 +19,25 @@ use function substr;
 use function substr_count;
 
 /**
- * Refuses, with a 400, a request whose host is not in the allowlist.
- *
- * The host judged is the one the request URL spells, see Uri::authority(). Each entry is either:
- * - exact: "example.com", "2001:db8::1" or "[2001:db8::1]" for an IPv6 literal
- * - wildcard: "*.example.com", matching subdomains at any depth, never the bare domain
- *
- * An entry may pin a port ("example.com:8443", "[2001:db8::1]:8080", "*.example.com:443"): it then
- * admits that port only, a URL without a port standing for its scheme's default (80 or 443). The port
- * is compared, not the scheme: "http://example.com:443" passes "example.com:443"; ForceHttpsMiddleware
- * is what guarantees https. An entry without a port admits any port. Pin the port in production when
- * the application builds absolute URLs from the request. When ForceHttpsMiddleware runs after this
- * one, also list the host on port 80, which then only reaches the redirect:
- * ["example.com:443", "example.com:80"]. An IPv6 literal pins a port only in brackets: "::1:8080" is
- * an address, admitted on any port.
- *
- * Entries with a scheme, a port outside 1-65535, a comma, surrounding spaces, non-ASCII characters,
- * a lone "*" or a wildcard IP literal are refused at construction. An empty allowlist accepts every host.
- *
- * allows() applies the same rules to a host outside a request.
+ * Refuses with a 400 a request whose host is not in the allowlist; an empty allowlist accepts every host.
+ * "*.example.com" matches subdomains at any depth, never the bare domain.
+ * An entry without a port admits any port: pin it ("example.com:443") when URLs are built from the request.
+ * "http://example.com:443" passes "example.com:443": ForceHttpsMiddleware is what guarantees https.
+ * Before ForceHttpsMiddleware, also list a pinned host on port 80, which then only reaches the redirect.
  */
 final class AllowedHostsMiddleware implements MiddlewareInterface
 {
-    /** The only port a host may carry: one to five digits, nothing else. */
     private const PORT_PATTERN = '/^\d{1,5}$/D';
 
-    /** An entry pinned to a port: "host:port", "[v6]:port" or "*.host:port". */
     private const ENTRY_PORT_PATTERN = '/^(\[[^\]]*\]|[^:\[\]]+):(\d+)$/D';
 
-    /** The port a URL without one stands for. */
     private const DEFAULT_PORTS = ['http' => 80, 'https' => 443];
 
-    /** One label of letters, digits, hyphens and underscores (Docker service names); none can split an authority. */
+    /** Underscores are for Docker service names; no allowed character can split an authority. */
     private const LABEL_PATTERN = '/^(?!-)[a-z0-9_-]{1,63}(?<!-)$/D';
 
     private const MAX_NAME_LENGTH = 253;
 
-    /** A scheme before "://", which an entry must not carry. */
     private const SCHEME_PATTERN = '#^[a-zA-Z][a-zA-Z0-9+.\-]*://#';
 
     /** @var list<array{string, ?int}> The normalised host and pinned port of each entry. */
@@ -82,7 +64,7 @@ final class AllowedHostsMiddleware implements MiddlewareInterface
         }
     }
 
-    /** Why a configured entry is unusable, or null. Shared with boot-time config validation. */
+    /** Returns why a configured entry is unusable, or null when it is usable. */
     public static function invalidEntryReason(string $entry): ?string
     {
         if ($entry === '') {
@@ -124,8 +106,7 @@ final class AllowedHostsMiddleware implements MiddlewareInterface
     }
 
     /**
-     * The allowlist in its normalised form: lowercased, trailing dot removed, IPv6 brackets removed
-     * unless the entry pins a port, as in "[2001:db8::1]:8080".
+     * Returns the allowlist lowercased, without trailing dots; an IPv6 literal has brackets only when it pins a port.
      *
      * @return list<string>
      */
@@ -160,19 +141,14 @@ final class AllowedHostsMiddleware implements MiddlewareInterface
     }
 
     /**
-     * Whether a host passes. An empty allowlist returns true for any input.
-     *
-     * A host without a port matches only the entries without one. To judge a URL, pass its host
-     * with the effective port, such as `$host . ':' . ($port ?? 443)` for https.
+     * Whether a host passes; an empty allowlist accepts any input.
+     * A host without a port matches only the entries without one: to judge a URL, add its effective port.
      */
     public function allows(string $host): bool
     {
         return $this->entries === [] || $this->admits($host, null);
     }
 
-    /**
-     * @param int|null $defaultPort The port a host without one stands for; null matches it to unpinned entries only.
-     */
     private function admits(string $host, ?int $defaultPort): bool
     {
         $parsed = self::parseHost(self::authorityOf($host));
@@ -191,9 +167,6 @@ final class AllowedHostsMiddleware implements MiddlewareInterface
         return false;
     }
 
-    /**
-     * Cuts a bare host at the first "/", "?" or "#", where an authority ends.
-     */
     private static function authorityOf(string $text): string
     {
         return substr($text, 0, strcspn($text, '/?#'));
@@ -214,11 +187,7 @@ final class AllowedHostsMiddleware implements MiddlewareInterface
         return str_ends_with($requestHost, $suffix) && strlen($requestHost) > strlen($suffix);
     }
 
-    /**
-     * The normalised host and pinned port of an entry, or null when it is unusable.
-     *
-     * @return array{string, ?int}|null
-     */
+    /** @return array{string, ?int}|null */
     private static function parseEntry(string $entry): ?array
     {
         $port = null;
@@ -259,7 +228,6 @@ final class AllowedHostsMiddleware implements MiddlewareInterface
         return self::isIpLiteral($host) ? null : '*.' . $host;
     }
 
-    /** A port from 1 to 65535 written without a leading zero, or null. */
     private static function portNumber(string $port): ?int
     {
         if (preg_match('/^[1-9][0-9]{0,4}$/D', $port) !== 1 || (int) $port > 65535) {
@@ -269,13 +237,7 @@ final class AllowedHostsMiddleware implements MiddlewareInterface
         return (int) $port;
     }
 
-    /**
-     * Canonical host and port: the host lowercased, one trailing dot removed, brackets removed from
-     * an IPv6 literal. Accepts a bracketed IPv6 literal, an IPv4 address or a DNS name, each with an
-     * optional port; null for anything else.
-     *
-     * @return array{string, ?int}|null
-     */
+    /** @return array{string, ?int}|null */
     private static function parseHost(string $host): ?array
     {
         $normalized = strtolower($host);

@@ -25,53 +25,19 @@ use function trim;
 
 /**
  * Immutable configuration for CsrfMiddleware.
- *
- * ## excludedPathPatterns
- *
- * PCRE patterns matched against the request path (including the leading "/").
- * A path matching any of them skips CSRF validation.
- *
- * Every pattern must start with "^" or "\A", after an optional inline modifier such as "(?i)",
- * and end with "/", "$", "\z" or "\Z", or the constructor refuses it. A loose pattern is a hole:
- * "#^/api/public#" also exempts "/api/publicity/42/delete". Constructing with named arguments
- * is validated the same way as fromArray().
- *
- * To exempt a route and everything under it, end with "/" ("#^/webhooks/#"). To exempt the route
- * with and without children, list both "#^/webhooks$#D" and "#^/webhooks/#".
- * To exempt exactly one path, end with "$" and add the D modifier ("#^/logout$#D"), otherwise "$" also matches
- * before a final newline.
- *
- * ## Forms
- *
- * Token injection is not supported: every state-changing form carries a hidden
- * input named after bodyField (`<input type="hidden" name="_csrf_token" value="...">`).
- *
- * Example:
- *
- *   $config = CsrfConfig::fromArray([
- *       'enabled'                  => true,
- *       'body_field'               => '_token',
- *       'header_name'              => 'X-XSRF-TOKEN',
- *       'excluded_path_patterns'   => [
- *           '#^/webhooks/#',
- *           '#^/api/v\d+/public/#',
- *       ],
- *   ]);
- *
- *   $mw = new CsrfMiddleware($tokenManager, $config);
+ * An excluded path loses its CSRF protection, so its route must authenticate the caller another way.
+ * A pattern must be anchored: "#^/webhooks/#" for all paths under a route, "#^/webhooks$#D" for the route itself.
+ * Without the D modifier, "$" also matches before a final newline.
  */
 final class CsrfConfig
 {
-    /**
-     * Refusal message for injectToken, without its final period. %s is the body field name.
-     */
+    /** Refusal message for injectToken, without its final period; %s is the body field name. */
     public const string INJECTION_REFUSAL = 'Automatic token injection is not supported because it cannot follow '
         . 'the browser\'s HTML parsing and could send the token to another site. Add a hidden "%s" field to your '
         . 'form templates, filled with the escaped value of CsrfTokenManagerInterface::getToken()';
 
     private const string EXAMPLE_PATTERN = '#^/webhooks/#';
 
-    /** Keys fromArray() accepts per property, preferred first; any other key is refused. */
     private const array SPELLINGS = [
         'enabled' => ['enabled', 'csrf_enabled', 'csrfEnabled'],
         'bodyField' => ['bodyField', 'body_field'],
@@ -82,19 +48,11 @@ final class CsrfConfig
         ],
     ];
 
-    /**
-     * PCRE patterns for paths that skip CSRF validation, each one validated.
-     *
-     * @var list<string>
-     */
+    /** @var list<string> */
     public readonly array $excludedPathPatterns;
 
     /**
-     * @param string $bodyField            Name of the HTML hidden-field / POST body key.
-     * @param string $headerName           HTTP header accepted as an alternative token source.
-     * @param bool   $injectToken          Must be false: true is refused.
-     * @param array<mixed> $excludedPathPatterns Anchored PCRE patterns; see the class docblock.
-     * @param bool   $enabled              Enable CSRF token validation on mutating requests.
+     * @param array<mixed> $excludedPathPatterns Anchored PCRE patterns, matched against the request path.
      * @throws InvalidArgumentException when $injectToken is true or an exclusion pattern is refused.
      */
     public function __construct(
@@ -121,7 +79,7 @@ final class CsrfConfig
     }
 
     /**
-     * Build from the application's security configuration section.
+     * Builds the configuration from the application's security section.
      *
      * @throws InvalidArgumentException when an exclusion pattern is refused.
      */
@@ -134,20 +92,11 @@ final class CsrfConfig
     }
 
     /**
-     * Build from a plain associative array.
-     *
-     * Accepted keys, one spelling per setting:
-     * enabled | csrf_enabled | csrfEnabled (default true);
-     * bodyField | body_field (default "_csrf_token");
-     * headerName | header_name (default "X-CSRF-Token");
-     * injectToken | inject_token | csrf_auto_html | csrfAutoHtml (must be false);
-     * excludedPathPatterns | excluded_path_patterns | csrf_exceptions | csrfExceptions.
-     * Any other key is refused.
+     * Builds the configuration from an array keyed in camelCase or snake_case, refusing an unknown key.
      *
      * @param array<string, mixed> $config
      * @throws InvalidArgumentException when injectToken is true or an exclusion list or pattern is refused.
-     * @throws ConfigurationException when a key is unknown or a setting is written in two spellings, or enabled or
-     *         injectToken is not a recognisable boolean.
+     * @throws ConfigurationException when a key is unknown or repeated, or a flag does not read as a boolean.
      */
     public static function fromArray(array $config): self
     {
@@ -162,11 +111,7 @@ final class CsrfConfig
         );
     }
 
-    /**
-     * @param mixed  $patterns
-     * @param string $label    Error label; %s is replaced by the pattern index.
-     * @return list<string>
-     */
+    /** @return list<string> */
     private static function normalizeExcludedPathPatterns(mixed $patterns, string $label = 'CSRF excluded path pattern at index %s'): array
     {
         if (!is_array($patterns)) {
@@ -200,13 +145,7 @@ final class CsrfConfig
         return $normalized;
     }
 
-    /**
-     * Refuses a pattern that can match beyond the routes it names (see the class docblock).
-     *
-     * Syntactic on purpose: a shape a reader can verify beats an analysis that could be quietly wrong.
-     *
-     * @param string $where Configuration key or index of the pattern, used in the error message.
-     */
+    /** Syntactic on purpose: a shape a reader can verify beats an analysis that could be quietly wrong. */
     private static function assertPatternIsAnchored(string $pattern, string $where): void
     {
         $body = self::patternBody($pattern);
@@ -247,10 +186,6 @@ final class CsrfConfig
         }
     }
 
-    /**
-     * The expression between a PCRE string's delimiters, or null when the
-     * string is not delimited at all.
-     */
     private static function patternBody(string $pattern): ?string
     {
         if (strlen($pattern) < 2) {

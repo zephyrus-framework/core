@@ -13,7 +13,7 @@ final readonly class HttpErrorPayload
     }
 
     /**
-     * The JSON error envelope: {"error": {"status": ..., "message": ...}}.
+     * Returns the JSON error envelope.
      *
      * @return array{error: array{status: int, message: string}}
      */

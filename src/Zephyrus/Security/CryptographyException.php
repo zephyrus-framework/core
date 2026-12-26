@@ -6,9 +6,7 @@ namespace Zephyrus\Security;
 
 use Zephyrus\Exceptions\ZephyrusRuntimeException;
 
-/**
- * Thrown when a cryptographic operation fails.
- */
+/** Thrown when a cryptographic operation fails. */
 final class CryptographyException extends ZephyrusRuntimeException
 {
     public static function encryptionFailed(?\Throwable $previous = null): self

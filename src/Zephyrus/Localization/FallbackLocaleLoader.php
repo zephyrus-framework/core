@@ -4,18 +4,7 @@ declare(strict_types=1);
 
 namespace Zephyrus\Localization;
 
-/**
- * Merges the catalogs of several loaders, later loaders winning on conflicting keys.
- *
- * Nested catalogs are merged key by key. A loader returning an empty catalog never displaces earlier keys.
- *
- * Usage (vendor base, application override):
- *
- *   $loader = new FallbackLocaleLoader([
- *       new JsonLocaleLoader('/vendor/package/locales'),
- *       new JsonLocaleLoader('/app/resources/locales'),
- *   ]);
- */
+/** Merges the catalogs of several loaders key by key, later loaders winning. */
 final class FallbackLocaleLoader implements LocaleLoaderInterface
 {
     /** @param LocaleLoaderInterface[] $loaders */

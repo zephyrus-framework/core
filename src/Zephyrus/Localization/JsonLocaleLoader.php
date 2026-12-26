@@ -12,13 +12,8 @@ use UnexpectedValueException;
 /**
  * Loads locale catalogs from JSON files as a nested (not flattened) array.
  *
- * For locale "en", every *.json file under {basePath}/en/ is read recursively and merged in alphabetical order,
- * later files winning on conflicting keys. Without that directory, the single file {basePath}/en.json is read.
- * A missing catalog yields an empty array.
- *
- * Path safety: the locale becomes part of a filesystem path, so load() checks it even when called directly.
- * The locale must pass LocaleTag::isWellFormed() (no separator, dot or NUL byte), and the resolved path must stay
- * under $basePath after symbolic links are collapsed. A locale failing either check yields an empty catalog.
+ * Subdirectories of {basePath}/{locale}/ are read too.
+ * The locale must be a well-formed tag and its directory or file must resolve inside $basePath, else load() returns [].
  */
 final class JsonLocaleLoader implements LocaleLoaderInterface
 {
@@ -32,8 +27,7 @@ final class JsonLocaleLoader implements LocaleLoaderInterface
      *
      * @return array<string, mixed>
      *
-     * @throws LocalizationException When a catalog file or directory is unreadable, not valid JSON, or does not
-     *                               decode to a JSON object or array.
+     * @throws LocalizationException When a catalog is unreadable, invalid JSON, or not a JSON object or array.
      */
     public function load(string $locale): array
     {
@@ -61,17 +55,13 @@ final class JsonLocaleLoader implements LocaleLoaderInterface
         return [];
     }
 
-    /**
-     * Whether $locale is a BCP-47-shaped tag, safe to concatenate into a file path.
-     */
+    /** Whether $locale, surrounding spaces and tabs ignored, is a tag: no path separator, dot or NUL passes. */
     public static function isWellFormedLocale(string $locale): bool
     {
         return LocaleTag::isWellFormed(trim($locale, " \t"));
     }
 
-    /**
-     * Whether $path still resolves inside $base after symbolic links are collapsed. An unresolvable path is never contained.
-     */
+    /** Symbolic links are collapsed first, and an unresolvable path is never contained. */
     private function isContainedIn(string $path, string $base): bool
     {
         $realBase = realpath($base);
@@ -154,11 +144,7 @@ final class JsonLocaleLoader implements LocaleLoaderInterface
         return $files;
     }
 
-    /**
-     * Directory and file name variants of a tag, e.g. "fr-CA" gives ["fr-CA", "fr_CA", "fr-ca", "fr_ca"].
-     *
-     * @return string[]
-     */
+    /** @return string[] */
     private function localeCandidates(string $locale): array
     {
         $locale = trim($locale);

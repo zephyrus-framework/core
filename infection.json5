@@ -19,7 +19,7 @@
         },
         "AssignCoalesce": {
             "ignore": [
-                "Zephyrus\\Formatting\\Formatter::plainNumber::632", // formatter cache is not observable
+                "Zephyrus\\Formatting\\Formatter::plainNumber::546", // formatter cache is not observable
             ],
         },
         "Assignment": {
@@ -47,15 +47,15 @@
         },
         "CastFloat": {
             "ignore": [
-                "Zephyrus\\Formatting\\Formatter::filesize::387", // float parameter coerces an int
+                "Zephyrus\\Formatting\\Formatter::filesize::333", // float parameter coerces an int
                 "Zephyrus\\Routing\\HandlerResolver::tryFloat::333", // reflection invoke is weak-mode
             ],
         },
         "CastInt": {
             "ignore": [
                 "Zephyrus\\Core\\Config\\EnvironmentContract::checkBase64Bytes::269", // value already has that type
-                "Zephyrus\\Formatting\\Formatter::duration::349", // floor() float prints the same
-                "Zephyrus\\Formatting\\Formatter::duration::350", // floor() float prints the same
+                "Zephyrus\\Formatting\\Formatter::duration::297", // floor() float prints the same
+                "Zephyrus\\Formatting\\Formatter::duration::298", // floor() float prints the same
                 "Zephyrus\\Http\\BodySize::iniFlag::112", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
                 "Zephyrus\\Http\\Request::portNumber::592", // numeric strings compare numerically
                 "Zephyrus\\Http\\Uri::__construct::41", // casts are redundant with each other
@@ -74,7 +74,7 @@
                 "Zephyrus\\Core\\Config\\EnvironmentContract::canonicaliseValidatedValues::301", // value already has that type
                 "Zephyrus\\Core\\Config\\EnvironmentContract::violations::86", // value already has that type
                 "Zephyrus\\FileSystem\\SafePath::isSafeRelativePath::83", // type-only casts under strict_types
-                "Zephyrus\\Formatting\\Formatter::replaceOrdinalGrouping::600", // grouping separator is never null
+                "Zephyrus\\Formatting\\Formatter::replaceOrdinalGrouping::518", // grouping separator is never null
                 "Zephyrus\\Http\\Request::fromGlobals::131", // a SAPI always gives REQUEST_METHOD as a string
                 "Zephyrus\\Http\\Request::normalizeFileUploads::1068", // an array key casts a numeric string itself
                 "Zephyrus\\Http\\Request::readBody::611", // php://input always yields a string
@@ -141,9 +141,9 @@
                 "Zephyrus\\Http\\IpRange::netmask::223", // & 254 equals & 0xff (low bit clear); also hides 254 << and % 7, which testTheReasonNamesTheCoveredRangeWhateverByteHoldsTheHostBits kills, and 7 - n, which testInvalidEntryReasonNamesTheIpv4RangeForEmbeddedIpv4WithHostBits kills
                 "Zephyrus\\Http\\Request::hasPort::573", // the substring starts at a bracket
                 "Zephyrus\\Http\\Request::parseQueryString::466", // NUL never reaches the query parser
-                "Zephyrus\\Localization\\AcceptLanguageResolver::parseHeader::89", // only relative positions matter
-                "Zephyrus\\Localization\\AcceptLanguageResolver::parseHeader::101", // segment never matches q= on a valid tag
-                "Zephyrus\\Localization\\Translator::formatNumber::219", // `?? 0` to `?? -1` is clamped to 0 by max(); also hides the max(-1, ...) mutant, which testNumberPipeNeverTakesANegativePrecision kills
+                "Zephyrus\\Localization\\AcceptLanguageResolver::parseHeader::80", // only relative positions matter
+                "Zephyrus\\Localization\\AcceptLanguageResolver::parseHeader::92", // segment never matches q= on a valid tag
+                "Zephyrus\\Localization\\Translator::formatNumber::201", // `?? 0` to `?? -1` is clamped to 0 by max(); also hides the max(-1, ...) mutant, which testNumberPipeNeverTakesANegativePrecision kills
                 "Zephyrus\\Routing\\RouteSignature::assertValidAt::91", // clamped or overridden by the caller
                 "Zephyrus\\Routing\\RouteSignature::validationFailure::104", // clamped or overridden by the caller
                 "Zephyrus\\Routing\\RouteSignature::verifyAt::75", // clamped or overridden by the caller
@@ -164,7 +164,7 @@
             "ignore": [
                 "Zephyrus\\Console\\Console::refuseOverlap::144", // a cache path never equals a .gitignore
                 "Zephyrus\\Console\\Console::run::112", // a cache path never equals a .gitignore
-                "Zephyrus\\Localization\\CachedLocaleLoader::load::54", // apcu_fetch() writes $success by reference before it is read
+                "Zephyrus\\Localization\\CachedLocaleLoader::load::43", // apcu_fetch() writes $success by reference before it is read
                 "Zephyrus\\Core\\Config\\SessionConfig::fromArray::108", // default of the secure key is never read
                 "Zephyrus\\Data\\Database::fetchColumnShapeFromApcu::1280", // apcu_fetch() writes $success by reference before it is read
                 "Zephyrus\\Http\\Request::resolveClientIp::737", // every caller passes the value
@@ -192,8 +192,8 @@
                 "Zephyrus\\Http\\Error\\HttpExceptionResponder::preferredFormat::183", // on a tie the specificity block rewrites the same values; also hides the q mutant, killed by HttpExceptionResponderTest::testTheErrorFormatFollowsTheAcceptHeader ("problem json beats a wildcard on a tie, reversed")
                 "Zephyrus\\Http\\Error\\HttpExceptionResponder::preferredFormat::195", // on a tie the specificity block rewrites the same values; also hides the q mutant, killed by HttpExceptionResponderTest::testTheErrorFormatFollowsTheAcceptHeader ("explicit json beats problem json on a tie" and "vendor json beats problem json on a tie")
                 "Zephyrus\\Http\\IpRange::containsIpv4MappedBlock::210", // refused earlier by the mapped address check
-                "Zephyrus\\Localization\\AcceptLanguageResolver::parseQuality::155", // same effective weight
-                "Zephyrus\\Localization\\AcceptLanguageResolver::resolveAcceptedLocale::208", // the empty tag is never accepted
+                "Zephyrus\\Localization\\AcceptLanguageResolver::parseQuality::143", // same effective weight
+                "Zephyrus\\Localization\\AcceptLanguageResolver::resolveAcceptedLocale::192", // the empty tag is never accepted
                 "Zephyrus\\Routing\\HandlerResolver::routeParameterNames::184", // an empty segment never matches a placeholder
                 "Zephyrus\\Routing\\RouteCollection::isParameterSegment::757", // empty segments never match a placeholder
                 "Zephyrus\\Routing\\RouteCollection::normalizePath::715", // a bare / returns before the flag is read
@@ -250,13 +250,13 @@
                 "Zephyrus\\Data\\Database::floatLiteral::1041", // same result for integral inputs
                 "Zephyrus\\Data\\Database::floatLiteral::1045", // next width prints the same digits
                 "Zephyrus\\Http\\SapiEmitter::emitBody::62", // an empty body emits nothing either way
-                "Zephyrus\\Localization\\AcceptLanguageResolver::parseQuality::151", // same effective weight
+                "Zephyrus\\Localization\\AcceptLanguageResolver::parseQuality::139", // same effective weight
                 "Zephyrus\\Validation\\Rules::contentRange::1664", // the end below the size already implies the start below it
             ],
         },
         "LessThanOrEqualTo": {
             "ignore": [
-                "Zephyrus\\Formatting\\Formatter::truncate::447", // keep of 0 returns the same string
+                "Zephyrus\\Formatting\\Formatter::truncate::388", // keep of 0 returns the same string
                 "Zephyrus\\Http\\Error\\HttpExceptionResponder::preferredFormat::173", // q of 0 is always overridden
             ],
         },
@@ -344,7 +344,7 @@
             "ignore": [
                 "Zephyrus\\Data\\Database::__construct::93", // exception mode is the PHP 8 default
                 "Zephyrus\\FileSystem\\Directory::delete::139", // only matters under open_basedir
-                "Zephyrus\\Formatting\\Formatter::percent::220", // ICU raises the max fraction digits
+                "Zephyrus\\Formatting\\Formatter::percent::172", // ICU raises the max fraction digits
                 "Zephyrus\\Http\\SseEmitter::emit::20", // not killable in-process: the CLI SAPI drops header() and flush() is unobservable
                 "Zephyrus\\Rendering\\LatteEngine::configureCache::182", // loaded class hides the refresh in-process
                 "Zephyrus\\Rendering\\LatteEngine::configureCache::194", // loaded class hides the refresh in-process
@@ -443,10 +443,10 @@
                 "Zephyrus\\Http\\Request::parseBody::689", // dead duplicate of the fall-through return
                 "Zephyrus\\Http\\Request::resolveClientIp::744", // redundant with a later fallback
                 "Zephyrus\\Http\\SapiEmitter::emitBody::56", // an empty body emits nothing either way
-                "Zephyrus\\Localization\\AcceptLanguageResolver::normalize::175", // star falls through to the same star
-                "Zephyrus\\Localization\\AcceptLanguageResolver::parseHeader::85", // blank header parses to no entries
-                "Zephyrus\\Localization\\AcceptLanguageResolver::parseQuality::152", // same effective weight
-                "Zephyrus\\Localization\\Translator::interpolate::153", // no parameters leaves placeholders unchanged
+                "Zephyrus\\Localization\\AcceptLanguageResolver::normalize::159", // star falls through to the same star
+                "Zephyrus\\Localization\\AcceptLanguageResolver::parseHeader::76", // blank header parses to no entries
+                "Zephyrus\\Localization\\AcceptLanguageResolver::parseQuality::140", // same effective weight
+                "Zephyrus\\Localization\\Translator::interpolate::141", // no parameters leaves placeholders unchanged
                 "Zephyrus\\Routing\\RouteAttributeReader::joinPath::431", // Route::define normalises the path ends
                 "Zephyrus\\Routing\\RouteAttributeReader::joinPath::435", // Route::define normalises the path ends
                 "Zephyrus\\Routing\\RouteAttributeReader::joinPath::439", // Route::define normalises the path ends
@@ -495,7 +495,7 @@
                 "Zephyrus\\Container\\Container::get::80", // isset() is true for false too
                 "Zephyrus\\Data\\Database::markFailedLevel::895", // only the key existence is tested
                 "Zephyrus\\FileSystem\\Directory::deleteRecursive::195", // calls inside are suppressed
-                "Zephyrus\\Mailer\\Mailer::attachContent::242", // earlier checks refuse the same values
+                "Zephyrus\\Mailer\\Mailer::attachContent::207", // earlier checks refuse the same values
                 "Zephyrus\\Rendering\\LatteEngine::configureCache::182", // loaded class hides the refresh in-process
                 "Zephyrus\\Rendering\\LatteEngine::configureCache::194", // loaded class hides the refresh in-process
                 "Zephyrus\\Routing\\RouteAttributeReader::routesOf::161", // isset() is true for false too
@@ -525,7 +525,7 @@
         },
         "UnwrapArraySlice": {
             "ignore": [
-                "Zephyrus\\Localization\\AcceptLanguageResolver::parseHeader::101", // segment never matches q= on a valid tag
+                "Zephyrus\\Localization\\AcceptLanguageResolver::parseHeader::92", // segment never matches q= on a valid tag
             ],
         },
         "UnwrapArrayUnique": {
@@ -534,7 +534,7 @@
                 "Zephyrus\\Core\\DebugIntegration::installSecretMasking::368", // duplicates only cost memory: readers merge or test membership
                 "Zephyrus\\Core\\DebugIntegration::installSecretMasking::391", // the merge below dedupes the list again
                 "Zephyrus\\Core\\KernelBuilder::assertRouteMiddlewaresAreRegistered::370", // Router already dedupes them
-                "Zephyrus\\Localization\\Translator::resolveLocaleChain::78", // a repeated locale hits the per-locale catalog cache and cannot change the result
+                "Zephyrus\\Localization\\Translator::resolveLocaleChain::75", // a repeated locale hits the per-locale catalog cache and cannot change the result
                 "Zephyrus\\Routing\\RouteUrlGenerator::extractPlaceholderNames::88", // route names are unique and non-numeric
                 "Zephyrus\\Routing\\Router::group::236", // router re-expands and dedupes the middlewares
             ],
@@ -561,8 +561,8 @@
                 "Zephyrus\\Event\\EventDispatcher::removeListener::41", // keys are never read
                 "Zephyrus\\Http\\Request::filesOf::259", // files are already a list of uploads
                 "Zephyrus\\Http\\Request::uploadObjectsOf::1111", // files are already a list of uploads
-                "Zephyrus\\Localization\\Translator::resolveLocaleChain::78", // the chain is iterated and its first element keeps key 0
-                "Zephyrus\\Localization\\Translator::validPipeNames::308", // implode ignores keys
+                "Zephyrus\\Localization\\Translator::resolveLocaleChain::75", // the chain is iterated and its first element keeps key 0
+                "Zephyrus\\Localization\\Translator::validPipeNames::273", // implode ignores keys
                 "Zephyrus\\Routing\\RouteCollection::allowedMethodsForPath::431", // sort reindexes the list
                 "Zephyrus\\Routing\\RouteCollection::match::542", // sort reindexes the list
                 "Zephyrus\\Routing\\RouteCollection::methods::136", // sort reindexes the list
@@ -593,7 +593,7 @@
             "ignore": [
                 "Zephyrus\\Core\\DebugIntegration::matchesSensitivePattern::597", // the pattern is unanchored, a leading dollar cannot change a match
                 "Zephyrus\\FileSystem\\SafePath::within::29", // realpath normalises separators
-                "Zephyrus\\Localization\\Translator::interpolate::167", // empty leading segment is skipped anyway
+                "Zephyrus\\Localization\\Translator::interpolate::155", // empty leading segment is skipped anyway
                 "Zephyrus\\Routing\\RouteCollection::normalizePath::698", // empty segments never match a placeholder
                 "Zephyrus\\Routing\\RouteCollection::segments::623", // empty segments never match a placeholder
             ],
@@ -614,7 +614,7 @@
         "UnwrapStrReplace": {
             "ignore": [
                 "Zephyrus\\Data\\SortRequest::quoteIdentifier::90", // constructor regex forbids a quote
-                "Zephyrus\\Localization\\AcceptLanguageResolver::normalize::168", // LocaleTag::canonical() replaces underscores and the length is unchanged
+                "Zephyrus\\Localization\\AcceptLanguageResolver::normalize::152", // LocaleTag::canonical() replaces underscores and the length is unchanged
                 "Zephyrus\\Upload\\Uploader::resolveDirectory::285", // separator is a slash on Linux
             ],
         },
@@ -648,9 +648,9 @@
                 "Zephyrus\\Http\\Error\\HttpExceptionResponder::parseAcceptHeader::235", // a later trim covers it
                 "Zephyrus\\Http\\Error\\HttpExceptionResponder::parseAcceptHeader::252", // differs only on a NUL byte after q=, which no server passes in a header
                 "Zephyrus\\Http\\Request::parseForwardedElement::1011", // a later trim or lowercase compensates
-                "Zephyrus\\Localization\\AcceptLanguageResolver::parseHeader::84", // blank header parses to no entries
-                "Zephyrus\\Localization\\AcceptLanguageResolver::parseHeader::92", // a later trim covers it
-                "Zephyrus\\Localization\\AcceptLanguageResolver::parseHeader::98", // a later trim covers it
+                "Zephyrus\\Localization\\AcceptLanguageResolver::parseHeader::75", // blank header parses to no entries
+                "Zephyrus\\Localization\\AcceptLanguageResolver::parseHeader::83", // a later trim covers it
+                "Zephyrus\\Localization\\AcceptLanguageResolver::parseHeader::89", // a later trim covers it
                 "Zephyrus\\Routing\\HandlerResolver::routeParameterNames::183", // an empty segment never matches a placeholder
                 "Zephyrus\\Routing\\Route::assertValidParameterNames::192", // empty braces are refused by Route
                 "Zephyrus\\Routing\\RouteAttributeReader::joinPath::427", // Route::define normalises the path ends

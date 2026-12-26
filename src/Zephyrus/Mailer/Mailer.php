@@ -8,33 +8,15 @@ use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception as PHPMailerException;
 use Zephyrus\Rendering\RenderEngine;
 
-/**
- * Fluent email builder wrapping PHPMailer.
- *
- * Usage:
- *
- *   $mailer = new Mailer($config);
- *   $mailer->to('user@example.com')
- *       ->subject('Welcome')
- *       ->html('<h1>Hello!</h1>')
- *       ->send();
- *
- *   // With a template engine:
- *   $mailer = new Mailer($config, $latteEngine);
- *   $mailer->to('user@example.com')
- *       ->subject('Welcome')
- *       ->template('emails/welcome', ['name' => 'Ada'])
- *       ->send();
- */
+/** Fluent email builder over PHPMailer. */
 final class Mailer
 {
-    /** Error log line written once when a mailer would send credentials unencrypted. */
+    /** Written to the error log, once per process, when credentials would be sent unencrypted. */
     public const string PLAINTEXT_CREDENTIALS_WARNING =
         'Zephyrus: SMTP credentials will be sent WITHOUT transport encryption, because '
         . 'mailer.smtp.encryption is empty. Set it to "tls" (submission, port 587) or "ssl" '
         . '(implicit TLS, port 465) unless this really is a local sink.';
 
-    /** Set once the plaintext warning is logged, so a send loop does not flood the log. */
     private static bool $plaintextWarningEmitted = false;
 
     private PHPMailer $mail;
@@ -67,7 +49,7 @@ final class Mailer
     }
 
     /**
-     * Add a "To" recipient.
+     * Adds a "To" recipient.
      *
      * @throws MailerException if the address is invalid, line breaks included (PHPMailer's default validator).
      */
@@ -83,7 +65,7 @@ final class Mailer
     }
 
     /**
-     * Add a "CC" recipient.
+     * Adds a "CC" recipient.
      *
      * @throws MailerException if the address is invalid, line breaks included (PHPMailer's default validator).
      */
@@ -99,7 +81,7 @@ final class Mailer
     }
 
     /**
-     * Add a "BCC" recipient.
+     * Adds a "BCC" recipient.
      *
      * @throws MailerException if the address is invalid, line breaks included (PHPMailer's default validator).
      */
@@ -115,7 +97,7 @@ final class Mailer
     }
 
     /**
-     * Set a "Reply-To" address.
+     * Adds a "Reply-To" address.
      *
      * @throws MailerException if the address is invalid, line breaks included (PHPMailer's default validator).
      */
@@ -130,18 +112,14 @@ final class Mailer
         return $this;
     }
 
-    /**
-     * Set the email subject. PHPMailer strips CR and LF from it before encoding.
-     */
+    /** Sets the subject. PHPMailer strips CR and LF from it before encoding. */
     public function subject(string $subject): self
     {
         $this->mail->Subject = $subject;
         return $this;
     }
 
-    /**
-     * Set the HTML body. Each call recomposes the PHPMailer body, replacing any AltBody set on getPhpMailer().
-     */
+    /** Sets the HTML body, replacing any AltBody set on getPhpMailer(). */
     public function html(string $body): self
     {
         $this->htmlBody = $body;
@@ -149,9 +127,7 @@ final class Mailer
         return $this;
     }
 
-    /**
-     * Set the plain text body, or the alternative text of an HTML body. Each call recomposes the PHPMailer body.
-     */
+    /** Sets the plain text body, or the alternative of an HTML body. Recomposes the PHPMailer body. */
     public function text(string $body): self
     {
         $this->textBody = $body;
@@ -160,10 +136,9 @@ final class Mailer
     }
 
     /**
-     * Render a template as the HTML body, using the RenderEngine given to the constructor.
+     * Renders a template as the HTML body, using the RenderEngine given to the constructor.
      *
-     * @param string              $page The template identifier.
-     * @param array<string,mixed> $args Template variables.
+     * @param array<string,mixed> $args
      *
      * @throws MailerException when no RenderEngine was given.
      */
@@ -179,21 +154,14 @@ final class Mailer
     }
 
     /**
-     * Attach a file.
+     * Attaches a local file, refusing NUL bytes, stream wrappers and unsafe names.
+     * Pass $allowedRoot whenever any part of $path comes from outside the application.
      *
-     * Refuses NUL bytes, stream wrappers and unsafe names. Pass $allowedRoot whenever any
-     * part of $path comes from outside the application: the file must then resolve inside it.
+     * @param string      $name        Display name, default the basename. Its extension sets the media type, else the file's.
+     * @param string|null $allowedRoot Directory the file must resolve inside. Null trusts $path.
      *
-     * @param string      $path        Path to the file. Absolute is strongly preferred.
-     * @param string      $name        Display name, defaulting to the file's basename. It must not
-     *                                 contain a control, bidirectional or line separator character,
-     *                                 a path separator or "=?", exceed 255 bytes, carry surrounding
-     *                                 spaces, be blank, "0", "." or "..", or end with a dot. The
-     *                                 media type follows its extension, else the file's.
-     * @param string|null $allowedRoot Directory the file must resolve under. Null trusts the caller.
-     *
-     * @throws MailerException if the path or name is refused, the file does not exist, $allowedRoot
-     *                         is not an existing directory, or the file resolves outside it.
+     * @throws MailerException if the path or name is refused (outside $allowedRoot included), the file is missing
+     *                         or $allowedRoot is not a directory.
      */
     public function attach(string $path, string $name = '', ?string $allowedRoot = null): self
     {
@@ -227,15 +195,12 @@ final class Mailer
     }
 
     /**
-     * Attach bytes held in memory, such as a generated PDF.
+     * Attaches bytes held in memory, such as a generated PDF. $name follows the rules of attach().
      *
-     * @param string      $content  The file contents.
-     * @param string      $name     Display name. Same rules as attach().
-     * @param string|null $mimeType Type/subtype of at most 127 bytes, optionally followed by parameters
-     *                              such as "; method=REQUEST" but not name, filename or boundary. Null
-     *                              lets PHPMailer infer it from $name.
+     * @param string|null $mimeType Type/subtype, at most 127 bytes, with parameters other than name, filename and
+     *                              boundary. Null infers it from $name.
      *
-     * @throws MailerException if the name or the media type is malformed.
+     * @throws MailerException if the name or the media type is refused.
      */
     public function attachContent(string $content, string $name, ?string $mimeType = null): self
     {
@@ -255,9 +220,9 @@ final class Mailer
     }
 
     /**
-     * Send the email.
+     * Sends the email.
      *
-     * @throws MailerException if sending fails, with a MailerFailure of SendFailed or RecipientsRefused; its transportMessage() may name recipients.
+     * @throws MailerException with failure SendFailed or RecipientsRefused. Its transportMessage() may name recipients.
      */
     public function send(): void
     {
@@ -268,17 +233,12 @@ final class Mailer
         }
     }
 
-    /**
-     * Access the underlying PHPMailer instance for advanced configuration.
-     */
     public function getPhpMailer(): PHPMailer
     {
         return $this->mail;
     }
 
-    /**
-     * STOP_CONTINUE also fires when an attachment is unreadable before DATA; only the recipients_failed message means refusal.
-     */
+    /** STOP_CONTINUE also fires for an unreadable attachment: only the recipients_failed message means refusal. */
     private function transportFailure(#[\SensitiveParameter] PHPMailerException $e): MailerException
     {
         $recipientsRefused = $e->getCode() === PHPMailer::STOP_CONTINUE
@@ -289,9 +249,6 @@ final class Mailer
             : MailerException::sendFailed($e->getMessage());
     }
 
-    /**
-     * The sent name's type, or the file's when the sent name has no known extension.
-     */
     private function mediaTypeOf(string $sentName, string $path): string
     {
         $type = PHPMailer::filenameToType($sentName);
@@ -299,11 +256,6 @@ final class Mailer
         return $type === 'application/octet-stream' ? PHPMailer::filenameToType(basename($path)) : $type;
     }
 
-    /**
-     * Refuse a display or file name that could split a MIME header, name a path, or be altered by PHPMailer.
-     *
-     * @param bool $fromFileName True when the name is the file's own name, because the caller gave no display name.
-     */
     private function assertSentName(string $name, bool $isStringAttachment, bool $fromFileName = false): void
     {
         if (strlen($name) > self::MAX_HEADER_VALUE_BYTES) {
@@ -354,10 +306,7 @@ final class Mailer
         );
     }
 
-    /**
-     * Refuse a $path that resolves outside $allowedRoot. realpath() on both sides
-     * collapses '..', follows symlinks and fails closed on a missing path.
-     */
+    /** realpath() on both sides collapses '..', follows symlinks and fails closed on a missing path. */
     private function assertWithinRoot(string $path, string $allowedRoot): void
     {
         $resolvedRoot = realpath($allowedRoot);
@@ -375,9 +324,6 @@ final class Mailer
         }
     }
 
-    /**
-     * Derive the PHPMailer body from the HTML and text parts, whatever order they were set in.
-     */
     private function compose(): void
     {
         if ($this->htmlBody !== null) {
@@ -400,8 +346,7 @@ final class Mailer
         $this->mail->SMTPSecure = $config->smtpEncryption;
         $this->mail->CharSet = PHPMailer::CHARSET_UTF8;
 
-        // Empty means no encryption at all: disable opportunistic STARTTLS too, since
-        // a network attacker can downgrade to plaintext by omitting it from the EHLO reply.
+        // Empty means no encryption at all, so opportunistic STARTTLS (which an attacker can strip) is off too.
         if ($config->smtpEncryption === '') {
             $this->mail->SMTPAutoTLS = false;
         }
@@ -417,9 +362,6 @@ final class Mailer
         }
     }
 
-    /**
-     * Log PLAINTEXT_CREDENTIALS_WARNING once per process.
-     */
     private static function warnAboutPlaintextCredentials(): void
     {
         if (self::$plaintextWarningEmitted) {

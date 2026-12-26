@@ -5,28 +5,18 @@ declare(strict_types=1);
 namespace Zephyrus\Localization;
 
 /**
- * Caches locale catalogs in APCu when it is loaded and debug is off, otherwise delegates to the inner loader.
- * Only non-empty catalogs of canonical locale tags are cached; growth stays bounded only if the inner loader
- * returns [] for a locale it lacks (a loader falling back to a default catalog adds one entry per locale asked).
+ * Caches locale catalogs in APCu when it is enabled and debug is off.
  *
- * Usage:
- *
- *   $loader = new CachedLocaleLoader(
- *       new JsonLocaleLoader('/app/locale'),
- *       debug: false,
- *       prefix: 'myapp',
- *       ttl: 3600,
- *   );
+ * Growth stays bounded only if the inner loader returns [] for a locale it lacks, not a default catalog.
  */
 final class CachedLocaleLoader implements LocaleLoaderInterface
 {
     private readonly bool $cacheEnabled;
 
     /**
-     * @param bool   $debug  Bypasses the cache entirely when true.
-     * @param string $prefix APCu key prefix, reserved for this loader's catalogs (flush() deletes every
-     *                       `<prefix>:<locale>` key).
-     * @param int    $ttl    Time-to-live in seconds, 0 for no expiry.
+     * @param bool   $debug  Bypasses the cache when true.
+     * @param string $prefix APCu key prefix, reserved for this loader: flush() deletes every "<prefix>:<locale>" key.
+     * @param int    $ttl    Seconds, 0 for no expiry.
      */
     public function __construct(
         private readonly LocaleLoaderInterface $inner,
@@ -38,9 +28,8 @@ final class CachedLocaleLoader implements LocaleLoaderInterface
     }
 
     /**
-     * Returns the cached catalog for $locale, loading and storing it on a miss.
-     * An empty catalog is not stored, so the next call asks the inner loader again.
-     * Only a canonical BCP 47 tag is cached (fr-CA, not fr_CA, fr-ca or FR); any other spelling is read on every call.
+     * Returns the catalog for $locale, from the cache when possible.
+     * Empty catalogs and non-canonical tags (fr_CA, fr-ca, FR) are never cached.
      *
      * @return array<string, mixed>
      */
@@ -68,9 +57,7 @@ final class CachedLocaleLoader implements LocaleLoaderInterface
         return $catalog;
     }
 
-    /**
-     * Deletes the cached catalogs of this prefix. Call after deploying new translation files; no-op without APCu.
-     */
+    /** Deletes the cached catalogs, to call after deploying translations. No-op when caching is off. */
     public function flush(): void
     {
         if (!$this->cacheEnabled) {

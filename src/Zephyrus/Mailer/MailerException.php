@@ -12,9 +12,6 @@ use Zephyrus\Exceptions\ZephyrusRuntimeException;
  */
 final class MailerException extends ZephyrusRuntimeException
 {
-    /**
-     * The transport's reply.
-     */
     private ?\SensitiveParameterValue $transportMessage = null;
 
     public function __construct(
@@ -25,11 +22,7 @@ final class MailerException extends ZephyrusRuntimeException
         parent::__construct($message, previous: $previous);
     }
 
-    /**
-     * The transport did not accept the message. Its reply is only available from transportMessage().
-     *
-     * @param string $transportMessage The transport's own reply.
-     */
+    /** The transport did not accept the message. Its reply is only available from transportMessage(). */
     public static function sendFailed(#[\SensitiveParameter] string $transportMessage): self
     {
         return self::withheldReason(
@@ -40,11 +33,7 @@ final class MailerException extends ZephyrusRuntimeException
         );
     }
 
-    /**
-     * One or more recipients were refused. Its reply is only available from transportMessage().
-     *
-     * @param string $transportMessage The transport's own reply.
-     */
+    /** One or more recipients were refused. The reply is only available from transportMessage(). */
     public static function recipientsRefused(#[\SensitiveParameter] string $transportMessage): self
     {
         return self::withheldReason(
@@ -91,11 +80,9 @@ final class MailerException extends ZephyrusRuntimeException
     }
 
     /**
-     * The attachment, its display name, its media type or its directory was refused.
+     * An attachment path, name, media type or directory was refused.
      *
-     * @param string $subject What was refused: path, display name, media type or directory.
-     * @param string $value   The refused value, shown through MessageValue::quote(). Values over 64 bytes
-     *                        are cut (paths keep their end, other values their start).
+     * @param string $subject path, file name, display name, media type or directory.
      * @param string $reason  The rule it broke, stated as the end of a sentence.
      */
     public static function attachmentRejected(string $subject, string $value, string $reason): self

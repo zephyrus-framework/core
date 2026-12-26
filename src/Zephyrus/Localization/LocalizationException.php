@@ -10,12 +10,10 @@ use Zephyrus\Exceptions\ZephyrusRuntimeException;
 /**
  * Thrown when locale loading or parsing fails, or a translation pipe cannot be applied.
  *
- * Messages name the file by its last two segments ("fr/legal.json") and never the absolute path, since they
- * can reach logs or error pages. The full path is available through path().
+ * Messages never hold the absolute path, as they can reach logs or error pages: path() does, when one was recorded.
  */
 final class LocalizationException extends ZephyrusRuntimeException
 {
-    /** Absolute path, deliberately kept out of getMessage(). Null when none was recorded. */
     private ?string $path = null;
 
     public static function unreadableFile(string $path): self
@@ -100,18 +98,11 @@ final class LocalizationException extends ZephyrusRuntimeException
         );
     }
 
-    /**
-     * The absolute path this exception is about, or null when it carries none.
-     */
     public function path(): ?string
     {
         return $this->path;
     }
 
-    /**
-     * The file name quoted with its parent segment so "fr/legal.json" and "en/legal.json" differ; a root-level
-     * file gets no separator.
-     */
     private static function catalogRelativeName(string $path): string
     {
         $file = basename($path);

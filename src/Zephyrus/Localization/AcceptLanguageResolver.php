@@ -5,21 +5,16 @@ declare(strict_types=1);
 namespace Zephyrus\Localization;
 
 /**
- * Picks the locale for a request from an explicit locale, an Accept-Language header, then a default.
+ * Picks the locale of a request from an explicit locale, an Accept-Language header, then a default.
  *
- * Order: $requestedLocale (normalized, then progressively shortened: zh-Hant-TW, zh-Hant, zh), the header
- * candidates by q-value (a '*' range selects $defaultLocale), then $defaultLocale, replaced by the first
- * supported locale when unsupported. An empty $supportedLocales accepts every requested or header locale
- * passing LocaleTag::isWellFormed(); others are ignored. Entries of a non-empty list that are not well-formed
- * tags (a '*' included) are dropped; a list left empty accepts only $defaultLocale.
+ * A '*' range selects the default. An unsupported default becomes its longest supported prefix (fr-CA gives fr),
+ * else the first supported locale.
  */
 final class AcceptLanguageResolver
 {
     /**
-     * @param string   $acceptLanguageHeader Raw header value, may be empty.
-     * @param string[] $supportedLocales     Allowlist. Empty means "accept any well-formed locale"; a non-empty list of unusable entries means the default only.
-     * @param string   $defaultLocale        Used when nothing matches. An empty value becomes 'en'.
-     * @param string   $requestedLocale      Explicit override, may be empty. A '*' is ignored.
+     * @param string[] $supportedLocales Allowlist. Empty accepts any well-formed locale.
+     * @param string   $defaultLocale    An empty value becomes 'en'.
      */
     public function resolve(
         string $acceptLanguageHeader,
@@ -74,11 +69,7 @@ final class AcceptLanguageResolver
         return $defaultLocale;
     }
 
-    /**
-     * Parses the header into normalized locales, highest q-value first, dropping q=0 and duplicates.
-     *
-     * @return string[]
-     */
+    /** @return string[] */
     private function parseHeader(string $header): array
     {
         if (trim($header) === '') {
@@ -135,9 +126,6 @@ final class AcceptLanguageResolver
         return $ordered;
     }
 
-    /**
-     * An invalid q-value counts as 1.0; valid values are clamped to [0, 1].
-     */
     private function parseQuality(string $value): float
     {
         $quality = trim($value);
@@ -159,10 +147,6 @@ final class AcceptLanguageResolver
         return $parsed;
     }
 
-    /**
-     * Underscores become hyphens, language lowercased, script title-cased, region uppercased (FR-ca gives fr-CA).
-     * Returns '' for an empty or over-long tag. A '*' passes through unchanged.
-     */
     private function normalize(string $locale): string
     {
         $locale = trim(str_replace('_', '-', $locale));

@@ -9,27 +9,7 @@ use IntlDateFormatter;
 use Locale;
 use NumberFormatter;
 
-/**
- * Formatting built on ext-intl: numbers, money, dates, ordinals and spelled-out numbers.
- *
- * money(), decimal(), percent(), ordinal(), spellOut(), date(), time() and datetime() use the locale given to
- * the constructor. timeago(), duration(), filesize() and list() are written in French for a French locale
- * (language fr) and in English for any other language.
- *
- * Usage:
- *
- *   $fmt = new Formatter('en_US');
- *   $fmt->money(19.99);          // "$19.99"
- *   $fmt->decimal(1234.5);       // "1,234.50"
- *   $fmt->percent(0.85);         // "85%"
- *   $fmt->ordinal(3);            // "3rd"
- *   $fmt->spellOut(42);          // "forty-two"
- *   $fmt->date(new DateTime());  // "Mar 10, 2026"
- *   $fmt->timeago(time() - 3600); // "1 hour ago"
- *   $fmt->filesize(1536000);     // "1.5 MB"
- *   $fmt->duration(7830);        // "2h 10m 30s"
- *   $fmt->list(['a', 'b', 'c']); // "a, b, and c"
- */
+/** Formats numbers, money, dates, durations, sizes and lists for a locale, on top of ext-intl. */
 final class Formatter
 {
     private string $locale;
@@ -44,7 +24,7 @@ final class Formatter
     /** @var array<string, callable> */
     private array $customFormatters = [];
 
-    /** @var array<int, NumberFormatter> One ungrouped formatter per precision, created on first use. */
+    /** @var array<int, NumberFormatter> */
     private array $plainNumberFormatters = [];
 
     /** @var list<string> */
@@ -57,7 +37,7 @@ final class Formatter
 
     private const MAX_PRECISION = 20;
 
-    /** @var array<string, array{string, string}> Singular and plural French labels per timeago() unit. */
+    /** @var array<string, array{string, string}> */
     private const FRENCH_TIME_UNITS = [
         'second' => ['seconde', 'secondes'],
         'minute' => ['minute', 'minutes'],
@@ -74,21 +54,14 @@ final class Formatter
     private const FRENCH_FILESIZE_UNITS = ['o', 'ko', 'Mo', 'Go', 'To', 'Po'];
 
     /**
-     * @param string      $locale                 ICU locale identifier (e.g. 'en', 'en_US', 'fr_CA').
-     * @param string|null $defaultCurrency         ISO 4217 code, three ASCII letters, used by money() when none is given.
-     *                                             Null or '' uses the locale's currency.
-     * @param string      $defaultDatePattern      Default for date(): ICU preset ('short', 'medium', 'long', 'full') or ICU pattern.
-     * @param string      $defaultTimePattern      Default for time(), same syntax.
-     * @param string      $defaultDatetimePattern  Default for datetime(), same syntax.
-     * @param string|null $groupingSeparator       Thousands separator for money(), decimal(), percent() and ordinal().
-     *                                             Null keeps the locale's ICU default, '' disables grouping. Otherwise
-     *                                             one of `,` `.` `'` U+2019, a space, U+00A0, U+202F or U+2009, and not
-     *                                             the locale's decimal or monetary decimal sign.
-     *                                             In a right-to-left locale, or inside right-to-left text, only `,` `.`
-     *                                             U+00A0 and U+202F keep the groups in order; a space, U+2009, `'` or
-     *                                             U+2019 can reverse them.
-     * @throws FormatterException if $locale contains a NUL byte, the default currency or the grouping separator
-     *         is not accepted, or a default date, time or datetime pattern is 'none' (in any case) or blank.
+     * @param string      $locale             ICU locale identifier, such as en_US or fr_CA.
+     * @param string|null $defaultCurrency    Three ASCII letters. Null or '' uses the locale's currency.
+     * @param string      $defaultDatePattern Preset (short, medium, long, full) or ICU pattern, as the two that follow.
+     * @param string|null $groupingSeparator  Thousands separator of money(), decimal(), percent() and ordinal(). Null
+     *                                        keeps ICU's, '' disables grouping. In right-to-left text, only `,` `.`
+     *                                        U+00A0 and U+202F keep the groups in order.
+     * @throws FormatterException if $locale holds a NUL byte, the currency or separator is refused, or a default
+     *         pattern is 'none' or blank.
      */
     public function __construct(
         string $locale = 'en_US',
@@ -117,59 +90,38 @@ final class Formatter
         $this->groupingSeparator = $groupingSeparator;
     }
 
-    /**
-     * Returns the locale given to the constructor.
-     */
     public function getLocale(): string
     {
         return $this->locale;
     }
 
-    /**
-     * Returns the default currency, or null when none was configured.
-     */
     public function getDefaultCurrency(): ?string
     {
         return $this->defaultCurrency;
     }
 
-    /**
-     * Returns the default date pattern.
-     */
     public function getDefaultDatePattern(): string
     {
         return $this->defaultDatePattern;
     }
 
-    /**
-     * Returns the default time pattern.
-     */
     public function getDefaultTimePattern(): string
     {
         return $this->defaultTimePattern;
     }
 
-    /**
-     * Returns the default datetime pattern.
-     */
     public function getDefaultDatetimePattern(): string
     {
         return $this->defaultDatetimePattern;
     }
 
     /**
-     * Formats a monetary amount.
+     * Formats an amount ("$1,234.50" in en_US) in $currency, else the default one, else the locale's own.
+     * A locale without a country (en, fr) has none of its own.
      *
-     * The currency is the explicit $currency, else the default currency, else the locale's native currency. An empty
-     * string counts as no currency. A locale without a country (en, fr, es_419) has no native currency, so pass a
-     * currency or set $defaultCurrency.
+     * @param string|null $currency Three ASCII letters. Null or '' uses the default currency.
      *
-     * @param float       $amount   The monetary value.
-     * @param string|null $currency ISO 4217 code, three ASCII letters (e.g. 'USD', 'EUR'). Null or '' uses the default
-     *                              currency.
-     *
-     * @throws FormatterException When the currency is not three ASCII letters, when no currency applies because the
-     *                            locale has no native currency, or when ICU cannot format the amount.
+     * @throws FormatterException When the currency is invalid, none applies, or ICU cannot format the amount.
      */
     public function money(float $amount, ?string $currency = null): string
     {
@@ -188,7 +140,7 @@ final class Formatter
     }
 
     /**
-     * Formats a number with grouping separators and exactly $precision fraction digits.
+     * Formats a number with grouping and exactly $precision fraction digits (1234.5 gives "1,234.50").
      *
      * @throws FormatterException When $precision is outside 0 to 20, or when ICU cannot format the value.
      */
@@ -260,12 +212,11 @@ final class Formatter
     }
 
     /**
-     * Formats a date. Without $pattern, the constructor default is used.
+     * Formats a date. A null or blank $pattern uses the constructor default.
      *
-     * @param mixed       $date    A DateTimeInterface, Unix timestamp (int), or date string.
-     * @param string|null $pattern Preset or ICU pattern. Null or blank uses the configured default.
+     * @param mixed $date A DateTimeInterface, int Unix timestamp or strtotime() string, relative forms included.
      *
-     * @throws FormatterException When the value is not a supported date, the pattern is 'none' in any case or with surrounding spaces, or ICU cannot format it.
+     * @throws FormatterException When the date is not supported, the pattern is 'none', or ICU cannot format it.
      */
     public function date(mixed $date, ?string $pattern = null): string
     {
@@ -273,12 +224,11 @@ final class Formatter
     }
 
     /**
-     * Formats a time. Without $pattern, the constructor default is used.
+     * Formats a time. A null or blank $pattern uses the constructor default.
      *
-     * @param mixed       $time    A DateTimeInterface, Unix timestamp (int), or time string.
-     * @param string|null $pattern Preset or ICU pattern. Null or blank uses the configured default.
+     * @param mixed $time A DateTimeInterface, int Unix timestamp or strtotime() string.
      *
-     * @throws FormatterException When the value is not a supported time, the pattern is 'none' in any case or with surrounding spaces, or ICU cannot format it.
+     * @throws FormatterException When the time is not supported, the pattern is 'none', or ICU cannot format it.
      */
     public function time(mixed $time, ?string $pattern = null): string
     {
@@ -286,12 +236,11 @@ final class Formatter
     }
 
     /**
-     * Formats a date and time. Without $pattern, the constructor default is used.
+     * Formats a date and time. A null or blank $pattern uses the constructor default.
      *
-     * @param mixed       $datetime A DateTimeInterface, Unix timestamp (int), or datetime string.
-     * @param string|null $pattern  Preset or ICU pattern. Null or blank uses the configured default.
+     * @param mixed $datetime A DateTimeInterface, int Unix timestamp or strtotime() string.
      *
-     * @throws FormatterException When the value is not a supported datetime, the pattern is 'none' in any case or with surrounding spaces, or ICU cannot format it.
+     * @throws FormatterException When the value is not supported, the pattern is 'none', or ICU cannot format it.
      */
     public function datetime(mixed $datetime, ?string $pattern = null): string
     {
@@ -299,10 +248,9 @@ final class Formatter
     }
 
     /**
-     * Formats the distance to now ("2 hours ago", "in 3 days", "just now"). French for a French locale (language fr),
-     * English for any other language.
+     * Formats the distance to now ("2 hours ago", "in 3 days", "just now"), in French for language fr, else English.
      *
-     * @param mixed $datetime A DateTimeInterface, Unix timestamp (int), or datetime string.
+     * @param mixed $datetime A DateTimeInterface, int Unix timestamp or strtotime() string.
      *
      * @throws FormatterException When the value is not a supported datetime.
      */
@@ -340,8 +288,8 @@ final class Formatter
     }
 
     /**
-     * Formats a duration in seconds: "2h 10m 30s" in English, "2 h 10 min 30 s" in French (language fr, U+00A0 between
-     * number and unit), English for any other language. Negative values get a leading "-".
+     * Formats seconds as "2h 10m 30s", or "2 h 10 min 30 s" for language fr (U+00A0 before units).
+     * Negative values get a leading "-".
      */
     public function duration(int $seconds): string
     {
@@ -371,9 +319,7 @@ final class Formatter
     }
 
     /**
-     * Formats a byte count in 1024-based units: "1.5 MB" in English, "1,5 Mo" in French (language fr, decimal mark
-     * of the locale, U+00A0 between number and unit), English for any other language. Bytes are shown without
-     * decimals. No grouping separator.
+     * Formats a byte count in 1024-based units: "1.5 MB", or "1,5 Mo" for language fr (U+00A0 before the unit).
      *
      * @throws FormatterException When $precision is outside 0 to 20, or when ICU cannot format the value.
      */
@@ -401,11 +347,10 @@ final class Formatter
     }
 
     /**
-     * Joins items with "and" or "or": "a, b, and c" in English, "a, b et c" in French (language fr, no serial comma),
-     * English for any other language.
+     * Joins items: "a, b, and c", or "a, b et c" for language fr.
      *
-     * @param string[] $items List of items.
-     * @param string   $type  'conjunction' (a, b, and c) or 'disjunction' (a, b, or c). Any other value is a conjunction.
+     * @param string[] $items
+     * @param string   $type  'conjunction' or 'disjunction' (or). Any other value is a conjunction.
      */
     public function list(array $items, string $type = 'conjunction'): string
     {
@@ -429,11 +374,7 @@ final class Formatter
         return implode(', ', $items) . $serialComma . ' ' . $word . ' ' . $last;
     }
 
-    /**
-     * Truncates to at most $length characters, appending $suffix (default "...") when cut.
-     *
-     * A $suffix longer than $length is itself cut, so the result never exceeds $length. A negative $length is 0.
-     */
+    /** Truncates to at most $length characters, $suffix included. A negative $length is 0. */
     public function truncate(string $value, int $length, string $suffix = '...'): string
     {
         $length = max(0, $length);
@@ -452,9 +393,8 @@ final class Formatter
     }
 
     /**
-     * Registers a custom formatter. A name matching a built-in (ignoring case) overrides that built-in.
+     * Registers a custom formatter. A built-in name, in any case, overrides that built-in.
      *
-     * @param string   $name      Formatter name (e.g. 'phone').
      * @param callable $formatter Receives the arguments given to format() and returns a string.
      */
     public function register(string $name, callable $formatter): void
@@ -478,26 +418,17 @@ final class Formatter
         return $this->resolveCustomFormatter($name) !== null || $this->builtInName($name) !== null;
     }
 
-    /**
-     * Returns the names of all registered custom formatters.
-     *
-     * @return list<string>
-     */
+    /** @return list<string> */
     public function getCustomFormatterNames(): array
     {
         return array_map(strval(...), array_keys($this->customFormatters));
     }
 
     /**
-     * Applies the formatter called $name: a custom registration first, then a built-in.
+     * Applies a custom formatter, else the built-in of that name. Only built-in names ignore case.
      *
-     * Built-in names match ignoring case; other custom names are exact.
-     *
-     * @param mixed ...$args Arguments passed to the formatter.
-     *
-     * @throws FormatterException For an unknown name, or when a built-in formatter fails. A custom formatter's
-     *                            own exception propagates unchanged. A built-in given a wrong argument type or
-     *                            count throws TypeError or ArgumentCountError.
+     * @throws FormatterException For an unknown name, or when a built-in formatter fails. A custom formatter's own
+     *                            exception propagates; wrong built-in arguments throw TypeError or ArgumentCountError.
      */
     public function format(string $name, mixed ...$args): string
     {
@@ -514,9 +445,6 @@ final class Formatter
         throw FormatterException::unknownFormatter($name, self::BUILT_IN_FORMATTERS);
     }
 
-    /**
-     * NumberFormatter whose grouping separator is the configured one, if any.
-     */
     private function groupedNumberFormatter(int $style): NumberFormatter
     {
         $fmt = new NumberFormatter($this->locale, $style);
@@ -529,11 +457,7 @@ final class Formatter
         return $fmt;
     }
 
-    /**
-     * Rejects a separator refused by FormatterInput, or equal to the locale's decimal or monetary decimal sign.
-     *
-     * @throws FormatterException
-     */
+    /** @throws FormatterException */
     private function assertValidGroupingSeparator(string $separator): void
     {
         $refusal = FormatterInput::groupingSeparatorRefusal($separator);
@@ -556,11 +480,7 @@ final class Formatter
         }
     }
 
-    /**
-     * Returns null for a null or empty code, the code when it is three ASCII letters.
-     *
-     * @throws FormatterException if the code is not three ASCII letters.
-     */
+    /** @throws FormatterException if the code is not three ASCII letters. */
     private static function currencyCode(?string $code): ?string
     {
         if ($code === null || $code === '') {
@@ -585,9 +505,7 @@ final class Formatter
         ];
     }
 
-    /**
-     * ICU ordinals ignore the grouping setting, so the locale's grouping character between digits is swapped.
-     */
+    /** ICU ordinals ignore the grouping setting, so the locale's grouping character between digits is swapped. */
     private function replaceOrdinalGrouping(string $ordinal): string
     {
         $localeGrouping = $this->localeSymbol(NumberFormatter::GROUPING_SEPARATOR_SYMBOL);
@@ -622,11 +540,7 @@ final class Formatter
         return $value <= 1 ? $singular : $plural;
     }
 
-    /**
-     * Formats a number with exactly $precision fraction digits and no grouping.
-     *
-     * @throws FormatterException When ICU cannot format the value.
-     */
+    /** @throws FormatterException When ICU cannot format the value. */
     private function plainNumber(float $value, int $precision, string $type): string
     {
         $fmt = $this->plainNumberFormatters[$precision] ??= $this->newPlainNumberFormatter($precision);
@@ -650,7 +564,7 @@ final class Formatter
     }
 
     /**
-     * The locale's native currency. ICU reports XXX for a locale without one, and an empty code is refused the same way.
+     * ICU reports XXX for a locale without a currency.
      *
      * @throws FormatterException When the locale has no native currency.
      */
@@ -665,11 +579,6 @@ final class Formatter
         return $code;
     }
 
-    /**
-     * The exact custom registration, else the override of the built-in matching the name ignoring case.
-     *
-     * @return callable|null Null when format() falls through to a built-in, or fails.
-     */
     private function resolveCustomFormatter(string $name): ?callable
     {
         if (isset($this->customFormatters[$name])) {
@@ -681,9 +590,6 @@ final class Formatter
         return $builtIn === null ? null : ($this->customFormatters[$builtIn] ?? null);
     }
 
-    /**
-     * Canonical built-in name matching the given name ignoring case, or null.
-     */
     private function builtInName(string $name): ?string
     {
         foreach (self::BUILT_IN_FORMATTERS as $builtIn) {
@@ -751,13 +657,7 @@ final class Formatter
         }
     }
 
-    /**
-     * Converts a DateTimeInterface, an int timestamp or a string to a Unix timestamp.
-     *
-     * Strings go through strtotime(), so relative forms such as 'tomorrow' are accepted.
-     *
-     * @throws FormatterException When the string cannot be parsed or the type is unsupported.
-     */
+    /** @throws FormatterException When the string cannot be parsed or the type is unsupported. */
     private function toTimestamp(mixed $value): int
     {
         if ($value instanceof DateTimeInterface) {

@@ -9,48 +9,19 @@ use Zephyrus\Core\Config\ConfigSection;
 use Zephyrus\Core\Config\ConfigurationException;
 
 /**
- * Configuration section for the mailer.
+ * Configuration of the "mailer" section.
  *
- * YAML example:
- *
- *   mailer:
- *     smtp:
- *       host: !env MAIL_HOST, localhost
- *       port: !env MAIL_PORT, 587
- *       username: !env MAIL_USER
- *       password: !env MAIL_PASSWORD
- *       encryption: tls
- *     from:
- *       address: !env MAIL_FROM_ADDRESS
- *       name: !env MAIL_FROM_NAME
- *
- * Options (type, default):
- *
- *   smtp.host        string  'localhost'
- *   smtp.port        int     587
- *   smtp.username    string  ''
- *   smtp.password    string  '' (redacted in toArray())
- *   smtp.encryption  string  'tls', one of ENCRYPTIONS
- *   from.address     string  '' (setFrom() is skipped; PHPMailer sends an empty From header)
- *   from.name        string  ''
- *
- * smtp.encryption is an allow-list. It is lowercased, trimmed and checked against
- * ENCRYPTIONS at configuration time: any other value would silently fall back to
- * opportunistic STARTTLS, which a network attacker can strip to send credentials in plaintext.
- *
- * Any key outside the list above is refused.
+ * With an empty from.address, setFrom() is skipped and PHPMailer sends an empty From header.
  */
 final class MailerConfig extends ConfigSection
 {
     /**
-     * Accepted smtp.encryption values: 'tls' (STARTTLS, usually port 587), 'ssl' (implicit TLS,
-     * usually port 465), or '' for no encryption, which disables opportunistic STARTTLS. Local sinks only.
+     * 'tls' is STARTTLS, 'ssl' implicit TLS, '' no encryption at all (local sinks only).
      *
      * @var list<string>
      */
     public const array ENCRYPTIONS = ['tls', 'ssl', ''];
 
-    /** Accepted keys per property; any other key is refused. */
     private const array SPELLINGS = [
         'smtpHost' => ['smtp.host'],
         'smtpPort' => ['smtp.port'],
@@ -62,7 +33,7 @@ final class MailerConfig extends ConfigSection
     ];
 
     /**
-     * Config keys whose value toArray() must redact.
+     * Config keys whose value toArray() redacts.
      *
      * @var list<string>
      */
@@ -109,8 +80,7 @@ final class MailerConfig extends ConfigSection
     }
 
     /**
-     * Mask the SMTP password in var_dump(). Not a security boundary: reflection-based
-     * debuggers ignore it, see DebugIntegration::SENSITIVE_KEYS. var_export(), json_encode(), serialize() and reflection show smtpPassword.
+     * Masks the password in var_dump() and print_r(): var_export(), json_encode(), serialize() and reflection show it.
      *
      * @return array<string, mixed>
      */

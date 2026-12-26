@@ -11,12 +11,10 @@ use Zephyrus\Formatting\FormatterException;
 /**
  * Translates dot-notation keys from the catalogs of a LocaleLoaderInterface.
  *
- * Lookup order, as RFC 4647 lookup: the requested locale and each shorter prefix (zh-Hant-TW, zh-Hant, zh), then
- * the default locale and its prefixes. A missing key returns the key itself. Catalogs are cached per instance.
- *
- * Placeholders are {name} or {name|pipe|pipe:argument}. A placeholder without a parameter stays verbatim.
- * Pipes, applied left to right: lower, upper, title, trim, ltrim, rtrim, number, truncate, plural, default, then
- * any Formatter name (built-in or registered), which needs a Formatter set in App.
+ * Catalogs are cached per instance.
+ * The number pipe defaults to precision 0, no thousands separator and "." decimals; non-numeric values are unchanged.
+ * Unlike Formatter::truncate(), the truncate pipe adds its suffix after the length. A length of 0 or less cuts nothing.
+ * A formatter pipe leaves an empty value as is, so a following default pipe applies.
  */
 final class Translator
 {
@@ -27,7 +25,7 @@ final class Translator
     /** @var array<string, array<string, mixed>> */
     private array $catalogCache = [];
 
-    /** @var array<string, ?\MessageFormatter> Null when the locale falls back to "exactly 1 is singular". */
+    /** @var array<string, ?\MessageFormatter> */
     private array $pluralSelectors = [];
 
     public function __construct(
@@ -37,13 +35,12 @@ final class Translator
     }
 
     /**
-     * Returns the translation of $key, for $locale or the default locale.
+     * Returns the translation of $key for $locale or the default locale, or the key itself when missing.
      *
      * @param array<string, scalar|null> $parameters
      *
-     * @throws LocalizationException When the loader fails, a pipe is unknown, or a formatter pipe needs
-     *                               App::setFormatter() or is rejected by a built-in formatter. A custom
-     *                               formatter's own exception propagates unchanged.
+     * @throws LocalizationException When the loader fails, or a pipe is unknown, lacks a Formatter or is rejected
+     *                               by a built-in formatter. A custom formatter's own exception propagates unchanged.
      */
     public function trans(string $key, array $parameters = [], ?string $locale = null): string
     {
@@ -86,11 +83,7 @@ final class Translator
         return LocaleTag::canonical(trim($locale));
     }
 
-    /**
-     * Returns the locale and its shorter prefixes, longest first (RFC 4647 lookup).
-     *
-     * @return list<string>
-     */
+    /** @return list<string> */
     private function truncations(string $locale): array
     {
         $subtags = explode('-', $locale);
@@ -106,14 +99,9 @@ final class Translator
         return $prefixes;
     }
 
-    /**
-     * Returns the scalar at $key, or null when missing or not scalar (e.g. an intermediate array node).
-     *
-     * @param array<string, mixed> $catalog
-     */
+    /** @param array<string, mixed> $catalog */
     private function resolveKey(string $key, array $catalog): ?string
     {
-        // A literal key containing dots wins over dot-notation traversal.
         if (array_key_exists($key, $catalog)) {
             $value = $catalog[$key];
             return (is_scalar($value) || $value === null) ? (string) $value : null;
@@ -203,12 +191,6 @@ final class Translator
         return $current;
     }
 
-    /**
-     * Formats a numeric value; a non-numeric value is returned unchanged.
-     *
-     * Argument: precision[:thousands_sep[:decimal_sep]], e.g. "2:,:." gives 1,234.56. Defaults: precision 0, no
-     * thousands separator, "." decimal separator.
-     */
     private function formatNumber(string $value, ?string $argument): string
     {
         if (!is_numeric($value)) {
@@ -223,11 +205,6 @@ final class Translator
         return number_format((float) $value, $precision, $decimalSep, $thousandsSep);
     }
 
-    /**
-     * Truncates to at most $length characters, then appends the suffix, so the result can exceed $length.
-     *
-     * Argument: length[:suffix], the suffix defaulting to an ellipsis. A length of 0 or less never truncates.
-     */
     private function applyTruncate(string $value, ?string $argument): string
     {
         if ($argument === null) {
@@ -245,12 +222,6 @@ final class Translator
         return mb_substr($value, 0, $length) . $suffix;
     }
 
-    /**
-     * Returns the singular or plural form, using the plural rules of the locale.
-     *
-     * Argument: singular[:plural], e.g. "item:items". Without a plural, an "s" is appended to the singular.
-     * A non-numeric value always takes the singular.
-     */
     private function applyPlural(string $value, ?string $argument, string $locale): string
     {
         if ($argument === null) {
@@ -268,9 +239,6 @@ final class Translator
         return $this->takesSingular(abs((float) $value), $locale) ? $singular : $plural;
     }
 
-    /**
-     * Whether $number takes the singular, by the ICU plural rules of $locale; exactly 1 when ICU has none usable.
-     */
     private function takesSingular(float $number, string $locale): bool
     {
         if (!array_key_exists($locale, $this->pluralSelectors)) {
@@ -285,9 +253,6 @@ final class Translator
         return $selector->format([$number]) === 'one';
     }
 
-    /**
-     * Null unless ICU accepts the locale and classifies 1 as "one".
-     */
     private function createPluralSelector(string $locale): ?\MessageFormatter
     {
         try {
@@ -313,14 +278,7 @@ final class Translator
         return in_array(strtolower($pipeName), array_map(strtolower(...), Formatter::BUILT_IN_FORMATTERS), true);
     }
 
-    /**
-     * Delegates an unknown pipe to the Formatter set in App, built-in or custom.
-     *
-     * Throws LocalizationException when no formatter answers to the name, or a built-in name is used while no
-     * Formatter is set. An empty value is returned as is, so a following default pipe applies.
-     *
-     * @throws LocalizationException
-     */
+    /** @throws LocalizationException */
     private function applyFormatterPipe(string $key, string $pipeName, string $value): string
     {
         $formatter = App::getFormatter();
@@ -356,9 +314,7 @@ final class Translator
         }
     }
 
-    /**
-     * Passes numeric strings as int or float, since built-in formatters are typed under strict types.
-     */
+    /** Built-in formatters are typed, so numeric strings are cast under strict types. */
     private function castPipeValue(string $value): int|float|string
     {
         if (!is_numeric($value)) {

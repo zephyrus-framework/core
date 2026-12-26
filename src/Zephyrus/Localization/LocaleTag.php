@@ -4,18 +4,10 @@ declare(strict_types=1);
 
 namespace Zephyrus\Localization;
 
-/**
- * Shape check for locale tags that may reach a file path or a catalog lookup.
- *
- * The underscore is accepted next to the hyphen because catalog directories may be named like fr_CA.
- */
+/** Shape check for locale tags that may reach a file path or a catalog lookup. */
 final class LocaleTag
 {
-    /**
-     * Longest tag kept (RFC 5646 practical maximum).
-     *
-     * @internal
-     */
+    /** @internal */
     public const int MAX_LENGTH = 35;
 
     private const string PATTERN = '/^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})*$/D';
@@ -29,7 +21,7 @@ final class LocaleTag
     }
 
     /**
-     * BCP 47 casing: underscores become hyphens, language lowercase, script title case, region uppercase. '' when nothing remains.
+     * Returns $tag in BCP 47 casing with hyphens (fr_ca gives fr-CA), or '' when nothing remains.
      *
      * @internal
      */

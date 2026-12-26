@@ -59,15 +59,8 @@ final class FormValidator
     }
 
     /**
-     * Validates $data against all registered field rules.
-     *
-     * Rules run in declaration order and every failing rule adds its message:
-     * a field never stops at its first failure.
-     *
-     * A field without a required() rule is skipped when its value is null or
-     * an empty string. A field name containing "." is a dot-path into nested
-     * arrays ("address.city" reads $data['address']['city']); a missing key at
-     * any depth is null, so required() reports it.
+     * Validates $data: every failing rule adds its message. A "." in a field name reads nested arrays.
+     * A field without a required() rule is skipped when its value is null or ''.
      *
      * @param array<string, mixed> $data
      */
@@ -118,11 +111,7 @@ final class FormValidator
         return $this->fields;
     }
 
-    /**
-     * Whether the rule set contains a required() rule.
-     *
-     * @param Rule[] $rules
-     */
+    /** @param Rule[] $rules */
     private function hasRequiredRule(array $rules): bool
     {
         foreach ($rules as $rule) {
@@ -133,11 +122,7 @@ final class FormValidator
         return false;
     }
 
-    /**
-     * Returns null when any key in the path is missing or a parent is not an array.
-     *
-     * @param array<string, mixed> $data
-     */
+    /** @param array<string, mixed> $data */
     private function resolveDotPath(#[\SensitiveParameter] array $data, string $path): mixed
     {
         $keys    = explode('.', $path);

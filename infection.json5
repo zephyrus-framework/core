@@ -53,7 +53,7 @@
         },
         "CastInt": {
             "ignore": [
-                "Zephyrus\\Core\\Config\\EnvironmentContract::checkBase64Bytes::304", // value already has that type
+                "Zephyrus\\Core\\Config\\EnvironmentContract::checkBase64Bytes::269", // value already has that type
                 "Zephyrus\\Formatting\\Formatter::duration::349", // floor() float prints the same
                 "Zephyrus\\Formatting\\Formatter::duration::350", // floor() float prints the same
                 "Zephyrus\\Http\\BodySize::iniFlag::117", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
@@ -70,9 +70,9 @@
         },
         "CastString": {
             "ignore": [
-                "Zephyrus\\Core\\Config\\DatabaseConfig::port::260", // filter_var accepts an int
-                "Zephyrus\\Core\\Config\\EnvironmentContract::canonicaliseValidatedValues::342", // value already has that type
-                "Zephyrus\\Core\\Config\\EnvironmentContract::violations::112", // value already has that type
+                "Zephyrus\\Core\\Config\\DatabaseConfig::port::203", // filter_var accepts an int
+                "Zephyrus\\Core\\Config\\EnvironmentContract::canonicaliseValidatedValues::301", // value already has that type
+                "Zephyrus\\Core\\Config\\EnvironmentContract::violations::86", // value already has that type
                 "Zephyrus\\FileSystem\\SafePath::isSafeRelativePath::108", // type-only casts under strict_types
                 "Zephyrus\\Formatting\\Formatter::replaceOrdinalGrouping::600", // grouping separator is never null
                 "Zephyrus\\Http\\Request::fromGlobals::194", // a SAPI always gives REQUEST_METHOD as a string
@@ -123,7 +123,7 @@
         },
         "DecrementInteger": {
             "ignore": [
-                "Zephyrus\\Core\\Cache\\ConfigurationCache::prepare::90", // fileperms() and filegroup() fail only when the source is gone, and parseYaml() then throws before the fallback is used
+                "Zephyrus\\Core\\Cache\\ConfigurationCache::prepare::86", // fileperms() and filegroup() fail only when the source is gone, and parseYaml() then throws before the fallback is used
                 "Zephyrus\\Core\\DebugIntegration::assertAllowedClientEntry::381", // only the slash of the address is read
                 "Zephyrus\\Core\\HttpKernel::reportReadLimitBelowConfiguration::99", // differs only on a read limit of 0, which fromGlobals() never truncates at
                 "Zephyrus\\Data\\Database::floatLiteral::1154", // next width prints the same digits
@@ -165,7 +165,7 @@
                 "Zephyrus\\Console\\Console::refuseOverlap::145", // a cache path never equals a .gitignore
                 "Zephyrus\\Console\\Console::run::113", // a cache path never equals a .gitignore
                 "Zephyrus\\Localization\\CachedLocaleLoader::load::54", // apcu_fetch() writes $success by reference before it is read
-                "Zephyrus\\Core\\Config\\SessionConfig::fromArray::140", // default of the secure key is never read
+                "Zephyrus\\Core\\Config\\SessionConfig::fromArray::108", // default of the secure key is never read
                 "Zephyrus\\Data\\Database::fetchColumnShapeFromApcu::1416", // apcu_fetch() writes $success by reference before it is read
                 "Zephyrus\\Http\\Request::resolveClientIp::897", // every caller passes the value
             ],
@@ -219,8 +219,8 @@
         },
         "IncrementInteger": {
             "ignore": [
-                "Zephyrus\\Core\\Cache\\ConfigurationCache::prepare::90", // fileperms() and filegroup() fail only when the source is gone, and parseYaml() then throws before the fallback is used
-                "Zephyrus\\Core\\Config\\ConfigKeys::assertKnown::165", // limit and pad only test for null
+                "Zephyrus\\Core\\Cache\\ConfigurationCache::prepare::86", // fileperms() and filegroup() fail only when the source is gone, and parseYaml() then throws before the fallback is used
+                "Zephyrus\\Core\\Config\\ConfigKeys::assertKnown::156", // limit and pad only test for null
                 "Zephyrus\\Data\\DatabaseActor::set::176", // implode() ignores the keys array_fill() starts at
                 "Zephyrus\\Data\\PostgresArrayParser::readQuotedElement::141", // same result on an unterminated literal
                 "Zephyrus\\Data\\PostgresArrayParser::readUnquotedElement::174", // same result on an unterminated literal
@@ -264,8 +264,8 @@
             "ignore": [
                 "Zephyrus\\Console\\Console::refuseOverlap::149", // a cache path never equals a .gitignore
                 "Zephyrus\\Core\\ApplicationBuilder::load::1025", // Formatter also reads '' as no currency
-                "Zephyrus\\Core\\Cache\\AtomicFileWriter::replace::254", // differs only when fwrite() fails, a full disk, which a test cannot cause; chmod() and fflush() cannot fail on the file just created
-                "Zephyrus\\Core\\Config\\LocalizationConfig::fromArray::137", // resolveLocalePath never returns an empty string
+                "Zephyrus\\Core\\Cache\\AtomicFileWriter::replace::244", // differs only when fwrite() fails, a full disk, which a test cannot cause; chmod() and fflush() cannot fail on the file just created
+                "Zephyrus\\Core\\Config\\LocalizationConfig::fromArray::117", // resolveLocalePath never returns an empty string
                 "Zephyrus\\Core\\HttpKernel::reportReadLimitBelowConfiguration::97", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
                 "Zephyrus\\Core\\HttpKernel::reportReadLimitBelowConfiguration::99", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
                 "Zephyrus\\Http\\Error\\HttpExceptionResponder::preferredFormat::198", // same weights, same final choice
@@ -334,7 +334,7 @@
         "MatchArmRemoval": {
             "ignore": [
                 "Zephyrus\\Core\\Config\\Environment::fromString::18", // the default arm also gives Production; the other arms are killed by EnvironmentTest::testFromStringStaging, Testing and Development
-                "Zephyrus\\Core\\Config\\EnvironmentContract::violations::138", // withRule() only stores the three typed rules, so the default arm never runs; the typed arms are killed by EnvironmentContractTest
+                "Zephyrus\\Core\\Config\\EnvironmentContract::violations::112", // withRule() only stores the three typed rules, so the default arm never runs; the typed arms are killed by EnvironmentContractTest
                 "Zephyrus\\Exceptions\\MessageValue::describe::75", // get_debug_type(null) is 'null'; the other arms are killed by MessageValueTest::testDescribesEachType
                 "Zephyrus\\Http\\Request::readLimit::790", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
                 "Zephyrus\\Session\\SessionManager::cookieSameSite::119", // SessionConfig refuses every SameSite but the three arms, so the default never runs; also hides the three arms, which SessionManagerRealSessionTest::testStartAppliesTheConfiguredSameSiteValue (Strict, None) and SessionIdleTimeoutTest::testStartAppliesTheIdleTimeoutToTheStoredExpiry (Lax) kill
@@ -419,9 +419,9 @@
             "ignore": [
                 "Zephyrus\\Core\\ApplicationBuilder::withJsonLocaleLayers::355", // an empty fallback loader loads nothing
                 "Zephyrus\\Core\\Bootstrap\\ApplicationBootstrap::fromConfigFiles::27", // no files builds the same default app
-                "Zephyrus\\Core\\Bootstrap\\ApplicationBootstrap::normalizeEnvironmentName::201", // the fall-through returns '' too
-                "Zephyrus\\Core\\Config\\Configuration::fromFile::361", // same YAML read either way
-                "Zephyrus\\Core\\Config\\SessionConfig::assertCookieCanBeStored::226", // __Host- and __Secure- are exclusive
+                "Zephyrus\\Core\\Bootstrap\\ApplicationBootstrap::normalizeEnvironmentName::186", // the fall-through returns '' too
+                "Zephyrus\\Core\\Config\\Configuration::fromFile::327", // same YAML read either way
+                "Zephyrus\\Core\\Config\\SessionConfig::assertCookieCanBeStored::191", // __Host- and __Secure- are exclusive
                 "Zephyrus\\Core\\DebugIntegration::declaredProperties::597", // a cache hit recomputes the same map
                 "Zephyrus\\Core\\HttpKernel::fireExceptionEvent::239", // the Error is caught and swallowed
                 "Zephyrus\\Data\\Database::fetchColumnShapeFromApcu::1422", // a miss yields false, which the is_array() test below turns into null too
@@ -549,12 +549,12 @@
                 "Zephyrus\\Core\\ApplicationBuilder::withAcknowledgedSecurityKeys::528", // the keys are only iterated
                 "Zephyrus\\Core\\ApplicationBuilder::withJsonLocaleLayers::349", // array_map keeps list keys here
                 "Zephyrus\\Core\\Bootstrap\\ApplicationBootstrap::fromConfigFiles::30", // the list is only iterated
-                "Zephyrus\\Core\\Config\\Configuration::fromArray::95", // in_array ignores the keys
-                "Zephyrus\\Core\\Config\\Configuration::fromArray::96", // in_array ignores the keys
-                "Zephyrus\\Core\\Config\\EnvironmentContract::requireOneOf::80", // nothing reads the allowed list keys
+                "Zephyrus\\Core\\Config\\Configuration::fromArray::80", // in_array ignores the keys
+                "Zephyrus\\Core\\Config\\Configuration::fromArray::81", // in_array ignores the keys
+                "Zephyrus\\Core\\Config\\EnvironmentContract::requireOneOf::59", // nothing reads the allowed list keys
                 "Zephyrus\\Core\\DebugIntegration::installSecretMasking::418", // the spread that reads the list renumbers it
                 "Zephyrus\\Core\\DebugIntegration::installSecretMasking::441", // array_merge renumbers the list below
-                "Zephyrus\\Core\\Config\\LocalizationConfig::resolveLocalePath::386", // end() returns the same last element
+                "Zephyrus\\Core\\Config\\LocalizationConfig::resolveLocalePath::344", // end() returns the same last element
                 "Zephyrus\\Data\\DatabaseActor::set::180", // quoteList() reads the values only
                 "Zephyrus\\Event\\EventDispatcher::matchingRegistryKeys::259", // keys are never read
                 "Zephyrus\\Event\\EventDispatcher::matchingRegistryKeys::265", // keys are never read
@@ -601,7 +601,7 @@
         "UnwrapRtrim": {
             "ignore": [
                 "Zephyrus\\Core\\ApplicationBuilder::withLocalizationConfig::415", // the filesystem accepts a double slash
-                "Zephyrus\\Core\\Bootstrap\\ApplicationBootstrap::fromEnvironment::73", // getcwd() ends in a slash only at /
+                "Zephyrus\\Core\\Bootstrap\\ApplicationBootstrap::fromEnvironment::67", // getcwd() ends in a slash only at /
                 "Zephyrus\\FileSystem\\SafePath::within::34", // realpath normalises separators
                 "Zephyrus\\Rendering\\Asset::__construct::39", // realpath normalises a doubled separator
                 "Zephyrus\\Rendering\\NamespacedLoader::__construct::31", // realpath normalises a doubled separator
@@ -620,7 +620,7 @@
         },
         "UnwrapStrToLower": {
             "ignore": [
-                "Zephyrus\\Core\\Config\\Configuration::fromFile::359", // extension is lowercased by the loader
+                "Zephyrus\\Core\\Config\\Configuration::fromFile::325", // extension is lowercased by the loader
                 "Zephyrus\\Core\\DebugIntegration::matchesSensitivePattern::670", // the pattern carries the i flag
                 "Zephyrus\\Http\\BodySize::iniFlag::117", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
                 "Zephyrus\\Http\\Request::httpScheme::751", // value is already lowercased upstream
@@ -639,10 +639,10 @@
         },
         "UnwrapTrim": {
             "ignore": [
-                "Zephyrus\\Core\\Bootstrap\\ApplicationBootstrap::fromEnvironment::71", // each item is trimmed and filtered later
-                "Zephyrus\\Core\\Bootstrap\\ApplicationBootstrap::fromResolvedPaths::140", // the loader trims the path
-                "Zephyrus\\Core\\Config\\ConfigSection::getFloat::196", // filter_var already trims
-                "Zephyrus\\Core\\Config\\ConfigSection::getInt::163", // filter_var already trims
+                "Zephyrus\\Core\\Bootstrap\\ApplicationBootstrap::fromEnvironment::65", // each item is trimmed and filtered later
+                "Zephyrus\\Core\\Bootstrap\\ApplicationBootstrap::fromResolvedPaths::128", // the loader trims the path
+                "Zephyrus\\Core\\Config\\ConfigSection::getFloat::159", // filter_var already trims
+                "Zephyrus\\Core\\Config\\ConfigSection::getInt::126", // filter_var already trims
                 "Zephyrus\\Core\\HttpKernel::reportReadLimitBelowConfiguration::96", // killed by RequestPostMaxSizeTest through php -S, out of Infection's reach
                 "Zephyrus\\Http\\Error\\HttpExceptionResponder::parseAcceptHeader::249", // a later trim covers it
                 "Zephyrus\\Http\\Error\\HttpExceptionResponder::parseAcceptHeader::255", // a later trim covers it

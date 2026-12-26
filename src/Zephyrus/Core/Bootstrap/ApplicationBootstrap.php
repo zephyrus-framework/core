@@ -54,13 +54,7 @@ final class ApplicationBootstrap
     }
 
     /**
-     * Build an application using environment variables as bootstrap inputs.
-     *
-     * Supported variables:
-     * - APP_CONFIG_DIR   (default: getcwd() . '/config')
-     * - APP_CONFIG_BASE  (default: 'app')
-     * - APP_ENV          (optional environment suffix)
-     * - APP_CONFIG_EXTRA (comma-separated extra optional names)
+     * Builds from APP_CONFIG_DIR, APP_CONFIG_BASE, APP_ENV and APP_CONFIG_EXTRA (comma-separated names).
      *
      * @throws ConfigurationException as fromConfigDirectory().
      */
@@ -91,14 +85,8 @@ final class ApplicationBootstrap
     }
 
     /**
-     * Build an application from a conventional config directory layout.
-     *
-     * Required file:   <configDir>/<baseName>.php
-     * Optional files:  <configDir>/<baseName>.local.php
-     *                  <configDir>/<baseName>.<environment>.php
-     *
-     * A null $environment falls back to APP_ENV; pass an empty string to disable
-     * environment-specific optional loading.
+     * Builds from <baseName>.php, plus .local.php and .<environment>.php when present.
+     * A null environment falls back to APP_ENV; '' disables the environment file.
      *
      * @throws ConfigurationException on an empty or invalid directory, base or extra name, when the files cannot be
      *                                loaded, or when a declared security setting is not wired.
@@ -118,7 +106,7 @@ final class ApplicationBootstrap
     }
 
     /**
-     * Build an application from pre-resolved required/optional path groups.
+     * Builds from resolved required and optional path groups.
      *
      * @param array{required: string, optional?: string[]} $paths
      * @throws ConfigurationException on an empty required path or a malformed optional entry, when the files cannot
@@ -143,7 +131,7 @@ final class ApplicationBootstrap
     }
 
     /**
-     * Resolve required + optional config file paths for a conventional config directory.
+     * Resolves the required and optional config files of a config directory.
      *
      * @return array{required: string, optional: string[]}
      * @throws ConfigurationException on an empty directory or base name, or a name containing a path separator.
@@ -189,10 +177,7 @@ final class ApplicationBootstrap
         ];
     }
 
-    /**
-     * Trims the environment name and rejects path separators. APP_ENV comes from outside the file, so it is checked
-     * as strictly as the base name. An empty value disables environment-specific loading.
-     */
+    /** APP_ENV comes from outside the file, so path separators are refused as for the base name. */
     private static function normalizeEnvironmentName(string $environment): string
     {
         $environment = trim($environment);

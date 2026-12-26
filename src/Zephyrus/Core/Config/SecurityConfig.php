@@ -11,64 +11,13 @@ use Zephyrus\Security\CsrfConfig;
 use Zephyrus\Security\SecureHeadersConfig;
 
 /**
- * Immutable configuration section for HTTP security behaviour.
- *
- * Preferred nested YAML:
- *   security:
- *     forceHttps: true
- *     allowedHosts: [example.com]
- *     maxBodySize: 2097152
- *     trustedProxies: []
- *     trustedHeaders: [x-forwarded-for, x-forwarded-host, x-forwarded-proto, x-forwarded-port]
- *     headers: { xFrameOptions: DENY, hstsMaxAge: 31536000 }
- *     csrf:
- *       enabled: true
- *       exceptions: []
- *     encryption:
- *       key: !env ENCRYPTION_KEY
- *
- * Flat keys (csrfEnabled, csrfExceptions, encryptionKey) are still accepted at the top level,
- * and every key also accepts snake_case. Any other key, and a setting written under two of its
- * spellings (nested or flat), is refused.
- *
- * Defaults:
- *   - forceHttps:     false. Enable it explicitly in production.
- *   - csrfEnabled:    true. CSRF protection is opt-out.
- *   - csrfExceptions: [] (no excluded paths).
- *   - allowedHosts:   [] (any host). Populate it in production.
- *   - maxBodySize:    2097152 (2 MB, Request::MAX_BODY_SIZE_DEFAULT). 0 = unlimited. An integer or a string of at
- *                     most 18 digits, no unit suffix. Request::fromGlobals() reads 2 MB unless given this value.
- *   - trustedProxies: [] (no proxy trusted, so forwarded headers are ignored).
- *   - trustedHeaders: the X-Forwarded-* family (Request::TRUSTED_HEADERS_DEFAULT). 'forwarded',
- *                     'x-real-ip', 'cf-connecting-ip' and 'x-client-ip' are opt-in. [] reads none.
- *   - headers:        SecureHeadersConfig::defaults(), read by fromArray() from the headers section.
- *   - encryptionKey:  null. Required for Cryptography usage.
- *
- * Validation:
- *   - maxBodySize: 0 or greater, an integer or a string of at most 18 digits.
- *   - allowedHosts: each entry a non-empty host name without a scheme, such as example.com, and an
- *     optional port from 1 to 65535 that the entry then admits alone, such as example.com:8443.
- *     allowedHosts and trustedProxies also accept one comma-separated string (typically from !env).
- *     A string naming nothing is an empty
- *     trustedProxies, but is REJECTED for allowedHosts, where an empty list allows every host.
- *     A declared null allowedHosts (an unset !env without default) is REJECTED for the same reason.
- *   - csrf, encryption: a mapping or null; any other value is REJECTED without being shown.
- *   - encryptionKey: a string or null; any other value is REJECTED without being shown.
- *   - csrfExceptions: each entry a non-empty string.
- *   - forceHttps, csrfEnabled, csrfAutoHtml: a boolean; a declared null is REJECTED.
- *   - csrf.autoHtml and its aliases: not settings, omit them. A true value is REJECTED at boot.
- *   - trustedProxies: each entry '*', a valid IP address or a valid CIDR range. IPv6 ranges
- *     below /96 that embed an IPv4 address (::ffff:a.b.c.d/N, ::a.b.c.d/N, 64:ff9b::a.b.c.d/N)
- *     are REJECTED.
- *   - trustedHeaders: each entry a header Request can read. An unknown name is REJECTED, not
- *     ignored, so a typo cannot leave the operator trusting a header they do not.
+ * Immutable configuration of HTTP security; an unknown key is refused.
+ * forceHttps is off and allowedHosts is empty (any host) by default: set both in production.
+ * No proxy is trusted by default, so forwarded headers are ignored. csrfEnabled is true by default, but like every
+ * protection here it needs its middleware: the boot refuses a declared one that nothing enforces, unless acknowledged.
  */
 final readonly class SecurityConfig
 {
-    /**
-     * The keys fromArray() reads each setting from, in order of preference; 'csrf.enabled' is the key enabled
-     * of the csrf mapping. Any other key is refused.
-     */
     private const array SPELLINGS = [
         'forceHttps'     => ['forceHttps', 'force_https'],
         'csrfEnabled'    => ['csrf.enabled', 'csrf.csrf_enabled', 'csrfEnabled', 'csrf_enabled'],
@@ -84,14 +33,13 @@ final readonly class SecurityConfig
 
     private const string ENCRYPTION_EXAMPLE = 'encryption: { key: !env ENCRYPTION_KEY }';
 
-    /** Shown when a mapping holds a plain value. */
     private const array MAPPING_EXAMPLES = [
         'csrf' => 'csrf: { enabled: false }',
         'encryption' => self::ENCRYPTION_EXAMPLE,
         'headers' => 'headers: { xFrameOptions: DENY }',
     ];
 
-    /** The security response headers, read from the security.headers section. */
+    /** The security response headers, from security.headers. */
     public SecureHeadersConfig $headers;
 
     /**
@@ -129,14 +77,8 @@ final readonly class SecurityConfig
     }
 
     /**
-     * Whether the configuration source named this setting.
-     *
-     * The typed object cannot tell "CSRF requested" from "said nothing", since csrfEnabled
-     * defaults to true. ApplicationBuilder uses this to refuse a boot that requests a protection
-     * nothing consumes, without failing applications that never mention the section.
-     *
-     * Accepts the canonical camelCase name: forceHttps, csrfEnabled, csrfAutoHtml, csrfExceptions,
-     * allowedHosts, maxBodySize, trustedProxies, trustedHeaders, encryptionKey, headers.
+     * Whether the configuration named this setting (camelCase name), which tells a requested protection
+     * from a default one.
      */
     public function isDeclared(string $key): bool
     {
@@ -144,7 +86,7 @@ final readonly class SecurityConfig
     }
 
     /**
-     * Build a SecurityConfig from a plain key-value array.
+     * Builds from a key-value array.
      *
      * @param array<string, mixed> $values
      * @throws ConfigurationException if a key is unknown, a setting is written under two spellings, csrf or
@@ -323,12 +265,7 @@ final readonly class SecurityConfig
         );
     }
 
-    /**
-     * A list setting: an array as given, or a comma-separated string split into trimmed,
-     * non-empty entries. A string naming nothing is an empty list.
-     *
-     * @return array<mixed>
-     */
+    /** @return array<mixed> */
     private static function listValue(mixed $value): array
     {
         if (!is_string($value)) {

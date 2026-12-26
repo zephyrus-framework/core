@@ -5,46 +5,17 @@ declare(strict_types=1);
 namespace Zephyrus\Core\Config;
 
 /**
- * Abstract base class for typed configuration sections, hydrated from a configuration array.
- *
- * Provides dot-notation access and typed getters. Example subclass:
- *
- *   class AppConfig extends ConfigSection
- *   {
- *       protected array $secretKeys = ['api.token'];
- *
- *       public readonly string $name;
- *       public readonly bool $maintenance;
- *
- *       public static function fromArray(#[\SensitiveParameter] array $values): static
- *       {
- *           $instance = new static($values);
- *           $instance->name = $instance->getString('name', 'MyApp');
- *           $instance->maintenance = $instance->getBool('maintenance', false);
- *           return $instance;
- *       }
- *   }
- *
- * The typed getters refuse a value they cannot read rather than guess. getBool()
- * accepts only true, false, 1, 0, on, off, yes and no (any case, surrounding
- * whitespace ignored), so a typo cannot switch a protection off.
- *
- * Two coercions are kept: a float in an int slot truncates (3.14 becomes 3), and a
- * scalar in a string slot is cast. A numeric string is never truncated: '3.5' in an
- * int slot is refused by getInt().
+ * Base class of typed configuration sections, with dot-notation access and typed getters.
+ * The typed getters refuse a value they cannot read rather than guess, except getArray(), which returns its default.
+ * A float in an int slot is truncated (but the string '3.5' is refused), and a scalar in a string slot is cast.
  */
 abstract class ConfigSection
 {
-    /** Replacement written by toArray() for a declared secret, distinct from '' and null. */
+    /** Replaces a declared secret in toArray(), distinct from '' and null. */
     public const string REDACTED = '[redacted]';
 
     /**
-     * Dot-notation keys whose value toArray() must never export, declared by the subclass:
-     *
-     *   protected array $secretKeys = ['smtp.password', 'api.token'];
-     *
-     * An empty or null value is left as-is, so an unconfigured secret stays visibly unset. A key under a
-     * declared key is secret too. A typed getter that refuses such a value writes [value] in its message.
+     * Dot-notation keys, and everything under them, that toArray() and getter refusals must never show.
      *
      * @var list<string>
      */
@@ -62,12 +33,8 @@ abstract class ConfigSection
     }
 
     /**
-     * Build a section from its raw configuration array.
-     *
-     * Concrete, not abstract: subclasses that only use the typed getters do not declare it.
-     * A subclass keeps the constructor signature, because `new static($values)` relies on it;
-     * a subclass hydrating typed properties overrides this method, and marks $values #[\SensitiveParameter]
-     * since an override does not inherit the attribute.
+     * Builds a section. A subclass keeps the constructor signature; one that overrides this method marks $values
+     * #[\SensitiveParameter], which an override does not inherit.
      *
      * @param array<string, mixed> $values
      */
@@ -76,10 +43,7 @@ abstract class ConfigSection
         return new static($values);
     }
 
-    /**
-     * Get a configuration value by key with an optional default.
-     * Supports dot-notation for nested access (e.g. 'smtp.host').
-     */
+    /** Returns a value by key, dot-notation included (e.g. 'smtp.host'), or the default. */
     public function get(string $key, mixed $default = null): mixed
     {
         $normalized = self::normalizeKey($key);
@@ -155,7 +119,6 @@ abstract class ConfigSection
                 throw $this->rejected($key, $value, 'is not a finite number');
             }
 
-            // Truncation is visible and defined; a word is never read as zero.
             return (int) $value;
         }
 
@@ -217,7 +180,7 @@ abstract class ConfigSection
     }
 
     /**
-     * Return the value as an array, or $default when it is absent or not an array.
+     * Returns the value as an array, or $default when it is absent or not an array.
      *
      * @return array<mixed>
      */
@@ -227,9 +190,7 @@ abstract class ConfigSection
         return is_array($value) ? $value : $default;
     }
 
-    /**
-     * Whether the key is set, even when its value is an explicit null.
-     */
+    /** Whether the key is set, even to null. */
     public function has(string $key): bool
     {
         $absent = new \stdClass();
@@ -238,10 +199,8 @@ abstract class ConfigSection
     }
 
     /**
-     * Return the values with every declared secret replaced by REDACTED.
-     *
-     * Pass $revealSecrets only where the raw value is needed, never from a rendering path
-     * such as a debug panel or a config dump.
+     * Returns the values with declared secrets redacted.
+     * Never pass $revealSecrets from a debug panel or a config dump.
      *
      * @return array<string, mixed>
      */
@@ -265,7 +224,6 @@ abstract class ConfigSection
             $path = [...$parentPath, ...self::keySegments((string) $key)];
 
             if ($this->isSecretPath($path)) {
-                // An absent secret must stay visibly absent.
                 if ($value !== null && $value !== '') {
                     $values[$key] = self::REDACTED;
                 }
@@ -277,17 +235,12 @@ abstract class ConfigSection
         return $values;
     }
 
-    /**
-     * The name a refusal gives this section: the class by default, since a section does not know its key.
-     */
+    /** The name a refusal gives this section: the class by default, since a section does not know its key. */
     protected function sectionName(): string
     {
         return static::class;
     }
 
-    /**
-     * Build the refusal for a value this section cannot read; a secret key's value stays out of the message.
-     */
     private function rejected(string $key, #[\SensitiveParameter] mixed $value, string $reason): ConfigurationException
     {
         if ($this->isSecret($key)) {
@@ -302,9 +255,6 @@ abstract class ConfigSection
         );
     }
 
-    /**
-     * Whether the key, under any path get() resolves it by, is a declared secret key or sits under one.
-     */
     private function isSecret(string $key): bool
     {
         foreach (self::keyPaths($key) as $path) {
@@ -316,11 +266,7 @@ abstract class ConfigSection
         return false;
     }
 
-    /**
-     * Whether the path is, or sits under, a declared secret key, whatever the case of its segments.
-     *
-     * @param list<string> $path
-     */
+    /** @param list<string> $path */
     private function isSecretPath(array $path): bool
     {
         $path = array_map(self::foldCase(...), $path);
@@ -343,11 +289,7 @@ abstract class ConfigSection
         return mb_convert_case($segment, MB_CASE_FOLD, 'UTF-8');
     }
 
-    /**
-     * The paths get() resolves a key by: the whole key normalized then split, then each segment normalized.
-     *
-     * @return list<list<string>>
-     */
+    /** @return list<list<string>> */
     private static function keyPaths(string $key): array
     {
         return [explode('.', self::normalizeKey($key)), self::keySegments($key)];
@@ -365,7 +307,7 @@ abstract class ConfigSection
     }
 
     /**
-     * Normalize keys to camelCase, recursively.
+     * Normalizes keys to camelCase, recursively.
      *
      * @param array<string, mixed> $values
      * @return array<string, mixed>
@@ -380,9 +322,7 @@ abstract class ConfigSection
         return $normalized;
     }
 
-    /**
-     * Normalize a key from snake_case to camelCase.
-     */
+    /** Converts a snake_case key to camelCase. */
     protected static function normalizeKey(string $key): string
     {
         if (!str_contains($key, '_')) {

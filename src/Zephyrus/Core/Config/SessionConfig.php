@@ -5,39 +5,10 @@ declare(strict_types=1);
 namespace Zephyrus\Core\Config;
 
 /**
- * Immutable configuration section for PHP session behaviour.
- *
- * Defaults (secure by default):
- *   - name:       'PHPSESSID'
- *   - lifetime:   0, a browser-session cookie.
- *   - httpOnly:   true, so scripts cannot read the cookie.
- *   - secure:     'auto', Secure only on HTTPS requests (see below).
- *   - sameSite:   'Lax', one of Strict, Lax, None.
- *   - cookiePath: '/'
- *   - idleTimeout: null, session.gc_maxlifetime left as configured.
- *
- * No Domain attribute is ever emitted, so the cookie is host-only.
- *
- * `secure` takes three states:
- *   absent or 'auto'  secure=false, secureAuto=true   Secure on HTTPS requests only
- *   true              secure=true,  secureAuto=false  always Secure
- *   false             secure=false, secureAuto=false  never Secure (local HTTP development)
- *
- * The default 'auto' makes HTTPS requests always carry Secure. Read the result with
- * resolveSecure(), since `secure` alone does not answer whether the cookie carries Secure.
- *
- * Refused at construction, because a browser would silently discard the cookie:
- *   - SameSite=None without Secure.
- *   - A `__Host-` name whose path is not '/', or that can never be Secure.
- *   - A `__Secure-` name that can never be Secure.
- *   A prefixed name with secure 'auto' is allowed: it is valid on the HTTPS origin.
- *
- * Validation:
- *   - name: non-empty string.
- *   - lifetime: 0 or greater.
- *   - idleTimeout: a positive whole number of seconds when set, and small enough that
- *     now plus it fits the INTEGER expire column of the DatabaseSessionHandler schema (2147483647).
- *   - sameSite: one of Strict, Lax, None (case-sensitive).
+ * Immutable configuration of the PHP session and its cookie, which carries no Domain attribute.
+ * `secure` is true, false or 'auto' (the default, Secure on HTTPS requests): read it with resolveSecure().
+ * Cookies a browser would discard are refused: SameSite=None without Secure, a `__Host-` or `__Secure-`
+ * name that can never be Secure, and a `__Host-` name whose path is not '/'.
  */
 final readonly class SessionConfig
 {
@@ -46,10 +17,9 @@ final readonly class SessionConfig
 
     private const IDLE_TIMEOUT_RULE = 'must be a positive whole number of seconds';
 
-    /** The largest value the INTEGER expire column of the documented session table holds. */
     private const EXPIRE_COLUMN_MAX = 2_147_483_647;
 
-    /** Accepted keys per property, preferred first; any other key is refused. */
+    /** Accepted keys per property, preferred first. */
     private const array SPELLINGS = [
         'name' => ['name'],
         'lifetime' => ['lifetime'],
@@ -116,9 +86,7 @@ final readonly class SessionConfig
     }
 
     /**
-     * Build a SessionConfig from a plain key-value array.
-     *
-     * Accepts camelCase and snake_case keys (e.g. http_only, same_site, idle_timeout), one spelling per setting.
+     * Builds from a key-value array, camelCase or snake_case, one spelling per setting.
      *
      * @param array<string, mixed> $values
      * @throws ConfigurationException on an unknown key, two spellings of one setting, a non-boolean secure or
@@ -145,9 +113,7 @@ final readonly class SessionConfig
         );
     }
 
-    /**
-     * Strict on purpose: a cast would read '30m' as 30 seconds and 'abc' as 0.
-     */
+    /** A cast would read '30m' as 30 seconds and 'abc' as 0. */
     private static function idleTimeoutFrom(mixed $value): ?int
     {
         if ($value === null || is_int($value)) {
@@ -176,7 +142,7 @@ final readonly class SessionConfig
     }
 
     /**
-     * Whether the cookie should carry the Secure attribute for this request.
+     * Whether the cookie carries the Secure attribute for this request.
      *
      * @param bool $requestIsSecure Whether the request arrived over HTTPS. The caller decides, since
      *   only it knows whether a forwarded protocol header is trusted (SessionMiddleware uses the
@@ -187,7 +153,6 @@ final readonly class SessionConfig
         return $this->secure || ($this->secureAuto && $requestIsSecure);
     }
 
-    /** Whether Secure can ever be set, i.e. it is not explicitly turned off. */
     private function secureIsPossible(): bool
     {
         return $this->secure || $this->secureAuto;

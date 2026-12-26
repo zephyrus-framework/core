@@ -5,11 +5,8 @@ declare(strict_types=1);
 namespace Zephyrus\Core\Config;
 
 /**
- * Strict reader for boolean configuration values.
- *
- * Accepts PHP booleans, the integers 0 and 1, and the strings true/false, 1/0,
- * on/off and yes/no (any case, surrounding whitespace ignored). Anything else,
- * including an empty string, is refused rather than read as false.
+ * Strict reader of boolean configuration values.
+ * Accepts booleans, 0, 1, and true/false, on/off, yes/no in any case and trimmed; anything else, even '', is refused.
  *
  * @internal
  */
@@ -20,9 +17,7 @@ final class ConfigBoolean
 
     private const string UNSET_ENV_HINT = 'an unset !env without a default reads as null; add a default, such as ';
 
-    /**
-     * How an unset !env gets a default, with $example as the default of the sample.
-     */
+    /** How to give an unset !env a default, with $example as the sample default. */
     public static function unsetEnvHint(string $example): string
     {
         return self::UNSET_ENV_HINT . '!env NAME, ' . $example;

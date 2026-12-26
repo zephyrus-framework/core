@@ -6,16 +6,10 @@ namespace Zephyrus\Core\Config;
 
 use Zephyrus\Exceptions\MessageValue;
 
-/**
- * Reads configuration values from $_ENV and the process environment.
- */
+/** Reads configuration values from $_ENV and the process environment. */
 final class EnvironmentVariable
 {
-    /**
-     * Exact names, grouped by the source that can set them per request.
-     *
-     * @var array<string, list<string>>
-     */
+    /** @var array<string, list<string>> */
     private const REFUSED_NAMES = [
         'the web server or PHP' => [
             'AUTH_TYPE', 'CONTENT_LENGTH', 'CONTENT_TYPE', 'GATEWAY_INTERFACE', 'PATH_INFO',
@@ -30,11 +24,7 @@ final class EnvironmentVariable
         'Apache mod_http2' => ['HTTP2', 'H2PUSH'],
     ];
 
-    /**
-     * Prefixes, mapped to the source that can set names starting with them per request.
-     *
-     * @var array<string, string>
-     */
+    /** @var array<string, string> */
     private const REFUSED_PREFIXES = [
         'HTTP_' => 'the client request headers',
         'REDIRECT_' => 'Apache internal redirects',
@@ -44,12 +34,8 @@ final class EnvironmentVariable
     ];
 
     /**
-     * Reads a configuration value from $_ENV, then from the process environment.
-     *
-     * Names containing a NUL byte or "=" are refused. So are names starting with HTTP_, REDIRECT_,
-     * ORIG_, SSL_ or H2_, and exact request names such as QUERY_STRING, REMOTE_ADDR,
-     * PHP_AUTH_PW, SERVER_SIGNATURE or HTTP2. Matching ignores case. A server may pass
-     * other request-derived names.
+     * Reads $_ENV, then the process environment. Names a request or the web server can set (HTTP_*, QUERY_STRING...)
+     * or holding NUL or "=" are refused, though a server may pass other request-derived names.
      *
      * @throws \InvalidArgumentException
      */
@@ -77,7 +63,7 @@ final class EnvironmentVariable
     }
 
     /**
-     * Why read() refuses a name, in words that never quote it, or null when the name is accepted.
+     * Why read() refuses a name, without quoting it, or null when the name is accepted.
      *
      * @internal
      */

@@ -5,69 +5,21 @@ declare(strict_types=1);
 namespace Zephyrus\Core\Config;
 
 /**
- * Immutable configuration section for a single database connection.
- *
- * Required fields: database, username. Defaults: driver 'pgsql', host 'localhost', port 5432,
- * password '', charset 'utf8', sslMode and sslRootCert null, columnCacheVersion '', persistent false.
- *
- * Validation (fromArray, and the constructor for host, database, charset, sslMode and sslRootCert):
- *   - database: non-empty; fromArray reports a blank one as missing.
- *   - username: a non-empty string (fromArray only).
- *   - host: a string (fromArray only).
- *   - port: an integer or a string of digits, 1-65535 (fromArray only).
- *   - driver: 'pgsql' (fromArray only).
- *   - columnCacheVersion: a string or an integer, trimmed (fromArray only).
- *   - persistent: a boolean, read strictly (fromArray only).
- *   - keys: a key no setting reads is refused (fromArray only).
- *   - sslMode, sslRootCert, columnCacheVersion: one spelling per setting (fromArray only).
- *   - charset: alphanumeric or underscore only, as it is interpolated into SET client_encoding.
- *   - host, database and sslRootCert: non-empty, valid UTF-8, with no ASCII whitespace, semicolons, equals
- *     signs, quotes, backslashes or control characters, as they are interpolated into the PDO DSN.
- *     host also refuses commas and "@": it is a single host name or address, not a libpq host list or a URL.
- *     database also refuses "://": it is a database name, not a connection URL.
- *   - sslMode: one of SSL_MODES.
- *   - fromArray trims host, port and database first.
- *
- * Prepared statements are always PostgreSQL server-side (extended query protocol).
- * The emulate_prepares keys are refused, see REMOVED_EMULATE_PREPARES_KEYS.
- *
- * TLS (sslMode, sslRootCert): both default to null, which leaves the parameter out of the
- * DSN so libpq keeps its own default ('prefer'). A pinned mode is a deployment decision:
- * 'require' or stricter fails against a server built without TLS. Client-certificate
- * authentication (sslcert, sslkey) is not supported.
- *
- * columnCacheVersion: a string or an integer, quoted in config.yml when it is a number such as '1.10'.
- * It is part of the shared column shape cache key, see Database. Write a literal that changes with every
- * migration (for example the latest migration id), and change it after the migration has run and before
- * the release serves traffic. It helps when the PHP master survives a release and re-reads config.yml
- * (symlink deploys). A process restart already clears the cache. Processes still running
- * old code keep their cache until APCU_TTL (one hour, under PHP-FPM with APCu) expires or
- * flushSharedColumnMetadata() runs from a web request. Under PHP-FPM without APCu the cache lasts only the
- * current request; in a long-running process (CLI, RoadRunner) until it restarts or is flushed in that process.
- *
- * persistent: reuse one connection per process across requests. Database::fromConfig() resets its session
- * (DISCARD ALL) on every acquisition; each process then holds a server connection slot while it lives.
+ * Immutable configuration of one PostgreSQL connection. `database` and `username` are required.
+ * Values interpolated into the DSN or into SQL are checked, also on direct construction.
+ * A null sslMode keeps libpq's default ('prefer'), which does not require TLS.
+ * Client-certificate authentication (sslcert, sslkey) is not supported.
  */
 final readonly class DatabaseConfig
 {
-    /**
-     * The libpq sslmode values, in increasing strictness.
-     *
-     * An allow-list because the value is interpolated into the PDO DSN.
-     */
+    /** The libpq sslmode values, in increasing strictness. */
     public const array SSL_MODES = ['disable', 'allow', 'prefer', 'require', 'verify-ca', 'verify-full'];
 
-    /**
-     * Keys that fromArray() refuses, in either spelling, even when set to false.
-     *
-     * A silently ignored key would leave the file documenting a knob that no longer exists.
-     */
+    /** Keys fromArray() refuses, even when set to false. */
     public const array REMOVED_EMULATE_PREPARES_KEYS = ['emulatePrepares', 'emulate_prepares'];
 
-    /** Everything after a password= key, in any case, with $1 holding the key. */
     private const string PASSWORD_VALUE_PATTERN = '#(password\s*=\s*).*#is';
 
-    /** Accepted keys per property, preferred first; any other key is refused. */
     private const array SPELLINGS = [
         'driver' => ['driver'],
         'host' => ['host'],
@@ -95,10 +47,6 @@ final readonly class DatabaseConfig
         public string $columnCacheVersion = '',
         public bool $persistent = false,
     ) {
-        // The constructor re-checks these values, so a directly built config cannot carry a
-        // value fromArray() would refuse. fromArray() normalises first (trim, lower-case,
-        // empty to null).
-
         // A quote and a semicolon in charset would open a second statement in SET client_encoding.
         if (preg_match('/^[a-zA-Z0-9_]+$/D', $this->charset) !== 1) {
             throw ConfigurationException::invalidValue(
@@ -127,11 +75,9 @@ final readonly class DatabaseConfig
     }
 
     /**
-     * Build a DatabaseConfig from a plain key-value array.
-     *
-     * Accepts sslMode, sslmode or ssl_mode, sslRootCert, sslrootcert or ssl_root_cert, and columnCacheVersion
-     * or column_cache_version. Two spellings of one setting in the same array are refused. Blank values
-     * mean null, except a blank columnCacheVersion, which becomes ''.
+     * Builds from a key-value array. A blank sslMode or sslRootCert means null and a blank columnCacheVersion means '';
+     * any other blank value but the password is refused. In YAML, quote a columnCacheVersion such as '1.10': a float is
+     * refused.
      *
      * @param array<string, mixed> $values
      * @throws ConfigurationException if a removed emulate_prepares key or an unknown key is present, two spellings
@@ -139,7 +85,7 @@ final readonly class DatabaseConfig
      */
     public static function fromArray(#[\SensitiveParameter] array $values): self
     {
-        // Checked first, so an operator upgrading gets the removal message, not an unrelated error.
+        // Checked first, so an operator upgrading gets the removal message.
         foreach (self::REMOVED_EMULATE_PREPARES_KEYS as $removed) {
             if (array_key_exists($removed, $values)) {
                 throw self::removedEmulatePrepares($removed);
@@ -206,9 +152,6 @@ final readonly class DatabaseConfig
         );
     }
 
-    /**
-     * The boot error for a configuration file that still carries a removed emulation key.
-     */
     private static function removedEmulatePrepares(string $key): ConfigurationException
     {
         return ConfigurationException::removedField(
@@ -309,7 +252,7 @@ final readonly class DatabaseConfig
         }
 
         $forbidden = $singleHost ? ',' : '';
-        // Space and \x00-\x1F cover every ASCII whitespace character; \s would vary with the locale.
+        // Space and \x00-\x1F cover every ASCII whitespace; \s would vary with the locale.
         $pattern = '/^[^ ;=\'"\\\\\x00-\x1F\x7F' . $forbidden . ']+$/Du';
 
         if (preg_match($pattern, $value) !== 1) {
@@ -336,8 +279,7 @@ final readonly class DatabaseConfig
     }
 
     /**
-     * The value with everything after a password= key (any case) replaced by ***, then everything before its
-     * last remaining @ (after a URL scheme).
+     * Masks with *** what follows a password= key, then what precedes the last remaining @, sparing a URL scheme.
      *
      * @internal
      */
@@ -352,8 +294,7 @@ final readonly class DatabaseConfig
     }
 
     /**
-     * The message with everything after a password= key (any case), then the user information of every URL,
-     * replaced by ***. A plain user@domain stays readable.
+     * Masks with *** what follows a password= key and every URL's user information; a plain user@domain stays.
      *
      * @internal
      */
@@ -367,8 +308,6 @@ final readonly class DatabaseConfig
     }
 
     /**
-     * Reads an optional string setting.
-     *
      * @param string $hint Appended to the refusal message.
      * @return array{string, ?string} The key read (the preferred spelling when none is set) and its
      *                                trimmed value, null when absent or blank.

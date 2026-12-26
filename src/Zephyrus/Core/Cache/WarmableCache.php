@@ -7,19 +7,17 @@ namespace Zephyrus\Core\Cache;
 use Zephyrus\Exceptions\ZephyrusException;
 
 /**
- * A boot cache that vendor/bin/zephyrus writes with cache:warm and deletes with cache:clear.
+ * A boot cache that cache:warm writes and cache:clear deletes.
  *
  * @internal
  */
 interface WarmableCache
 {
-    /**
-     * Absolute path of the cache file.
-     */
+    /** Absolute path of the cache file. */
     public function path(): string;
 
     /**
-     * Read and validate the source, without writing the cache or reading the environment. The directory and target-file guards run here too, so the closure writes only what was checked.
+     * Validates source and target without writing or reading the environment; the closure then writes the cache.
      *
      * @return \Closure(): string Writes the cache and returns the line cache:warm prints: the file written, never a
      *                            cached value.
@@ -28,7 +26,7 @@ interface WarmableCache
     public function prepare(): \Closure;
 
     /**
-     * Check that the cache file can be deleted, without deleting it.
+     * Checks that the cache file can be deleted, without deleting it.
      *
      * @return \Closure(): bool Deletes the file and returns whether one was deleted.
      * @throws ZephyrusException when the file in place was not written by cache:warm or cannot be deleted safely.

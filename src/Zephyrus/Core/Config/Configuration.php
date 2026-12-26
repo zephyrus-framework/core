@@ -7,23 +7,11 @@ namespace Zephyrus\Core\Config;
 use Zephyrus\FileSystem\SafePath;
 
 /**
- * Immutable top-level configuration tree.
- *
- * Aggregates the typed section objects built from one nested array. Every section
- * except `database` and `router` is always present with safe defaults; `database` is
- * null when no connection is configured, `router` when no router: section is written.
- * YAML files are read by ConfigurationFile, which resolves the !env tag.
- *
- * Typical usage:
- *
- *   $config = Configuration::fromYamlFile(__DIR__ . '/../config.yml');
- *   $config->application->environment  // Environment::Production
- *   $config->database?->host           // 'localhost' or null if not configured
- *   $config->section('custom')         // CustomConfig section or null
+ * Immutable top-level configuration tree of typed section objects built from one nested array.
+ * Every built-in section is always present with safe defaults, except `database` and `router`, null unless configured.
  */
 final readonly class Configuration
 {
-    /** Names of the sections read through the typed properties. */
     public const array BUILT_IN_SECTIONS = ['application', 'session', 'security', 'localization', 'database', 'router'];
 
     private const string CUSTOM_SECTION_ADVICE = 'A section of your own needs a factory registered under its name in '
@@ -44,10 +32,7 @@ final readonly class Configuration
     }
 
     /**
-     * Build a Configuration tree from a nested key-value array.
-     *
-     * The built-in keys are listed in BUILT_IN_SECTIONS (omit database or router to leave it null).
-     * A custom factory runs only when its key holds an array, and is read back with section().
+     * Builds the tree from a nested array. A custom factory runs only when its key holds an array; read it with section().
      *
      * @param array<string, mixed> $config
      * @param array<string, class-string<ConfigSection>> $sectionFactories
@@ -157,9 +142,6 @@ final readonly class Configuration
         return basename(str_replace('\\', '/', $className));
     }
 
-    /**
-     * Derive the YAML spelling of a section from a class short name: PaymentGatewayConfig gives payment_gateway.
-     */
     private static function suggestedSectionName(string $shortName): string
     {
         $base = preg_replace('/Config$/', '', $shortName) ?: $shortName;
@@ -169,9 +151,6 @@ final readonly class Configuration
     }
 
     /**
-     * Refuse a top-level key that is not a built-in section name yet is near one (see ConfigKeys::closest()):
-     * one edit away, or two edits away with the same first letter. A key a section factory reads is accepted.
-     *
      * @param array<int|string, mixed> $config
      * @param list<string> $factoryKeys
      * @throws ConfigurationException
@@ -203,8 +182,6 @@ final readonly class Configuration
     }
 
     /**
-     * Refuse a top-level key that folds onto a canonical name without being spelled as it, unless accepted.
-     *
      * @param array<int|string, mixed> $config
      * @param array<string, string> $canonicalNames Folded spelling => canonical name.
      * @param list<string> $acceptedKeys
@@ -226,8 +203,6 @@ final readonly class Configuration
     }
 
     /**
-     * Map the folded spelling of each name to the name, refusing two names that fold to the same section.
-     *
      * @param list<string> $names
      * @return array<string, string>
      * @throws \InvalidArgumentException
@@ -252,8 +227,6 @@ final readonly class Configuration
     }
 
     /**
-     * Find the top-level key that normalizes to $normalizedName, refusing two spellings of the same section.
-     *
      * @param array<int|string, mixed> $config
      * @throws ConfigurationException
      */
@@ -281,9 +254,6 @@ final readonly class Configuration
         return $found;
     }
 
-    /**
-     * The built-in section a name folds onto (see ConfigKeys::fold()), or null.
-     */
     private static function builtInSectionFor(string $name): ?string
     {
         $folded = ConfigKeys::fold($name);
@@ -292,7 +262,7 @@ final readonly class Configuration
     }
 
     /**
-     * Build a Configuration tree from a YAML file.
+     * Builds the tree from a YAML file.
      *
      * @param array<string, class-string<ConfigSection>> $sectionFactories
      * @throws ConfigurationException when the path is given as a stream wrapper URL, the file is missing, unparsable
@@ -308,10 +278,8 @@ final readonly class Configuration
     }
 
     /**
-     * Build a Configuration tree from multiple YAML files merged recursively.
-     *
-     * Later files override earlier ones: mappings merge key by key, and a list or a scalar replaces the earlier value entirely.
-     * An empty section (`security:` with no content) in a later file leaves the earlier section unchanged.
+     * Merges YAML files in order: mappings merge key by key, a list or a scalar replaces the earlier value.
+     * An empty section in a later file leaves the earlier one unchanged.
      *
      * @param string[] $paths
      * @param array<string, class-string<ConfigSection>> $sectionFactories
@@ -327,9 +295,7 @@ final readonly class Configuration
     }
 
     /**
-     * Build a Configuration tree from multiple YAML files, ignoring missing ones.
-     *
-     * Useful for optional local overrides (e.g. config.local.yml).
+     * Same as fromYamlFiles(), skipping missing files (e.g. a local override).
      *
      * @param string[] $paths
      * @param array<string, class-string<ConfigSection>> $sectionFactories
@@ -345,7 +311,7 @@ final readonly class Configuration
     }
 
     /**
-     * Build a Configuration tree from one file: YAML (.yml, .yaml) or a PHP file (.php) returning a mapping.
+     * Builds the tree from one file: YAML (.yml, .yaml) or PHP (.php) returning a mapping.
      *
      * @param array<string, class-string<ConfigSection>> $sectionFactories
      * @throws ConfigurationException when the file has another extension, is given as a stream wrapper URL,
@@ -367,12 +333,8 @@ final readonly class Configuration
     }
 
     /**
-     * Build a Configuration tree from multiple files merged recursively.
-     *
-     * Supports both YAML and PHP files (detected by extension).
-     * Later files override earlier ones: mappings merge key by key, and a list or a scalar replaces the earlier value entirely.
-     * An empty section in a later file changes nothing, and a PHP array with non-contiguous integer keys
-     * (an unreindexed array_filter()) is a mapping, not a list: wrap it in array_values().
+     * Merges YAML or PHP files as fromYamlFiles() does.
+     * A PHP array with non-contiguous integer keys is a mapping, not a list: wrap a filtered list in array_values().
      *
      * @param string[] $paths
      * @param array<string, class-string<ConfigSection>> $sectionFactories
@@ -390,9 +352,7 @@ final readonly class Configuration
     }
 
     /**
-     * Build a Configuration tree from multiple files and ignore missing paths.
-     * A missing file is skipped; an existing file with another extension is refused.
-     * A stream wrapper URL is refused, found or not.
+     * Same as fromFiles(), skipping missing files. A stream wrapper URL is refused, found or not.
      *
      * @param string[] $paths
      * @param array<string, class-string<ConfigSection>> $sectionFactories
@@ -410,9 +370,7 @@ final readonly class Configuration
     }
 
     /**
-     * Get a custom configuration section by name.
-     *
-     * Accepts both snake_case and camelCase keys.
+     * Returns a custom section by its snake_case or camelCase name.
      *
      * @throws \InvalidArgumentException for any spelling of a built-in section (case, underscores, hyphens or
      *        spaces), which is read from its typed property.
@@ -433,22 +391,15 @@ final readonly class Configuration
         return $this->customSections[self::normalizeKey($name)] ?? null;
     }
 
-    /**
-     * Check whether a custom section exists.
-     *
-     * Accepts both snake_case and camelCase keys.
-     */
+    /** Whether a custom section exists, by its snake_case or camelCase name. */
     public function hasSection(string $name): bool
     {
         return isset($this->customSections[self::normalizeKey($name)]);
     }
 
     /**
-     * Export the sections to a plain associative array, with secrets redacted.
-     *
-     * Secrets are replaced by ConfigSection::REDACTED unless $revealSecrets is true.
-     * Pass true only where the raw values are needed, never when rendering a debug
-     * panel or a config dump.
+     * Exports the sections as an array, secrets redacted.
+     * Never pass $revealSecrets from a debug panel or a config dump.
      *
      * @return array<string, mixed>
      */
@@ -507,20 +458,12 @@ final readonly class Configuration
         return $result;
     }
 
-    /**
-     * Build a configuration tree where every section uses its built-in defaults.
-     *
-     * Equivalent to `fromArray([])`.
-     */
+    /** Builds the tree with every section at its defaults. */
     public static function defaults(): self
     {
         return self::fromArray([]);
     }
 
-    /**
-     * Mask a secret unless $revealSecrets is true. Null and '' pass through: masking
-     * them would make an unset key look configured.
-     */
     private static function redact(?string $value, bool $revealSecrets): ?string
     {
         if ($revealSecrets || $value === null || $value === '') {
@@ -537,11 +480,7 @@ final readonly class Configuration
         }
     }
 
-    /**
-     * Load a single file as an array (YAML or PHP by extension, any other extension refused).
-     *
-     * @return array<string, mixed>
-     */
+    /** @return array<string, mixed> */
     private static function loadFileAsArray(string $path): array
     {
         self::assertLocalPath($path);
@@ -579,8 +518,6 @@ final readonly class Configuration
     }
 
     /**
-     * Merge mappings key by key; a list from `$later` replaces the earlier value, never merges with it by index.
-     *
      * @param array<array-key, mixed> $base
      * @param array<array-key, mixed> $later
      * @return array<array-key, mixed>
@@ -626,8 +563,6 @@ final readonly class Configuration
     }
 
     /**
-     * Merge one file into the result; an empty section (null) never erases an earlier section.
-     *
      * @param array<array-key, mixed> $merged
      * @param array<array-key, mixed> $loaded
      * @return array<array-key, mixed>
@@ -704,9 +639,6 @@ final readonly class Configuration
         return self::fromArray($merged, $sectionFactories);
     }
 
-    /**
-     * Normalize a key from snake_case to camelCase.
-     */
     private static function normalizeKey(string $key): string
     {
         if (!str_contains($key, '_')) {

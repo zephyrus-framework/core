@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace Zephyrus\Core\Config;
 
 /**
- * The properties a configuration section writes, read against the spellings each property accepts.
- *
- * A spelling such as 'csrf.enabled' names the key 'enabled' of the mapping written under 'csrf'.
+ * The keys a configuration section writes, read against the spellings each property accepts.
  *
  * @internal
  */
@@ -30,8 +28,7 @@ final readonly class ConfigKeys
     }
 
     /**
-     * Reads a section, refusing a key that no property accepts and a property written under two keys.
-     *
+     * Reads a section, refusing an unknown key and a property written under two keys.
      * A mapping name holding null reads as an empty mapping.
      *
      * @param array<array-key, mixed>     $values
@@ -74,32 +71,26 @@ final readonly class ConfigKeys
         return new self($section, $written, $spellings);
     }
 
-    /**
-     * Whether the property is written, even as null.
-     */
+    /** Whether the property is written, even as null. */
     public function has(string $property): bool
     {
         return isset($this->written[$property]);
     }
 
-    /**
-     * The property's value, or null when it is not written.
-     */
+    /** The property's value, or null when it is not written. */
     public function value(string $property): mixed
     {
         return $this->written[$property][1] ?? null;
     }
 
-    /**
-     * The key the property is written under, or its preferred spelling when it is not written.
-     */
+    /** The key the property is written under, or its preferred spelling. */
     public function key(string $property): string
     {
         return $this->written[$property][0] ?? $this->spellings[$property][0];
     }
 
     /**
-     * The property read as a boolean, or the default when it is not written.
+     * The property as a boolean, or the default when it is not written.
      *
      * @throws ConfigurationException when the written value, null included, is not a recognisable boolean; the
      *         refusal of a null says how an unset !env gets a default.
@@ -112,7 +103,7 @@ final readonly class ConfigKeys
     }
 
     /**
-     * The properties written, even as null, in the order the spellings declare them.
+     * The properties written, even as null, in the order of the spellings.
      *
      * @return list<string>
      */
@@ -176,7 +167,6 @@ final readonly class ConfigKeys
                     );
                 }
 
-                // A misspelled mapping name is compared with the section's own keys.
                 $suggestion = self::closest($key, [...array_keys($levels[''] ?? []), ...$mappings]);
                 throw ConfigurationException::unknownKey($section, $key, $suggestion, $listed);
             }
@@ -184,8 +174,6 @@ final readonly class ConfigKeys
     }
 
     /**
-     * The value written under a spelling, wrapped so that a written null differs from an absent key.
-     *
      * @param array<array-key, mixed> $values
      * @return array{mixed}|null
      */
@@ -202,8 +190,6 @@ final readonly class ConfigKeys
     }
 
     /**
-     * The accepted keys of each mapping, '' being the section itself, with the property each one sets.
-     *
      * @param array<string, list<string>> $spellings
      * @return array<string, array<string, string>> Mapping name => [path => property].
      */
@@ -222,7 +208,6 @@ final readonly class ConfigKeys
 
     /**
      * The candidate nearest to the key once both are folded, or null when none is near.
-     * Ties go to the candidate written most like the key, then to the first one.
      *
      * @param list<string> $candidates
      */
@@ -254,9 +239,7 @@ final readonly class ConfigKeys
         return $closest;
     }
 
-    /**
-     * The key in lower case without underscores, hyphens and spaces, the form two spellings are compared in.
-     */
+    /** The key lower-cased without underscores, hyphens and spaces, the form spellings are compared in. */
     public static function fold(string $key): string
     {
         return str_replace(['_', '-', ' '], '', strtolower($key));

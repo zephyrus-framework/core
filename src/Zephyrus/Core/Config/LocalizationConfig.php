@@ -10,35 +10,15 @@ use Zephyrus\Formatting\FormatterInput;
 use Zephyrus\Localization\LocaleTag;
 
 /**
- * Immutable localization bootstrap config.
- *
- * YAML keys (aliases accepted where listed, one spelling per setting; any other key is refused):
- * - locale (defaultLocale, default_locale): translator default locale, trimmed and lower-cased, so 'fr-CA' is
- *   stored as 'fr-ca'. Default 'en'. REJECTED: a declared null (an unset !env without default); a blank value; a value
- *   that is not a locale tag (fr, pt-BR, at most 35 bytes).
- * - supportedLocales (supported_locales): negotiation allowlist. Trimmed, lower-cased, null and blank
- *   entries dropped. Only [] or no key accepts every locale. Default [].
- *   REJECTED: a declared null (an unset !env without default); a value that is not a string or a list;
- *   an entry that is not a string or null; an entry with a comma; a non-blank entry that is not a locale
- *   tag (fr, pt-BR, at most 35 bytes); a non-empty declaration that names no locale.
- * - localePath (locale_path, jsonLocalePaths, json_locale_paths): one directory of locales.
- *   The legacy array form keeps its last non-empty entry. Default null.
- * - timezone: applied with date_default_timezone_set() by ApplicationBuilder. Default 'UTC'.
- * - currency: default currency code for Formatter::money(), three ASCII letters, trimmed; '' means
- *   none. Default null.
- * - dateFormat (date_format), timeFormat (time_format), datetimeFormat (datetime_format): ICU
- *   pattern or preset for Formatter::date(), time() and datetime(). Defaults 'medium', 'short', 'medium'.
- * - groupingSeparator (grouping_separator): thousands separator. Null keeps the locale default,
- *   '' disables grouping. Otherwise one of `,` `.` `'` U+2019, a space, U+00A0, U+202F or U+2009.
- *   In a right-to-left locale, or inside right-to-left text, only `,` `.` U+00A0 and U+202F keep the
- *   groups in order; a space, U+2009, `'` or U+2019 can reverse them.
+ * Immutable localization configuration.
+ * An empty supportedLocales accepts whatever locale a client sends.
+ * Aliases such as defaultLocale and jsonLocalePaths are read; a legacy path array keeps its last non-empty entry.
+ * In a right-to-left locale or text, only `,` `.` U+00A0 and U+202F grouping separators keep the digit groups in order.
  */
 final readonly class LocalizationConfig
 {
-    /** Keys that hold the legacy array form of localePath. */
     private const array LEGACY_LOCALE_PATH_KEYS = ['jsonLocalePaths', 'json_locale_paths'];
 
-    /** Accepted keys per property, preferred first; any other key is refused. */
     private const array SPELLINGS = [
         'locale' => ['locale', 'defaultLocale', 'default_locale'],
         'supportedLocales' => ['supportedLocales', 'supported_locales'],
@@ -51,7 +31,7 @@ final readonly class LocalizationConfig
         'groupingSeparator' => ['groupingSeparator', 'grouping_separator'],
     ];
 
-    /** The characters trim() removed by default before PHP 8.6, so a locale reads the same on every supported version. */
+    /** trim()'s default set before PHP 8.6, so a locale reads the same on every supported version. */
     private const string LOCALE_TRIM_CHARACTERS = " \t\n\r\0\x0B";
 
     private const string NAMES_NO_LOCALE = 'names no locale, which would accept every locale; name at least one, '
@@ -149,11 +129,7 @@ final readonly class LocalizationConfig
         );
     }
 
-    /**
-     * Replace a blank pattern with its default, and refuse one that formats nothing.
-     *
-     * @throws ConfigurationException if the pattern is 'none' in any case.
-     */
+    /** @throws ConfigurationException if the pattern is 'none' in any case. */
     private static function resolveDatePattern(string $field, string $pattern, string $default): string
     {
         if ($pattern === '') {
@@ -173,11 +149,7 @@ final readonly class LocalizationConfig
         return $pattern;
     }
 
-    /**
-     * Validate the grouping separator with FormatterInput. The locale-dependent checks run in Formatter.
-     *
-     * @throws ConfigurationException if the value is not a string, or not '' and refused by FormatterInput.
-     */
+    /** @throws ConfigurationException if the value is not a string, or not '' and refused by FormatterInput. */
     private static function resolveGroupingSeparator(mixed $value): ?string
     {
         if ($value === null || $value === '') {
@@ -196,11 +168,7 @@ final readonly class LocalizationConfig
         return $value;
     }
 
-    /**
-     * Validate the currency code after trimming; '' means none.
-     *
-     * @throws ConfigurationException if the value is not a string or the code is not three ASCII letters.
-     */
+    /** @throws ConfigurationException if the value is not a string or the code is not three ASCII letters. */
     private static function resolveCurrency(mixed $value): ?string
     {
         if ($value === null) {
@@ -224,8 +192,6 @@ final readonly class LocalizationConfig
     }
 
     /**
-     * Trim and lower-case each entry, and drop the null and blank ones.
-     *
      * @return list<string>
      * @throws ConfigurationException if the value is not null, a string or a list, or the list is refused.
      */
@@ -260,7 +226,7 @@ final readonly class LocalizationConfig
     }
 
     /**
-     * Trim and lower-case each entry, and drop the null and blank ones.
+     * Trims and lower-cases each entry, and drops the null and blank ones.
      *
      * @internal Shared with ApplicationBuilder and Application.
      * @param array<array-key, mixed> $entries entries already accepted by supportedLocalesRefusal()
@@ -280,7 +246,7 @@ final readonly class LocalizationConfig
     }
 
     /**
-     * Refuse a supported locales argument that supportedLocalesRefusal() refuses, naming the method and parameter.
+     * Refuses an invalid supported locales argument, naming the method and parameter.
      *
      * @internal Shared with ApplicationBuilder and Application.
      * @param array<array-key, mixed> $entries
@@ -302,7 +268,7 @@ final readonly class LocalizationConfig
     }
 
     /**
-     * Refuse a default locale argument that is not a locale tag, naming the method.
+     * Refuses a default locale argument that is not a locale tag, naming the method.
      *
      * @internal Shared with ApplicationBuilder.
      * @throws InvalidArgumentException if the value is not a locale tag.
@@ -322,9 +288,6 @@ final readonly class LocalizationConfig
         return strlen($tag) <= LocaleTag::MAX_LENGTH && LocaleTag::isWellFormed($tag);
     }
 
-    /**
-     * An entry index as a refusal shows it: a key over 64 bytes is quoted and cut, a shorter one is escaped as is.
-     */
     private static function shownIndex(int|string $index): string
     {
         if (is_int($index)) {
@@ -335,8 +298,6 @@ final readonly class LocalizationConfig
     }
 
     /**
-     * The first reason a supported locales list is refused, with the index of the entry or null for the whole list.
-     *
      * @param array<array-key, mixed> $entries
      * @param bool $nullIsEntry whether a null entry is refused as an entry that is not a string, instead of ignored
      * @return array{index: array-key|null, reason: string}|null
@@ -372,9 +333,6 @@ final readonly class LocalizationConfig
         return null;
     }
 
-    /**
-     * Resolve the locale path from new or legacy config keys.
-     */
     private static function resolveLocalePath(ConfigKeys $keys): ?string
     {
         if (!in_array($keys->key('localePath'), self::LEGACY_LOCALE_PATH_KEYS, true)) {

@@ -12,31 +12,14 @@ use Zephyrus\Exceptions\MessageValue;
 use Zephyrus\FileSystem\SafePath;
 
 /**
- * Parses a YAML configuration file with support for the custom !env tag.
- *
- * The !env tag allows referencing environment variables directly in YAML:
- *
- *   database:
- *     password: !env DB_PASSWORD
- *     host: !env DB_HOST, localhost
- *
- * The tag format is: !env VAR_NAME[, default_value]
- *
- * Environment variables are resolved from $_ENV and the process environment at
- * parse time, so .env files must be loaded before this class is used. An unset
- * variable without a default resolves to null, and every !env value is a string
- * or null. Refused names raise a ConfigurationException, see
- * {@see EnvironmentVariable::read()}. The router: section refuses every tag.
- *
- * When vendor/bin/zephyrus cache:warm has written var/zephyrus/<file name>.php
- * beside the file, that PHP file is included instead of parsing the YAML, while it
- * matches the file and its owners and modes pass the checks; !env tags are still
- * resolved on every read. Whoever may write beside the YAML may therefore run code:
- * never read a YAML file from a directory that someone else can write.
+ * Parses a YAML configuration file, resolving `!env NAME[, default]` from $_ENV and the process environment.
+ * Load .env files first. An unset variable without a default resolves to null.
+ * The warmed cache beside the file is PHP that gets included: never read a YAML file from a directory
+ * that someone else can write.
  */
 final class ConfigurationFile
 {
-    /** Shared by the runtime parse and cache:warm. Never add Yaml::PARSE_CONSTANT. */
+    /** Never add Yaml::PARSE_CONSTANT. */
     private const int YAML_FLAGS = Yaml::PARSE_CUSTOM_TAGS;
 
     /** @var array<string, mixed>|null */
@@ -48,7 +31,7 @@ final class ConfigurationFile
     }
 
     /**
-     * Read the entire configuration or a specific top-level section.
+     * Returns the whole configuration, or one top-level section.
      *
      * @return mixed The full config array, a specific section, or null if the section does not exist.
      * @throws ConfigurationException when the file is missing, unparsable or not a mapping, or an !env tag is refused.
@@ -65,7 +48,7 @@ final class ConfigurationFile
     }
 
     /**
-     * Return the full parsed configuration as an array.
+     * Returns the parsed configuration as an array.
      *
      * @return array<string, mixed>
      * @throws ConfigurationException when the file is missing, unparsable or not a mapping, or an !env tag is refused.
@@ -76,7 +59,7 @@ final class ConfigurationFile
     }
 
     /**
-     * Check whether a top-level section exists.
+     * Whether a top-level section exists.
      *
      * @throws ConfigurationException when the file is missing, unparsable or not a mapping, or an !env tag is refused.
      */
@@ -86,7 +69,7 @@ final class ConfigurationFile
     }
 
     /**
-     * Return all top-level section names.
+     * Returns the top-level section names.
      *
      * @return string[]
      * @throws ConfigurationException when the file is missing, unparsable or not a mapping, or an !env tag is refused.
@@ -97,8 +80,7 @@ final class ConfigurationFile
     }
 
     /**
-     * Parse a YAML file with its tags left unresolved. An empty file reads as empty; a document that is not a
-     * mapping is refused.
+     * Parses a YAML file with its tags unresolved. An empty file reads as empty; a non-mapping is refused.
      *
      * @internal Shared with ConfigurationCache, which caches this result.
      * @return array<string, mixed>
@@ -128,11 +110,7 @@ final class ConfigurationFile
         return $parsed;
     }
 
-    /**
-     * Parse the YAML file, or read its warmed cache (cached after first call).
-     *
-     * @return array<string, mixed>
-     */
+    /** @return array<string, mixed> */
     private function parse(): array
     {
         if ($this->content !== null) {
@@ -154,8 +132,6 @@ final class ConfigurationFile
     }
 
     /**
-     * Resolve the custom YAML tags recursively. Only !env is resolved; other tags keep their value.
-     *
      * @param array<string, mixed> $config
      * @param string|null $prefix Dotted path of $config, used to name the key in error messages.
      * @return array<string, mixed>
@@ -179,9 +155,6 @@ final class ConfigurationFile
         return $config;
     }
 
-    /**
-     * Resolve a single YAML custom tag.
-     */
     private function resolveTag(#[\SensitiveParameter] TaggedValue $tagged, string $path): mixed
     {
         return match ($tagged->getTag()) {
@@ -190,11 +163,6 @@ final class ConfigurationFile
         };
     }
 
-    /**
-     * Resolve an !env tag value (VAR_NAME[, default_value]) from $_ENV or the process environment.
-     * An empty name, a list or mapping value, and the names refused by {@see EnvironmentVariable::read()}
-     * raise a ConfigurationException.
-     */
     private function resolveEnvTag(#[\SensitiveParameter] mixed $value, string $path): mixed
     {
         if (is_array($value)) {

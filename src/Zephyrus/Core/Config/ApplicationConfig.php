@@ -4,12 +4,9 @@ declare(strict_types=1);
 
 namespace Zephyrus\Core\Config;
 
-/**
- * Application-wide settings: the environment and whether debug output is enabled.
- */
+/** Application-wide settings: the environment and whether debug output is enabled. */
 final readonly class ApplicationConfig
 {
-    /** Accepted keys per property; any other key is refused. */
     private const array SPELLINGS = [
         'environment' => ['environment'],
         'debug' => ['debug'],

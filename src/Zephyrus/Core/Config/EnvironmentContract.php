@@ -9,27 +9,10 @@ use Zephyrus\Exceptions\MessageValue;
 use Zephyrus\Security\SecureHeadersConfig;
 
 /**
- * Declares the environment variables an application needs and stops the process at boot
- * when one is missing or invalid. Unknown values must fail closed, not run with a default.
- *
- * Usage, as the first call of the entry point, before the kernel or any middleware exists:
- *
- *   EnvironmentContract::create()
- *       ->requireOneOf('APP_ENV', ['dev', 'staging', 'production'])
- *       ->requireOneOf('MODE', ['WEB', 'API'], canonicalise: true)
- *       ->requireSet('DATABASE_URL')
- *       ->requireBase64Bytes('ENCRYPTION_KEY', 32)
- *       ->enforce();
- *
- * Under CLI a refusal writes the reasons to stderr and exits 78 (EX_CONFIG). Under a web SAPI
- * it answers 500 with an empty body and security headers.
- *
- * Standalone, not part of KernelBuilder: it must run before anything can print, and worker
- * entry points never build a kernel.
- *
- * Reasons name the variable; only requireOneOf echoes the rejected value, so never use it for a secret.
- * A base64 length mismatch reports the decoded length only, so no secret or prefix of it reaches
- * the log or the response.
+ * Declares the environment variables an application needs and stops the process at boot on a missing or invalid one.
+ * Call enforce() first in the entry point, before anything can print.
+ * A refusal exits 78 with the reasons on stderr under CLI, and answers an empty 500 on the web.
+ * Only requireOneOf() echoes a rejected value: never use it for a secret.
  */
 final class EnvironmentContract
 {
@@ -37,7 +20,7 @@ final class EnvironmentContract
     private const RULE_ONE_OF = 'one_of';
     private const RULE_BASE64_BYTES = 'base64_bytes';
 
-    /** Exit code for a configuration failure, sysexits.h EX_CONFIG. */
+    /** Exit code of a configuration failure (sysexits.h EX_CONFIG). */
     public const EXIT_CONFIG = 78;
 
     /** @var list<array<string, mixed>> */
@@ -48,9 +31,7 @@ final class EnvironmentContract
         return new self();
     }
 
-    /**
-     * The variable must be present and not blank.
-     */
+    /** Requires the variable to be present and not blank. */
     public function requireSet(string $name): self
     {
         return $this->withRule([
@@ -60,9 +41,7 @@ final class EnvironmentContract
     }
 
     /**
-     * The variable must be present and match one of the permitted values, after trimming.
-     *
-     * Case is ignored unless $caseSensitive is true.
+     * Requires the trimmed variable to match a permitted value, ignoring case unless $caseSensitive.
      *
      * @param list<string> $allowed
      * @param bool $canonicalise When true, a valid value is written back to $_ENV, $_SERVER and
@@ -83,10 +62,7 @@ final class EnvironmentContract
         ]);
     }
 
-    /**
-     * The variable must be valid base64 and decode to exactly $bytes bytes (e.g. 32 for a
-     * libsodium secretbox key).
-     */
+    /** Requires valid base64 decoding to exactly $bytes bytes (e.g. 32 for a secretbox key). */
     public function requireBase64Bytes(string $name, int $bytes): self
     {
         return $this->withRule([
@@ -97,9 +73,7 @@ final class EnvironmentContract
     }
 
     /**
-     * Every reason the process must not start, or an empty list when it may.
-     *
-     * Pure: pass $values to evaluate a given environment, omit it to read the real one.
+     * Every reason the process must not start. Pass $values to evaluate them instead of the real environment.
      *
      * @param array<string, string|null>|null $values
      * @return list<string>
@@ -159,11 +133,7 @@ final class EnvironmentContract
     }
 
     /**
-     * The response a web SAPI receives on refusal.
-     *
-     * The body is empty on purpose: during a refusal this response is the whole site, and it
-     * must not describe the cause. The headers mirror SecureHeadersMiddleware defaults, written
-     * by hand because this path runs outside the response pipeline.
+     * The web refusal response, with an empty body so the cause is not disclosed.
      *
      * @return array{status: int, headers: array<string, string>, body: string}
      */
@@ -187,7 +157,7 @@ final class EnvironmentContract
     }
 
     /**
-     * The text a CLI entry point writes to stderr on refusal.
+     * The text written to stderr on a CLI refusal.
      *
      * @param list<string> $reasons
      */
@@ -197,11 +167,7 @@ final class EnvironmentContract
     }
 
     /**
-     * Validate the environment and, on any violation, stop the process with exit().
-     *
-     * Returns normally when satisfied. Output is hardened first, because the image may ship
-     * no php.ini and display_errors would otherwise print the reasons to the client. Reasons
-     * go to the error log and, under CLI, to stderr.
+     * Returns when the environment is valid, otherwise logs the reasons and exits.
      *
      * @param array<string, string|null>|null $values
      */
@@ -282,8 +248,7 @@ final class EnvironmentContract
             return sprintf('%s is not set. Use one of: %s.', $name, implode(', ', $allowed));
         }
 
-        // Echoing the value is safe here: a oneOf variable is an environment or tier name, never a
-        // secret. Secrets use requireBase64Bytes, which never echoes its value.
+        // Echoing is safe: a oneOf variable is an environment or tier name, never a secret.
         if (self::matchAllowed($value, $allowed, (bool) $rule['caseSensitive']) === null) {
             return sprintf(
                 '%s=%s is not a recognised value. Use one of: %s.',
@@ -325,13 +290,7 @@ final class EnvironmentContract
         return null;
     }
 
-    /**
-     * Writes the allowlist literal back for each satisfied canonicalising requireOneOf rule.
-     *
-     * Only reached once violations() is empty, so every written value is an allowlist entry.
-     *
-     * @param array<string, string|null>|null $values
-     */
+    /** @param array<string, string|null>|null $values */
     private function canonicaliseValidatedValues(?array $values): void
     {
         foreach ($this->rules as $rule) {
@@ -357,11 +316,7 @@ final class EnvironmentContract
         }
     }
 
-    /**
-     * Returns the allowlist literal matching $value, or null when none does.
-     *
-     * @param list<string> $allowed
-     */
+    /** @param list<string> $allowed */
     private static function matchAllowed(string $value, array $allowed, bool $caseSensitive): ?string
     {
         foreach ($allowed as $candidate) {

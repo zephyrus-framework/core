@@ -7,9 +7,8 @@ namespace Zephyrus\Core\Cache;
 use Composer\InstalledVersions;
 
 /**
- * A PHP file holding data derived from a source, written by cache:warm and never at runtime. Loading never throws: a
- * cache that is stale, damaged or refused by {@see CacheFileGuard} is logged once and ignored, and the caller falls
- * back to its source.
+ * A PHP file of data derived from a source, written by cache:warm and never at runtime.
+ * Loading never throws: a cache stale, damaged or refused by CacheFileGuard is logged, and the caller uses its source.
  *
  * @internal
  */
@@ -57,7 +56,7 @@ final readonly class BootCache
     }
 
     /**
-     * The cached payload, or null when the file is absent (silently) or unusable (with one error_log line).
+     * The cached payload, or null when the file is absent (silently) or unusable (logged).
      *
      * @param \Closure(array<mixed>): string $fingerprint Computes the current fingerprint of the source from the cached
      *                                                    payload, only when the file exists and holds one.
@@ -79,8 +78,7 @@ final readonly class BootCache
     }
 
     /**
-     * Encode the payload under a header naming the format, the framework version and the fingerprint, and check that
-     * this process may write the cache, without writing it.
+     * Encodes the payload and checks that this process may write the cache, without writing it.
      *
      * @param array<mixed> $payload
      * @return \Closure(): void Writes the cache, checking its target again.
@@ -121,7 +119,7 @@ final readonly class BootCache
     }
 
     /**
-     * Write a file beside the cache, under the same guards, unless one is already there.
+     * Writes a file beside the cache, under the same guards, unless one is already there.
      *
      * @throws BootCacheException when the file cannot be written safely.
      */
@@ -135,7 +133,7 @@ final readonly class BootCache
     }
 
     /**
-     * Check that the cache file can be deleted, without deleting it.
+     * Checks that the cache file can be deleted, without deleting it.
      *
      * @return \Closure(): bool Deletes the file and returns whether one was deleted.
      * @throws BootCacheException when the file in place was not written by cache:warm or cannot be deleted safely.

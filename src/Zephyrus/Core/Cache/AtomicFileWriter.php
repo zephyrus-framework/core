@@ -6,7 +6,7 @@ namespace Zephyrus\Core\Cache;
 
 /**
  * Writes and removes files under a base directory, refusing any path a symbolic link, a foreign owner or a shared
- * write bit could redirect. A write goes through a temporary file renamed over the target.
+ * write bit could redirect.
  *
  * @internal
  */
@@ -50,7 +50,7 @@ final readonly class AtomicFileWriter
     }
 
     /**
-     * Write the contents to the target, creating the missing directories.
+     * Writes the target atomically, creating the missing directories.
      *
      * @param int|null $processOwner The uid of this process, read with processOwner() when null.
      * @throws BootCacheException when the target or a directory under the base directory is refused, or the write fails.
@@ -70,7 +70,7 @@ final readonly class AtomicFileWriter
     }
 
     /**
-     * Run the checks of write() without creating anything.
+     * Runs the checks of write() without creating anything.
      *
      * @return \Closure(): void Writes as write() does, checking again.
      * @throws BootCacheException when write() would refuse the target.
@@ -93,7 +93,7 @@ final readonly class AtomicFileWriter
     }
 
     /**
-     * Delete the target if it exists.
+     * Deletes the target if it exists.
      *
      * @return bool Whether a file was deleted.
      * @throws BootCacheException when the target is outside the base directory, behind a symbolic link, or not deletable.
@@ -104,7 +104,7 @@ final readonly class AtomicFileWriter
     }
 
     /**
-     * Run the checks of remove() without deleting anything.
+     * Runs the checks of remove() without deleting anything.
      *
      * @return \Closure(): bool Deletes as remove() does, and returns whether a file was deleted.
      * @throws BootCacheException when remove() would refuse the target.
@@ -130,11 +130,7 @@ final readonly class AtomicFileWriter
         };
     }
 
-    /**
-     * The path to delete, or null when there is nothing there.
-     *
-     * @throws CacheRefusal
-     */
+    /** @throws CacheRefusal */
     private function removablePath(string $target): ?string
     {
         $directory = $this->baseDirectory;
@@ -172,8 +168,6 @@ final readonly class AtomicFileWriter
     }
 
     /**
-     * Check the target and the directories above it, without creating anything.
-     *
      * @return array{path: string, missing: list<string>} The target and the directories to create.
      * @throws CacheRefusal
      */
@@ -204,11 +198,7 @@ final readonly class AtomicFileWriter
         return ['path' => $path, 'missing' => $missing];
     }
 
-    /**
-     * The segments of the target below the base directory, after resolving "." and ".." lexically.
-     *
-     * @return non-empty-list<string>
-     */
+    /** @return non-empty-list<string> */
     private function segmentsUnderBase(string $target): array
     {
         if (!str_starts_with($target, '/')) {
@@ -266,9 +256,6 @@ final readonly class AtomicFileWriter
         }
     }
 
-    /**
-     * Give the temporary file its group and mode, then rename it over the target. Returns why it failed, or null.
-     */
     private function publish(string $temporary, string $path, int $mode, ?int $group): ?string
     {
         if ($group !== null && filegroup($temporary) !== $group && !@chgrp($temporary, $group)) {

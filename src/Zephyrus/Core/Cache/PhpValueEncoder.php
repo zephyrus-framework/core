@@ -7,7 +7,7 @@ namespace Zephyrus\Core\Cache;
 use Symfony\Component\Yaml\Tag\TaggedValue;
 
 /**
- * Encodes a value as a PHP expression that rebuilds it when included. Never serialize() nor var_export() of an object.
+ * Encodes a value as a PHP expression that rebuilds it when included, without serialize() or object var_export().
  *
  * @internal
  */

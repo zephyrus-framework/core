@@ -8,9 +8,8 @@ use Zephyrus\Core\Config\ConfigurationException;
 use Zephyrus\Core\Config\ConfigurationFile;
 
 /**
- * The cached parse of a YAML configuration file, at var/zephyrus/<file name>.php beside it. It holds the YAML before
- * any tag is resolved, so !env values are read from the environment on every load, never written to disk. Warming
- * also writes var/zephyrus/.gitignore, so the cache stays out of the repository.
+ * The cached parse of a YAML configuration file, at var/zephyrus/<file name>.php beside it.
+ * It holds the YAML with tags unresolved, so !env values are never written to disk.
  *
  * @internal
  */
@@ -27,8 +26,7 @@ final readonly class ConfigurationCache implements WarmableCache
     }
 
     /**
-     * The directory of the path given, with its links resolved, is the root of the cache; the file itself is not
-     * resolved, so a linked config.yml is cached beside the link, where the application root is.
+     * A linked config.yml is cached beside the link, where the application root is.
      *
      * @param (\Closure(string): (int|false))|null $ownerOf Reads the owner uid of a path, fileowner() by default.
      * @throws ConfigurationException when the source is not a file.
@@ -51,9 +49,7 @@ final readonly class ConfigurationCache implements WarmableCache
         return $this->cache->path();
     }
 
-    /**
-     * The configuration file under the real path of its directory.
-     */
+    /** The configuration file under the real path of its directory. */
     public function source(): string
     {
         return $this->source;
@@ -71,7 +67,7 @@ final readonly class ConfigurationCache implements WarmableCache
     }
 
     /**
-     * Parse the source; the closure writes the cache with the source's mode, minus every write bit, and its group.
+     * Parses the source; the closure writes the cache with the source's group and only its read bits.
      *
      * @return \Closure(): string
      * @throws ConfigurationException when the source cannot be parsed or is not a mapping.

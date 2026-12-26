@@ -11,16 +11,8 @@ use Zephyrus\Exceptions\MessageValue;
 use Zephyrus\FileSystem\SafePath;
 
 /**
- * The router: section, read by Router::fromConfiguration() and by vendor/bin/zephyrus cache:warm.
- *
- * YAML keys (any other key is refused, and no value may carry a tag such as !env):
- * - controllers: PSR-4 namespace => directory of its controllers, discovered in this order. Required.
- * - middleware_groups (middlewareGroups): group name => middleware or group names, as Router::middlewareGroup().
- *   Default none.
- * - cache: the routes cache file, a .php file under the application root. Default var/zephyrus/routes.php.
- *
- * A relative path is resolved against the application root (basePath), never against the current directory.
- * The cache holds every route path, name and constraint in clear: never build a route from a secret.
+ * The router: section, read by Router::fromConfiguration() and cache:warm. No value may carry a tag such as !env.
+ * The routes cache holds every route path, name and constraint in clear: never build a route from a secret.
  */
 final readonly class RouterConfig
 {
@@ -73,7 +65,7 @@ final readonly class RouterConfig
     }
 
     /**
-     * Refuse a tag anywhere in the section: cache:warm reads it without the environment.
+     * Refuses a tag anywhere in the section, since cache:warm reads it without the environment.
      *
      * @internal Read by ConfigurationFile before it resolves !env.
      * @throws ConfigurationException naming the field that holds the tag.

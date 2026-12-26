@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Zephyrus\Core\Cache;
 
 /**
- * Decides whether a cache file may be included. Protected by owners and modes: the file and every directory up to
- * the base directory must belong to root or to the owner of the trusted source, with no write bit for group or others.
+ * Decides whether a cache file may be included: the file and every directory up to the base directory must belong
+ * to root or to the owner of the trusted source, with no write bit for group or others.
  *
  * @internal
  */

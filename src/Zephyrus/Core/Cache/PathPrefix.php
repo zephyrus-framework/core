@@ -23,9 +23,7 @@ final class PathPrefix
         return strlen($path) > strlen($prefix) && str_starts_with($path, $prefix);
     }
 
-    /**
-     * The absolute path with its empty, "." and ".." segments resolved.
-     */
+    /** The absolute path with its empty, "." and ".." segments resolved. */
     public static function withoutDotSegments(string $absolutePath): string
     {
         $segments = [];

@@ -1,7 +1,7 @@
-# Upgrading from 0.13 to 3.20.2
+# Upgrading from 0.13 to 3.20.3
 
 This guide takes an application that runs on Zephyrus 0.13.0, 0.14, 0.15, 0.16.0 or a `dev` commit between them to
-3.20.2. It lists every change that can make the application refuse to boot, throw or answer differently, grouped by
+3.20.3. It lists every change that can make the application refuse to boot, throw or answer differently, grouped by
 domain, each with the change to make and a way to check it. The [changelog](CHANGELOG.md) has the full list by version.
 
 Each entry names the version that brought it. Skip the entries your current version already has; an application on a
@@ -9,31 +9,71 @@ Each entry names the version that brought it. Skip the entries your current vers
 
 ## Contents
 
-1. [From 3.20.1 to 3.20.2](#from-3201-to-3202)
-2. [From 3.20.0 to 3.20.1](#from-3200-to-3201)
-3. [From 3.19.1 to 3.20.0](#from-3191-to-3200)
-4. [From 3.19.0 to 3.19.1](#from-3190-to-3191)
-5. [From 3.18.1 to 3.19.0](#from-3181-to-3190)
-6. [From 3.18.0 to 3.18.1](#from-3180-to-3181)
-7. [From 3.17.2 to 3.18.0](#from-3172-to-3180)
-8. [From 3.17.1 to 3.17.2](#from-3171-to-3172)
-9. [From 3.17.0 to 3.17.1](#from-3170-to-3171)
-10. [Upgrade procedure](#upgrade-procedure)
-11. [Requirements](#requirements)
-12. [Configuration and boot](#configuration-and-boot)
-13. [Sessions](#sessions)
-14. [CSRF](#csrf)
-15. [Routing](#routing)
-16. [HTTP](#http)
-17. [Security: headers, proxies, hosts and the debugger](#security-headers-proxies-hosts-and-the-debugger)
-18. [Views](#views)
-19. [Data](#data)
-20. [Validation](#validation)
-21. [Formatting and localization](#formatting-and-localization)
-22. [Files and uploads](#files-and-uploads)
-23. [Mail](#mail)
-24. [Container, exceptions and removed APIs](#container-exceptions-and-removed-apis)
-25. [What to search for](#what-to-search-for)
+1. [From 3.20.2 to 3.20.3](#from-3202-to-3203)
+2. [From 3.20.1 to 3.20.2](#from-3201-to-3202)
+3. [From 3.20.0 to 3.20.1](#from-3200-to-3201)
+4. [From 3.19.1 to 3.20.0](#from-3191-to-3200)
+5. [From 3.19.0 to 3.19.1](#from-3190-to-3191)
+6. [From 3.18.1 to 3.19.0](#from-3181-to-3190)
+7. [From 3.18.0 to 3.18.1](#from-3180-to-3181)
+8. [From 3.17.2 to 3.18.0](#from-3172-to-3180)
+9. [From 3.17.1 to 3.17.2](#from-3171-to-3172)
+10. [From 3.17.0 to 3.17.1](#from-3170-to-3171)
+11. [Upgrade procedure](#upgrade-procedure)
+12. [Requirements](#requirements)
+13. [Configuration and boot](#configuration-and-boot)
+14. [Sessions](#sessions)
+15. [CSRF](#csrf)
+16. [Routing](#routing)
+17. [HTTP](#http)
+18. [Security: headers, proxies, hosts and the debugger](#security-headers-proxies-hosts-and-the-debugger)
+19. [Views](#views)
+20. [Data](#data)
+21. [Validation](#validation)
+22. [Formatting and localization](#formatting-and-localization)
+23. [Files and uploads](#files-and-uploads)
+24. [Mail](#mail)
+25. [Container, exceptions and removed APIs](#container-exceptions-and-removed-apis)
+26. [What to search for](#what-to-search-for)
+
+## From 3.20.2 to 3.20.3
+
+Nothing breaks unless a template relies on what Latte 3.1.12 and 3.1.13 changed, the application sends mail with a Unicode local part in `Reply-To`, `Sender` or `ConfirmReadingTo`, its `.env` has a double quote that is never closed, or it holds `latte/latte`, `phpmailer/phpmailer` or `vlucas/phpdotenv` below the new floors.
+
+### Latte 3.1.13, PHPMailer 7.5.2 and phpdotenv 5.8.1 (3.20.3)
+
+**Update.** `composer update zephyrus-framework/core --with-all-dependencies` (`-W`). Without it, an application that locks Latte 3.1.11 and PHPMailer 7.5.0 gets `Nothing to modify in lock file` and stays on 3.20.2, with the flaws; if it already asks for `"zephyrus-framework/core": "^3.20.3"`, Composer refuses instead: `zephyrus-framework/core 3.20.3 requires latte/latte ^3.1.13 -> found latte/latte[v3.1.13] but the package is fixed to v3.1.11 (lock file version) by a partial update`. An application that constrains `latte/latte`, `phpmailer/phpmailer` or `vlucas/phpdotenv` itself below the new floor raises its constraint.
+
+**Breaks (behaviour).** What an application can meet (upstream notes: phpdotenv [5.8.0](https://github.com/phpdotenv/phpdotenv/releases/tag/v5.8.0), Latte [3.1.12](https://github.com/nette/latte/releases/tag/v3.1.12) and [3.1.13](https://github.com/nette/latte/releases/tag/v3.1.13), PHPMailer [7.5.2](https://github.com/PHPMailer/PHPMailer/releases/tag/v7.5.2) and [7.5.3](https://github.com/PHPMailer/PHPMailer/releases/tag/v7.5.3)):
+
+- In `href`, `src` and other URL attributes, a print that is one part of the address is checked too, each on its own; to have the whole address checked, print it as one value, `href="{$a . $b}"`. For example, with an unsafe `$url`, `href="{$url}#reviews"` prints `href="#reviews"`.
+- In `href="{$base}{$path}"`, a second value with a colon before any `/`, `?` or `#`, such as `time:12`, is dropped, even when `{$base}` ends with a slash.
+- A link filled by `{include}`, `{embed}`, `{sandbox}` or a block a child template overrides is checked too: a `data:` or `skype:` address prints as empty.
+- `href={$x}` with `true`, `false` or an array omits the attribute with a warning.
+- In `<script>`, a printed string has `<`, `>`, `&`, `'`, `` ` `` and `$` written as `\u003C` and the like, and in `<style>`, `<` and `&` become `\3C ` and `\26 `. The value is the same; a test comparing the exact HTML changes.
+- In a data `<script>` such as `type="text/csv"`, `</script` made of several prints is neutralized. A `<script>` that gets a second `type` attribute, from `n:attr` or inside `{if}`, throws. Code printed with `|noescape` into a `<script>` inside `<svg>` or `<math>` has `<`, `>` and `&` written as entities.
+- In `<noscript>`, `<iframe>`, `<xmp>`, `<noembed>` and `<noframes>`, the element's end tag printed with `|noescape`, by `{include}`, in a comment or in a JSON attribute has `<` written as `&lt;`. `<textarea>` and `<title>` now do the same in a comment or a JSON attribute.
+- `n:tag` and `<{$tag}>` can no longer change an element into or from `<noscript>`, `<iframe>`, `<object>`, `<svg>`, `<math>` and a few others: rendering throws.
+- In a template that declares `{parameters}`, `LatteEngine::render()` no longer passes parameters with numeric keys, and `{include}` does not pass on parameters the current template got by position: the defaults apply.
+- `{=PHP_EOL.trim($x)}` no longer compiles: a dot or a dash cannot be part of an unquoted constant, function, method, property or class name.
+- `Latte\Loaders\FileLoader` refuses a relative or empty base directory.
+- A custom filter that reads `FilterInfo::$contentType` meets `html/attr/url` on a block in a link and `html/foreign/js` or `html/foreign/css` inside `<svg>` and `<math>`.
+- In the sandbox, constants, iteration, counting, array access on objects, `clone` and callbacks now need the policy's permission.
+- PHPMailer: a Unicode local part, such as `jöhn@example.com`, in a `Reply-To` address (`Mailer::replyTo()`), or in a `Sender` or `ConfirmReadingTo` set through `getPhpMailer()`, now switches SMTPUTF8 on, as one in a recipient already did. Sending then fails if the SMTP server does not support SMTPUTF8.
+- phpdotenv: a `.env` value whose double quote is never closed was dropped in silence, with the lines after it; loading now throws `InvalidFileException`.
+- PHPMailer: an `.svg` attachment is sent as `image/svg+xml`, not `application/octet-stream`.
+
+**Change.** Join the values, `href="{$base . $path}"`: the whole address is checked for a dangerous scheme such as `javascript:`, but a link to another site, such as `//other.test`, still passes. `|nocheck` turns the check off for everything the print, `{include}` or `{block}` outputs, child templates' overrides included: add it only when no part comes from a user (`|nocheck` on a print that is one part of several is refused before 3.1.12, so add it with the update). Write markup that belongs after a `<textarea>` or `<noscript>` outside of it, and the element itself instead of `n:tag`. Put spaces around the concatenation dot. Pass parameters by name to a template that declares `{parameters}`. If users type the reply address and your SMTP server lacks SMTPUTF8, refuse a non-ASCII local part in the form. Close the quotes of `.env` on every server before deploying: the exception stops the boot, and its message shows the start of the value, which can be a password. Give `FileLoader` an absolute directory, such as `__DIR__ . '/templates'`. In a sandbox, allow what its templates need, as the 3.1.12 notes describe.
+
+**Check.** `composer show latte/latte` reports 3.1.13 or later, `composer show phpmailer/phpmailer` 7.5.2 or later and `composer show vlucas/phpdotenv` 5.8.1 or later. From the application root, these list what to read; then render the pages concerned.
+
+```bash
+rg -n -g '*.latte' '(href|src|action|formaction|poster|data)=["\x27]?[^"\x27>]*\{' .
+rg -n -i -g '*.latte' '<(script|style|textarea|title|noscript|iframe|xmp|noembed|noframes)\b' .
+rg -n -g '*.latte' 'n:tag=|</?\{\$' .
+rg -n 'FileLoader|FilterInfo|setSandboxMode|\{sandbox|CharSet|replyTo|ConfirmReadingTo|Sender\b' --glob '!vendor' .
+rg -n '="[^"]*$' .env
+```
 
 ## From 3.20.1 to 3.20.2
 

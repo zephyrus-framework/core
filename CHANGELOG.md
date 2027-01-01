@@ -7,6 +7,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 a breaking change waits for the next major, deprecated first. Before 3.17.0, a minor version could break the API: those
 changes are listed first, each with the change to make in your code.
 
+## [3.20.3] - 2027-01-01
+
+### Security
+
+- Core requires `latte/latte` `^3.1.13` (it was `^3.1.11`). With an older Latte, a value a user controls could run as script in a visitor's browser, without any sandbox: in a link made of several parts such as `href="{$url}#reviews"` ([GHSA-cgqg-446r-j2mv](https://github.com/nette/latte/security/advisories/GHSA-cgqg-446r-j2mv)) or filled by `{include}`, in a `<script>` inside inline `<svg>` ([GHSA-4587-p474-2cj8](https://github.com/nette/latte/security/advisories/GHSA-4587-p474-2cj8)), in a comment inside `<textarea>` or a JSON attribute inside `<noscript>` ([GHSA-xx23-cf5r-g3pv](https://github.com/nette/latte/security/advisories/GHSA-xx23-cf5r-g3pv)) or in a data `<script>` ([GHSA-6j24-wg65-68hf](https://github.com/nette/latte/security/advisories/GHSA-6j24-wg65-68hf)). The sandbox, which core never enables, had worse flaws, up to PHP code execution ([GHSA-8j9r-ff8h-mvx2](https://github.com/nette/latte/security/advisories/GHSA-8j9r-ff8h-mvx2), [GHSA-xgmm-w6v9-gxvj](https://github.com/nette/latte/security/advisories/GHSA-xgmm-w6v9-gxvj)), and an application that gives its own `FileLoader` a base directory is concerned by [GHSA-94cg-g33c-9ggf](https://github.com/nette/latte/security/advisories/GHSA-94cg-g33c-9ggf). Core's own loader sets no base directory: never pass a user's value as the template name in `{include}`, `{embed}`, `{layout}` or `{sandbox}`. Some of what a template prints or accepts changes: see [the upgrade guide](UPGRADE.md#from-3202-to-3203).
+- Core requires `phpmailer/phpmailer` `^7.5.2` (it was `^7.4`), which fixes an endless loop while encoding header text in an ISO-2022 or JIS charset ([GHSA-p23h-7qxh-jj2j](https://github.com/PHPMailer/PHPMailer/security/advisories/GHSA-p23h-7qxh-jj2j)). Core sets UTF-8 on every `Mailer`, so an application is exposed only when it sets an ISO-2022 or JIS-family `CharSet` (`CP50220` to `CP50222` included) itself, through `getPhpMailer()` or on a `PHPMailer` of its own.
+- Core requires `vlucas/phpdotenv` `^5.8.1` (it was `^5.6`), which covers four published advisories about a crafted `.env` value or name: excessive CPU time, and a PHP crash on invalid UTF-8 in a name ([GHSA-v37r-475v-c294](https://github.com/phpdotenv/phpdotenv/security/advisories/GHSA-v37r-475v-c294), [GHSA-3jfq-76j9-qmgg](https://github.com/phpdotenv/phpdotenv/security/advisories/GHSA-3jfq-76j9-qmgg), [GHSA-cj75-hrg2-rf88](https://github.com/phpdotenv/phpdotenv/security/advisories/GHSA-cj75-hrg2-rf88), [GHSA-9wq6-fmxc-f5rf](https://github.com/phpdotenv/phpdotenv/security/advisories/GHSA-9wq6-fmxc-f5rf)). Core never calls it; an application's bootstrap does. Update with `composer update zephyrus-framework/core -W`: without `-W`, Composer keeps a Latte, PHPMailer or phpdotenv locked below its floor and stays on 3.20.2.
+
+### Documentation
+
+Pages of zephyrus.ophelios.com that this version makes stale, each in English and in French (`content/fr/`):
+
+- `getting-started/installation.md`: the links to the 3.20.3 changelog and upgrade guide, and the update with `-W`.
+- `fundamentals/views.md`: each part of an address made of several parts is checked on its own, and an address filled by `{include}` is checked too.
+- `digging-deeper/mail.md`: the PHPMailer floor, and a Unicode local part in a `Reply-To`.
+
 ## [3.20.2] - 2026-12-23
 
 ### Security
@@ -47,6 +63,12 @@ Pages of zephyrus.ophelios.com that this version makes stale, each in English an
 - `getting-started/installation.md`: the PHP 8.4 floor and "tested on PHP 8.4, 8.5 and 8.6", the `"php": "^8.4"` line of the example `composer.json`, the `php8.4-fpm.sock` nginx example, and the links to the changelog and upgrade guide.
 - `getting-started/introduction.md`: "PHP 8.4 framework" and the PHP 8.4 requirement.
 - Landing page and shared templates: `templates/landing.latte` (the "PHP 8.4+" spec strip), `templates/partials/start.latte` (the "PHP 8.4+" requirement) and `templates/partials/head.latte` (`runtimePlatform` in the structured data). `resources/social.html` (the "PHP 8.4+" badge of the social card image) also needs the new floor. These are not localized pages, so they apply to both languages.
+
+## [3.19.4] - 2027-01-01
+
+### Security
+
+- For applications still on PHP 8.4: the same floors as 3.20.3, `latte/latte` `^3.1.13`, `phpmailer/phpmailer` `^7.5.2` and `vlucas/phpdotenv` `^5.8.1`.
 
 ## [3.19.3] - 2026-12-23
 
@@ -633,9 +655,13 @@ Pages of zephyrus.ophelios.com that this version makes stale, each in English an
 
 Earlier releases have no notes.
 
-[Unreleased]: https://github.com/zephyrus-framework/core/compare/v3.20.1...HEAD
+[Unreleased]: https://github.com/zephyrus-framework/core/compare/v3.20.3...HEAD
+[3.20.3]: https://github.com/zephyrus-framework/core/compare/v3.20.2...v3.20.3
+[3.20.2]: https://github.com/zephyrus-framework/core/compare/v3.20.1...v3.20.2
 [3.20.1]: https://github.com/zephyrus-framework/core/compare/v3.20.0...v3.20.1
 [3.20.0]: https://github.com/zephyrus-framework/core/compare/v3.19.1...v3.20.0
+[3.19.4]: https://github.com/zephyrus-framework/core/compare/v3.19.3...v3.19.4
+[3.19.3]: https://github.com/zephyrus-framework/core/compare/v3.19.2...v3.19.3
 [3.19.2]: https://github.com/zephyrus-framework/core/compare/v3.19.1...v3.19.2
 [3.19.1]: https://github.com/zephyrus-framework/core/compare/v3.19.0...v3.19.1
 [3.19.0]: https://github.com/zephyrus-framework/core/compare/v3.18.1...v3.19.0

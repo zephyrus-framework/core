@@ -12,7 +12,7 @@
     "ext-intl": "*",
     "ext-sodium": "*",
     "symfony/yaml": "^7.4.23",
-    "vlucas/phpdotenv": "^5.6",
+    "vlucas/phpdotenv": "^5.8.1",
     "latte/latte": "^3.1.13",
     "tracy/tracy": "^2.12.3",
     "phpmailer/phpmailer": "^7.5.2"

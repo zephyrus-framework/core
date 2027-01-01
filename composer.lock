@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "1e835efdd4983337933ad5509872c551",
+    "content-hash": "c99b5168df84ac8ec733c266bfb3a69c",
     "packages": [
         {
             "name": "graham-campbell/result-type",
@@ -71,16 +71,16 @@
         },
         {
             "name": "latte/latte",
-            "version": "v3.1.11",
+            "version": "v3.1.13",
             "source": {
                 "type": "git",
                 "url": "https://github.com/nette/latte.git",
-                "reference": "72c91b8558ca0deba79ea6119c3c2d7a1d393983"
+                "reference": "0d8fd7eebbffeb913614c58495260ad76b549002"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/nette/latte/zipball/72c91b8558ca0deba79ea6119c3c2d7a1d393983",
-                "reference": "72c91b8558ca0deba79ea6119c3c2d7a1d393983",
+                "url": "https://api.github.com/repos/nette/latte/zipball/0d8fd7eebbffeb913614c58495260ad76b549002",
+                "reference": "0d8fd7eebbffeb913614c58495260ad76b549002",
                 "shasum": ""
             },
             "require": {
@@ -153,23 +153,23 @@
             ],
             "support": {
                 "issues": "https://github.com/nette/latte/issues",
-                "source": "https://github.com/nette/latte/tree/v3.1.11"
+                "source": "https://github.com/nette/latte/tree/v3.1.13"
             },
-            "time": "2026-12-02T15:31:23+00:00",
-            "published-time": "2026-12-02T15:34:09+00:00"
+            "time": "2027-01-01T20:23:35+00:00",
+            "published-time": "2027-01-01T20:27:38+00:00"
         },
         {
             "name": "phpmailer/phpmailer",
-            "version": "v7.5.0",
+            "version": "v7.5.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/PHPMailer/PHPMailer.git",
-                "reference": "1e4667f4341d9c084a5ab1f1cb8399f99f5a6741"
+                "reference": "8329e383f55ed60ac0b877fcc8d319ac0c7ceb44"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/PHPMailer/PHPMailer/zipball/1e4667f4341d9c084a5ab1f1cb8399f99f5a6741",
-                "reference": "1e4667f4341d9c084a5ab1f1cb8399f99f5a6741",
+                "url": "https://api.github.com/repos/PHPMailer/PHPMailer/zipball/8329e383f55ed60ac0b877fcc8d319ac0c7ceb44",
+                "reference": "8329e383f55ed60ac0b877fcc8d319ac0c7ceb44",
                 "shasum": ""
             },
             "require": {
@@ -230,7 +230,7 @@
             "description": "PHPMailer is a full-featured email creation and transfer class for PHP",
             "support": {
                 "issues": "https://github.com/PHPMailer/PHPMailer/issues",
-                "source": "https://github.com/PHPMailer/PHPMailer/tree/v7.5.0"
+                "source": "https://github.com/PHPMailer/PHPMailer/tree/v7.5.3"
             },
             "funding": [
                 {
@@ -238,8 +238,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-07T09:11:57+00:00",
-            "published-time": "2026-12-07T09:13:15+00:00"
+            "time": "2026-12-29T17:40:06+00:00",
+            "published-time": "2026-12-29T18:45:43+00:00"
         },
         {
             "name": "phpoption/phpoption",
